@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installs /rea-video, /style-short, and /toon-video-studio skills globally so you can invoke them with slash commands (/).
+    Installs /rea-video, /style-short, /toon-video-studio, and /ytb-research skills globally so you can invoke them with slash commands (/).
 
 .DESCRIPTION
     Copies all three skill packages (markdown manuals, templates, scripts, Remotion/Three.js kits,
@@ -39,7 +39,7 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SkillsSrc = Join-Path $RepoRoot "skills"
-$SkillNames = @("rea-video", "style-short", "toon-video-studio")
+$SkillNames = @("rea-video", "style-short", "toon-video-studio", "ytb-research")
 
 function Write-Step($msg) {
     Write-Host "`n==> $msg" -ForegroundColor Cyan
@@ -102,11 +102,12 @@ if (-not $SkipPython) {
     if (-not $pyCmd -and -not $uvCmd) {
         Write-Warn "Skipping Python venv setup because neither 'python' nor 'uv' is installed."
     } else {
-        # 1. rea-video venv (shared by /rea-video and /style-short)
+        # 1. rea-video venv (shared by /rea-video, /style-short, and /ytb-research)
         $reaDir = Join-Path $PrimaryRoot "rea-video"
+        $ytbDir = Join-Path $PrimaryRoot "ytb-research"
         $reaVenv = Join-Path $reaDir ".venv"
         $reaPy = Join-Path $reaVenv "Scripts\python.exe"
-        Write-Step "Setting up Python venv for /rea-video & /style-short"
+        Write-Step "Setting up shared Python venv for /rea-video, /style-short & /ytb-research"
         if (-not (Test-Path $reaPy)) {
             if ($uvCmd) {
                 & uv venv --python 3.12 $reaVenv
@@ -115,12 +116,15 @@ if (-not $SkipPython) {
             }
         }
         $reqRea = Join-Path $reaDir "scripts\requirements.txt"
+        $reqYtb = Join-Path $ytbDir "requirements.txt"
         if ($uvCmd) {
             & uv pip install --python $reaPy -r $reqRea
+            & uv pip install --python $reaPy -r $reqYtb
             & uv pip install --python $reaPy --no-deps rapidocr_onnxruntime
         } else {
             & $reaPy -m pip install --upgrade pip
             & $reaPy -m pip install -r $reqRea
+            & $reaPy -m pip install -r $reqYtb
             & $reaPy -m pip install --no-deps rapidocr_onnxruntime
         }
         if ($WithReaCli) {
@@ -159,6 +163,7 @@ if (-not $SkipPython) {
 
 Write-Host "`n================================================================" -ForegroundColor Green
 Write-Host "Installation complete! Restart or start a new chat and use:" -ForegroundColor Green
+Write-Host "  /ytb-research       - Discover YouTube/Reels outliers, build Hook rubrics & write scripts" -ForegroundColor White
 Write-Host "  /rea-video          - Reverse-engineer any video or channel" -ForegroundColor White
 Write-Host "  /style-short        - Turn any video style into YOUR blueprint or rendered Short" -ForegroundColor White
 Write-Host "  /toon-video-studio  - Produce 3D cartoon Shorts (Remotion / Blender / Stickman + Rater)" -ForegroundColor White

@@ -40,8 +40,12 @@ that retain their respective upstream licenses:
    MIT License) — Engine A (`skills/toon-video-studio/engines/blender-toon/`).
 6. **stickman-whatif-studio** (MIT License) — Engine C & Blind Rater
    (`skills/toon-video-studio/engines/stickman-blender/`, `skills/toon-video-studio/rater/`).
-7. **Sculta (`sculta-3d`)** (`wrong-nebula/sculta`, GPL-3.0-or-later) — invoked
+7. **ytb-research-skills** (`Mohcen56/ytb-research-skills`, MIT License, see
+   `skills/ytb-research/LICENSE` & `tools/LICENSE-varg`) — YouTube research,
+   outlier discovery, Hook Machine, and scriptwriting workflows & tools in
+   `skills/ytb-research/`.
+8. **Sculta (`sculta-3d`)** (`wrong-nebula/sculta`, GPL-3.0-or-later) — invoked
    externally on demand via `npx -y sculta-3d` (not bundled in this repository).
-8. **Bundled Fonts** — Inter, Archivo Black, Nunito, Readex Pro, Poppins,
+9. **Bundled Fonts** — Inter, Archivo Black, Nunito, Readex Pro, Poppins,
    Montserrat, Playfair Display, Caveat, etc. retain their respective SIL Open
    Font License (OFL) or Apache 2.0 licenses (see `OFL-*.txt` and `NOTICE.md`).

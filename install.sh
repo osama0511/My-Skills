@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs /rea-video, /style-short, and /toon-video-studio skills globally so you can invoke them with slash commands (/).
+# Installs /rea-video, /style-short, /toon-video-studio, and /ytb-research skills globally so you can invoke them with slash commands (/).
 # Usage:
 #   ./install.sh [--target antigravity|claude|cursor|agents|all] [--skip-python] [--with-rea-cli] [--with-models]
 
@@ -29,7 +29,7 @@ done
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_SRC="$REPO_ROOT/skills"
-SKILL_NAMES=("rea-video" "style-short" "toon-video-studio")
+SKILL_NAMES=("rea-video" "style-short" "toon-video-studio" "ytb-research")
 
 step() { printf "\n==> %s\n" "$1"; }
 ok()   { printf "  [OK] %s\n" "$1"; }
@@ -83,11 +83,12 @@ if [[ "$SKIP_PYTHON" -eq 0 ]]; then
   if [[ -z "$PY_BIN" ]] && ! command -v uv >/dev/null 2>&1; then
     warn "Skipping Python venv setup because neither python3 nor uv was found."
   else
-    # 1. rea-video venv (shared by /rea-video and /style-short)
+    # 1. rea-video venv (shared by /rea-video, /style-short, and /ytb-research)
     REA_DIR="$PRIMARY_ROOT/rea-video"
+    YTB_DIR="$PRIMARY_ROOT/ytb-research"
     REA_VENV="$REA_DIR/.venv"
     REA_PY="$REA_VENV/bin/python"
-    step "Setting up Python venv for /rea-video & /style-short"
+    step "Setting up shared Python venv for /rea-video, /style-short & /ytb-research"
     if [[ ! -x "$REA_PY" ]]; then
       if command -v uv >/dev/null 2>&1; then
         uv venv --python 3.12 "$REA_VENV"
@@ -97,10 +98,12 @@ if [[ "$SKIP_PYTHON" -eq 0 ]]; then
     fi
     if command -v uv >/dev/null 2>&1; then
       uv pip install --python "$REA_PY" -r "$REA_DIR/scripts/requirements.txt"
+      uv pip install --python "$REA_PY" -r "$YTB_DIR/requirements.txt"
       uv pip install --python "$REA_PY" --no-deps rapidocr_onnxruntime
     else
       "$REA_PY" -m pip install --upgrade pip
       "$REA_PY" -m pip install -r "$REA_DIR/scripts/requirements.txt"
+      "$REA_PY" -m pip install -r "$YTB_DIR/requirements.txt"
       "$REA_PY" -m pip install --no-deps rapidocr_onnxruntime
     fi
     if [[ "$WITH_REA_CLI" -eq 1 ]]; then
@@ -140,6 +143,7 @@ cat <<'EOF'
 
 ================================================================
 Installation complete! Start a new chat and use slash commands:
+  /ytb-research       - Discover YouTube/Reels outliers, build Hook rubrics & write scripts
   /rea-video          - Reverse-engineer any video or channel
   /style-short        - Turn any video style into YOUR blueprint or rendered Short
   /toon-video-studio  - Produce 3D cartoon Shorts (Remotion / Blender / Stickman + Rater)
