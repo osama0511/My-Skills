@@ -1,8 +1,8 @@
 # My-Skills — Video Research, Reverse-Engineering, Custom-Style Recreation & 3D Cartoon Production Suite
 
-حزمة متكاملة لأربع مهارات (Skills) احترافية مترابطة لبحث المحتوى الرائج، والهندسة العكسية، وإنتاج الفيديوهات القصيرة (Shorts / Reels / TikTok) تعمل مباشرة بأوامر السلاش `/` في **Google Antigravity** (وكذلك **Claude Code** و**Cursor** و**Codex**).
+حزمة متكاملة لخمس مهارات (Skills) احترافية مترابطة لبحث المحتوى الرائج، والهندسة العكسية، وإنتاج الفيديوهات القصيرة (Shorts / Reels / TikTok)، وخلاصة التجارب الإنتاجية العملية، تعمل مباشرة بأوامر السلاش `/` في **Google Antigravity** (وكذلك **Claude Code** و**Cursor** و**Codex**).
 
-A complete, self-contained bundle of **four integrated production video skills** ready for slash-command invocation (`/`) in **Google Antigravity** (and compatible with **Claude Code**, **Cursor**, and **Codex**):
+A complete, self-contained bundle of **five integrated production video skills** ready for slash-command invocation (`/`) in **Google Antigravity** (and compatible with **Claude Code**, **Cursor**, and **Codex**):
 
 | Slash Command | المهارة / Purpose | التقنيات المضمّنة / Bundled Technologies |
 |---|---|---|
@@ -10,6 +10,7 @@ A complete, self-contained bundle of **four integrated production video skills**
 | **`/rea-video`** | الهندسة العكسية الجنائية للفيديو وتحليل أسلوب القنوات (فيديو واحد أو 3–5 فيديوهات)<br>*Forensic video reverse-engineering & multi-video creator style extraction* | `fetch.py`, `measure.py`, `listen.py`, `strips.py`, `compare.py`, `doctor.py`, `prepare_analysis.py`, `faster-whisper` (AR/EN), `Demucs`, `AST + CLAP`, `YuNet`, `RapidOCR`, `Lab` palette, pacing maps, 11-class production taxonomy manuals, `VIRAL_SCRIPT_TEMPLATE.md`, `style.json` spec |
 | **`/style-short`** | تحويل أي فيديو مرجعي إلى خطة إخراج ذكية + **Blueprint** أو **فيديو مرندر بالكود** بستايلك وهويتك الخاصة 100%<br>*End-to-end director plan (`STYLE.md` + `PILES.md` + `PRODUCTION_PLAN.md`) -> Custom Blueprint OR code-rendered Short with closed-loop QA (`REVISIONS.md`)* | Complete **Remotion 4 + Three.js** starter kit (`kit/` with `starter` & `mill` films, procedural paint/sky/VFX/fireball shaders, 2D inked `Actor` cast, word-anchored captions), 15 audio/render/QA scripts + bilingual AR/EN `script_check.py`, 6 director reference manuals, `MY_STYLE_BLUEPRINT_TEMPLATE.md` |
 | **`/toon-video-studio`** | استوديو إنتاج فيديوهات كرتونية عمودية `9:16` (شخصيات 2D محبرة داخل عوالم 3D ملونة)<br>*All-in-one 3-engine 3D cartoon Shorts studio + zero-GPU 3D props + Blind 8-Row Quality Rater* | **Engine B:** `remotion-shorts` (Three.js + Remotion + `InkPass` + `LensBlur` + Python DSP music/SFX + `short_qa.py`)<br>**Engine A:** `blender-toon` (Blender 5.2 EEVEE + 10 ready sets + 17 SFX cues + `API.md`)<br>**Engine C:** `stickman-blender` (procedural Blender sets + declarative cast + free offline **Kokoro-82M** TTS + 2-pass `-14 LUFS` mastering + pop-in captions)<br>**3D Props:** `Sculta` (`npx -y sculta-3d` WASM `.glb` authoring guide)<br>**QA Gate:** Cross-Engine Blind 8-Row Quality Rater (`rate_prep.py` + `RATER_PROMPT.md`) |
+| **`/my-past-experiments`** | دليل الدروس الميدانية وضوابط منع الأخطاء المستخلصة من إنتاج الفيديوهات الكرتونية الـ 3D والـ Shorts (`77/80 GOOD`)<br>*Field-tested production playbook & regression guardrails from past 3D Shorts builds* | **Audio & Kokoro-82M:** `am_liam+am_puck` (50/50) pure offline voice, `0% BGM + 50–77 SFX`, gentle opening-consonant trim, frame-locked zero-rerender voice swap & direct MP3 audio audit<br>**3D & 2.5D Staging:** Zero-clipping contacts, wave-synced boat feet, forehead-anchored sweat/tears, `+18°` lunge flag clamping, angled 2.5D botanical cards<br>**WebGL & Lighting:** `multisampling={0}` depth-feedback fix, `45+ -> 3` shader optimization, `<= 6` hero `MeshPhysicalMaterial` budget, `Luma 115–125 / Sat ~0.50` calibration & preview-first QA gate |
 
 ---
 
@@ -87,6 +88,10 @@ git clone https://github.com/osama0511/My-Skills.git "$HOME\.gemini\config\plugi
   ```text
   /toon-video-studio اصنع فيديو كرتوني قصير 60 ثانية عن <فكرتك>
   ```
+- **تطبيق الدروس الميدانية وضوابط الجودة والأداء المستخلصة من تجاربنا السابقة:**
+  ```text
+  /my-past-experiments طبّق ضوابط الأداء والصوت (Kokoro am_liam+am_puck و 0% BGM) والتلامس الفيزيائي على هذا المشروع
+  ```
 
 ---
 
@@ -130,14 +135,20 @@ My-Skills/
     │   ├── references/                 # smart-plan, yours, story, engine, sound, loop
     │   ├── templates/                  # MY_STYLE_BLUEPRINT_TEMPLATE.md
     │   └── kit/                        # Complete Remotion 4 + Three.js engine, starter & mill films, fonts, 16 scripts (incl. script_check.py)
-    └── toon-video-studio/              # /toon-video-studio
-        ├── SKILL.md
-        ├── requirements.txt
-        ├── rater/                      # Cross-Engine Blind 8-Row Quality Rater (rate_prep.py + RATER_PROMPT.md)
-        └── engines/
-            ├── remotion-shorts/        # Engine B: Three.js + Remotion + Bridge template + Python DSP + short_qa.py
-            ├── blender-toon/           # Engine A: Blender 5.2 EEVEE 10 modern sets + API.md + 17 SFX cues
-            └── stickman-blender/       # Engine C: Procedural Blender + Kokoro-82M TTS + 2-pass -14 LUFS + pop-in captions
+    ├── toon-video-studio/              # /toon-video-studio
+    │   ├── SKILL.md
+    │   ├── requirements.txt
+    │   ├── rater/                      # Cross-Engine Blind 8-Row Quality Rater (rate_prep.py + RATER_PROMPT.md)
+    │   └── engines/
+    │       ├── remotion-shorts/        # Engine B: Three.js + Remotion + Bridge template + Python DSP + short_qa.py
+    │       ├── blender-toon/           # Engine A: Blender 5.2 EEVEE 10 modern sets + API.md + 17 SFX cues
+    │       └── stickman-blender/       # Engine C: Procedural Blender + Kokoro-82M TTS + 2-pass -14 LUFS + pop-in captions
+    └── My Past Experiments/            # /my-past-experiments
+        ├── SKILL.md                    # Core production playbook & non-negotiable pre-flight gate
+        └── references/
+            ├── audio-kokoro-sfx-lessons.md
+            ├── 3d-contacts-and-25d-staging.md
+            └── webgl-render-speed-and-lighting.md
 ```
 
 ---

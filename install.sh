@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs /rea-video, /style-short, /toon-video-studio, and /ytb-research skills globally so you can invoke them with slash commands (/).
+# Installs /rea-video, /style-short, /toon-video-studio, /ytb-research, and /my-past-experiments skills globally so you can invoke them with slash commands (/).
 # Usage:
 #   ./install.sh [--target antigravity|claude|cursor|agents|all] [--skip-python] [--with-rea-cli] [--with-models]
 
@@ -29,7 +29,7 @@ done
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_SRC="$REPO_ROOT/skills"
-SKILL_NAMES=("rea-video" "style-short" "toon-video-studio" "ytb-research")
+SKILL_NAMES=("rea-video" "style-short" "toon-video-studio" "ytb-research" "My Past Experiments")
 
 step() { printf "\n==> %s\n" "$1"; }
 ok()   { printf "  [OK] %s\n" "$1"; }
@@ -147,5 +147,6 @@ Installation complete! Start a new chat and use slash commands:
   /rea-video          - Reverse-engineer any video or channel
   /style-short        - Turn any video style into YOUR blueprint or rendered Short
   /toon-video-studio  - Produce 3D cartoon Shorts (Remotion / Blender / Stickman + Rater)
+  /my-past-experiments - Field-tested 3D Shorts, WebGL, lighting & Kokoro audio playbook
 ================================================================
 EOF

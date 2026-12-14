@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installs /rea-video, /style-short, /toon-video-studio, and /ytb-research skills globally so you can invoke them with slash commands (/).
+    Installs /rea-video, /style-short, /toon-video-studio, /ytb-research, and /my-past-experiments skills globally so you can invoke them with slash commands (/).
 
 .DESCRIPTION
     Copies all three skill packages (markdown manuals, templates, scripts, Remotion/Three.js kits,
@@ -39,7 +39,7 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SkillsSrc = Join-Path $RepoRoot "skills"
-$SkillNames = @("rea-video", "style-short", "toon-video-studio", "ytb-research")
+$SkillNames = @("rea-video", "style-short", "toon-video-studio", "ytb-research", "My Past Experiments")
 
 function Write-Step($msg) {
     Write-Host "`n==> $msg" -ForegroundColor Cyan
@@ -167,4 +167,5 @@ Write-Host "  /ytb-research       - Discover YouTube/Reels outliers, build Hook 
 Write-Host "  /rea-video          - Reverse-engineer any video or channel" -ForegroundColor White
 Write-Host "  /style-short        - Turn any video style into YOUR blueprint or rendered Short" -ForegroundColor White
 Write-Host "  /toon-video-studio  - Produce 3D cartoon Shorts (Remotion / Blender / Stickman + Rater)" -ForegroundColor White
+Write-Host "  /my-past-experiments - Field-tested 3D Shorts, WebGL, lighting & Kokoro audio playbook" -ForegroundColor White
 Write-Host "================================================================" -ForegroundColor Green
