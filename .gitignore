@@ -1,0 +1,44 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Node dependencies & Remotion build outputs
+node_modules/
+out/
+dist/
+build/
+.remotion/
+
+# Generated runtime config & secrets
+.env
+.env.local
+env.json
+
+# Analysis work dirs, caches, private study media & rendered outputs
+work/
+teardowns/
+analyses/
+cache/
+_baked/
+_cards/
+_frames/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.onnx
+*.bin
+*.blend
+*.blend1
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

@@ -1,0 +1,19 @@
+{
+  "name": "osama-video-skills",
+  "displayName": "Osama's Video Production & Reverse-Engineering Skills",
+  "version": "1.0.0",
+  "description": "Three integrated Antigravity video skills: /rea-video (forensic video reverse-engineering), /style-short (custom-style director planning, blueprints & code-rendered Shorts), and /toon-video-studio (3-engine 3D cartoon Shorts studio + Sculta + Blind 8-Row Rater).",
+  "author": {
+    "name": "osama0511",
+    "url": "https://github.com/osama0511"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/osama0511/My-Skills"
+  },
+  "suggestedPrompts": [
+    "/rea-video reverse-engineer this short video and extract its pacing, hook, and style.json",
+    "/style-short analyze these videos and recreate the style with my own story and brand",
+    "/toon-video-studio create a 60-second vertical 3D cartoon story short"
+  ]
+}

@@ -1,0 +1,8 @@
+# Shared Python 3.11/3.12 dependencies for Toon Video Studio
+# (Engine B DSP/QA, Engine A Blender Toon helpers, Blind 8-Row Quality Rater)
+numpy
+scipy
+pillow
+opencv-python-headless
+soundfile
+faster-whisper

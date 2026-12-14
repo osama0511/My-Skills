@@ -1,0 +1,165 @@
+<#
+.SYNOPSIS
+    Installs /rea-video, /style-short, and /toon-video-studio skills globally so you can invoke them with slash commands (/).
+
+.DESCRIPTION
+    Copies all three skill packages (markdown manuals, templates, scripts, Remotion/Three.js kits,
+    Blender toon & stickman pipelines, and the Blind 8-Row Quality Rater) into your agent's global
+    skills directory (Antigravity ~/.gemini/config/skills by default) and sets up their isolated
+    Python virtual environments.
+
+.PARAMETER Target
+    Where to install the skills: antigravity (default), claude, cursor, agents, or all.
+
+.PARAMETER SkipPython
+    Install skill files only without creating Python virtual environments or running pip install.
+
+.PARAMETER WithReaCli
+    Also install the optional `rea-video` 11-class production forensics CLI from GitHub into rea-video/.venv.
+
+.PARAMETER WithModels
+    Pre-download local AI models (Whisper medium, AST, CLAP, Demucs, YuNet) via doctor.py --fetch-models.
+
+.EXAMPLE
+    .\install.ps1
+.EXAMPLE
+    .\install.ps1 -Target all -WithReaCli
+.EXAMPLE
+    .\install.ps1 -SkipPython
+#>
+[CmdletBinding()]
+param(
+    [ValidateSet("antigravity", "claude", "cursor", "agents", "all")]
+    [string]$Target = "antigravity",
+    [switch]$SkipPython,
+    [switch]$WithReaCli,
+    [switch]$WithModels
+)
+
+$ErrorActionPreference = "Stop"
+$RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$SkillsSrc = Join-Path $RepoRoot "skills"
+$SkillNames = @("rea-video", "style-short", "toon-video-studio")
+
+function Write-Step($msg) {
+    Write-Host "`n==> $msg" -ForegroundColor Cyan
+}
+
+function Write-Ok($msg) {
+    Write-Host "  [OK] $msg" -ForegroundColor Green
+}
+
+function Write-Warn($msg) {
+    Write-Host "  [WARN] $msg" -ForegroundColor Yellow
+}
+
+function Resolve-TargetDirs([string]$t) {
+    $map = @{
+        "antigravity" = Join-Path $HOME ".gemini\config\skills"
+        "claude"      = Join-Path $HOME ".claude\skills"
+        "cursor"      = Join-Path $HOME ".cursor\skills"
+        "agents"      = Join-Path $HOME ".agents\skills"
+    }
+    if ($t -eq "all") {
+        return @($map["antigravity"], $map["claude"], $map["cursor"], $map["agents"])
+    }
+    return @($map[$t])
+}
+
+Write-Step "Checking system prerequisites"
+$pyCmd = Get-Command python -ErrorAction SilentlyContinue
+if (-not $pyCmd) { $pyCmd = Get-Command py -ErrorAction SilentlyContinue }
+if ($pyCmd) { Write-Ok "Python: $($pyCmd.Source)" } else { Write-Warn "Python 3.11/3.12 not found on PATH (needed for measurement, DSP audio & rater scripts)." }
+
+$ffCmd = Get-Command ffmpeg -ErrorAction SilentlyContinue
+if ($ffCmd) { Write-Ok "FFmpeg: $($ffCmd.Source)" } else { Write-Warn "FFmpeg not found on PATH. Install via: winget install Gyan.FFmpeg" }
+
+$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+if ($nodeCmd) { Write-Ok "Node.js: $($nodeCmd.Source)" } else { Write-Warn "Node.js 18+ not found on PATH (needed for Remotion + Three.js rendering & Sculta)." }
+
+$uvCmd = Get-Command uv -ErrorAction SilentlyContinue
+
+$TargetDirs = Resolve-TargetDirs $Target
+foreach ($destRoot in $TargetDirs) {
+    Write-Step "Installing skills into $destRoot"
+    New-Item -ItemType Directory -Force $destRoot | Out-Null
+    foreach ($name in $SkillNames) {
+        $srcDir = Join-Path $SkillsSrc $name
+        $dstDir = Join-Path $destRoot $name
+        New-Item -ItemType Directory -Force $dstDir | Out-Null
+        # Mirror files while preserving any existing .venv or node_modules inside destination
+        $null = robocopy $srcDir $dstDir /E /XD .venv node_modules __pycache__ .git out work /XF *.pyc
+        if ($LASTEXITCODE -ge 8) {
+            throw "Failed copying skill '$name' to '$dstDir' (robocopy exit code $LASTEXITCODE)."
+        }
+        Write-Ok "/$name -> $dstDir"
+    }
+}
+
+$PrimaryRoot = $TargetDirs[0]
+
+if (-not $SkipPython) {
+    if (-not $pyCmd -and -not $uvCmd) {
+        Write-Warn "Skipping Python venv setup because neither 'python' nor 'uv' is installed."
+    } else {
+        # 1. rea-video venv (shared by /rea-video and /style-short)
+        $reaDir = Join-Path $PrimaryRoot "rea-video"
+        $reaVenv = Join-Path $reaDir ".venv"
+        $reaPy = Join-Path $reaVenv "Scripts\python.exe"
+        Write-Step "Setting up Python venv for /rea-video & /style-short"
+        if (-not (Test-Path $reaPy)) {
+            if ($uvCmd) {
+                & uv venv --python 3.12 $reaVenv
+            } else {
+                & $pyCmd.Source -m venv $reaVenv
+            }
+        }
+        $reqRea = Join-Path $reaDir "scripts\requirements.txt"
+        if ($uvCmd) {
+            & uv pip install --python $reaPy -r $reqRea
+            & uv pip install --python $reaPy --no-deps rapidocr_onnxruntime
+        } else {
+            & $reaPy -m pip install --upgrade pip
+            & $reaPy -m pip install -r $reqRea
+            & $reaPy -m pip install --no-deps rapidocr_onnxruntime
+        }
+        if ($WithReaCli) {
+            Write-Step "Installing optional rea-video 11-class forensics CLI"
+            & $reaPy -m pip install "git+https://github.com/JuneYaooo/rea-video.git"
+        }
+        Write-Ok "rea-video Python environment ready: $reaPy"
+
+        if ($WithModels) {
+            Write-Step "Pre-downloading local AI models via doctor.py --fetch-models"
+            & $reaPy -I (Join-Path $reaDir "scripts\doctor.py") --fetch-models
+        }
+
+        # 2. toon-video-studio venv
+        $toonDir = Join-Path $PrimaryRoot "toon-video-studio"
+        $toonVenv = Join-Path $toonDir ".venv"
+        $toonPy = Join-Path $toonVenv "Scripts\python.exe"
+        Write-Step "Setting up Python venv for /toon-video-studio"
+        if (-not (Test-Path $toonPy)) {
+            if ($uvCmd) {
+                & uv venv --python 3.12 $toonVenv
+            } else {
+                & $pyCmd.Source -m venv $toonVenv
+            }
+        }
+        $reqToon = Join-Path $toonDir "requirements.txt"
+        if ($uvCmd) {
+            & uv pip install --python $toonPy -r $reqToon
+        } else {
+            & $toonPy -m pip install --upgrade pip
+            & $toonPy -m pip install -r $reqToon
+        }
+        Write-Ok "toon-video-studio Python environment ready: $toonPy"
+    }
+}
+
+Write-Host "`n================================================================" -ForegroundColor Green
+Write-Host "Installation complete! Restart or start a new chat and use:" -ForegroundColor Green
+Write-Host "  /rea-video          - Reverse-engineer any video or channel" -ForegroundColor White
+Write-Host "  /style-short        - Turn any video style into YOUR blueprint or rendered Short" -ForegroundColor White
+Write-Host "  /toon-video-studio  - Produce 3D cartoon Shorts (Remotion / Blender / Stickman + Rater)" -ForegroundColor White
+Write-Host "================================================================" -ForegroundColor Green
