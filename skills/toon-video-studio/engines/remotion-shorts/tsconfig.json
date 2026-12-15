@@ -11,6 +11,6 @@
     "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src/**/*", "remotion.config.ts"],
+  "include": ["src/**/*", "kit/**/*", "examples/**/*", "checkers/**/*", "shorts/**/*", "remotion.config.ts"],
   "exclude": ["node_modules", "out", "backup", "src/sandboxes/sandbox_index_example.tsx"]
 }

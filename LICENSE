@@ -35,17 +35,20 @@ that retain their respective upstream licenses:
    Remotion 4 + Three.js starter kit, scripts, and references in
    `skills/style-short/`.
 4. **claude-animated-shorts** (`mromidev/claude-animated-shorts`, MIT License)
-   — Engine B (`skills/toon-video-studio/engines/remotion-shorts/`).
-5. **beta-version-toon-studio** (`BetaVersionHQ/beta-version-toon-studio`,
+   — Engine B1 (`skills/toon-video-studio/engines/remotion-shorts/`).
+5. **cartoon-shorts-kit** (`WinkLore/cartoon-shorts-kit`, MIT License)
+   — Engine B2 Character-IK, world toolkit, checkers, audio tools & references
+   (`skills/toon-video-studio/engines/remotion-shorts/{kit,checkers,examples,audio/kit,references/kit}`).
+6. **beta-version-toon-studio** (`BetaVersionHQ/beta-version-toon-studio`,
    MIT License) — Engine A (`skills/toon-video-studio/engines/blender-toon/`).
-6. **stickman-whatif-studio** (MIT License) — Engine C & Blind Rater
+7. **stickman-whatif-studio** (MIT License) — Engine C & Blind Rater
    (`skills/toon-video-studio/engines/stickman-blender/`, `skills/toon-video-studio/rater/`).
-7. **ytb-research-skills** (`Mohcen56/ytb-research-skills`, MIT License, see
+8. **ytb-research-skills** (`Mohcen56/ytb-research-skills`, MIT License, see
    `skills/ytb-research/LICENSE` & `tools/LICENSE-varg`) — YouTube research,
    outlier discovery, Hook Machine, and scriptwriting workflows & tools in
    `skills/ytb-research/`.
-8. **Sculta (`sculta-3d`)** (`wrong-nebula/sculta`, GPL-3.0-or-later) — invoked
+9. **Sculta (`sculta-3d`)** (`wrong-nebula/sculta`, GPL-3.0-or-later) — invoked
    externally on demand via `npx -y sculta-3d` (not bundled in this repository).
-9. **Bundled Fonts** — Inter, Archivo Black, Nunito, Readex Pro, Poppins,
-   Montserrat, Playfair Display, Caveat, etc. retain their respective SIL Open
-   Font License (OFL) or Apache 2.0 licenses (see `OFL-*.txt` and `NOTICE.md`).
+10. **Bundled Fonts** — Inter, Archivo Black, Nunito, Readex Pro, Poppins,
+    Montserrat, Playfair Display, Caveat, etc. retain their respective SIL Open
+    Font License (OFL) or Apache 2.0 licenses (see `OFL-*.txt` and `NOTICE.md`).

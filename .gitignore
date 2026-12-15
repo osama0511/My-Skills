@@ -18,6 +18,10 @@ build/
 .env.local
 env.json
 
+# Fetched Poly Haven CC0 binaries (downloaded via npm run fetch-assets)
+skills/toon-video-studio/engines/remotion-shorts/public/sky/
+skills/toon-video-studio/engines/remotion-shorts/public/tex/
+
 # Analysis work dirs, caches, private study media & rendered outputs
 work/
 teardowns/

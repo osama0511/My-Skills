@@ -5,7 +5,12 @@
   "description": "Three.js + Remotion animated cartoon shorts engine (from claude-animated-shorts)",
   "scripts": {
     "studio": "remotion studio src/index.ts",
+    "studio:pirate": "remotion studio examples/pirate_ship/index.ts",
     "typecheck": "tsc --noEmit",
+    "fetch-assets": "node scripts/fetch_assets.mjs",
+    "check:pirate": "esbuild examples/pirate_ship/checks.ts --bundle --platform=node --outfile=out/pirate_checks.cjs --log-level=error && node out/pirate_checks.cjs",
+    "still:pirate": "remotion still examples/pirate_ship/index.ts PirateShip out/pirate_test.png --frame=120 --scale=0.5 --gl=angle --timeout=120000",
+    "render:pirate:test": "remotion render examples/pirate_ship/index.ts PirateShip out/pirate_test.mp4 --scale=0.5 --gl=angle --concurrency=2 --timeout=120000",
     "stills:bridge": "node scripts/bridge-stills.mjs out/bridge/s_ 60,180,450 0.5 BridgeShort",
     "render:bridge": "remotion render src/index.ts BridgeShort out/bridge/video.mp4 --codec h264 --crf 16 --gl=angle",
     "render:bridge:2k": "remotion render src/index.ts BridgeShort out/bridge/video_2k.mp4 --codec h264 --crf 16 --scale 1.3333 --gl=angle"
