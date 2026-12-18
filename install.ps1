@@ -1,12 +1,13 @@
 <#
 .SYNOPSIS
-    Installs /rea-video, /style-short, /toon-video-studio, /ytb-research, and /my-past-experiments skills globally so you can invoke them with slash commands (/).
+    Installs all 10 My-Skills packages globally so you can invoke them with slash commands (/).
 
 .DESCRIPTION
-    Copies all three skill packages (markdown manuals, templates, scripts, Remotion/Three.js kits,
-    Blender toon & stickman pipelines, and the Blind 8-Row Quality Rater) into your agent's global
-    skills directory (Antigravity ~/.gemini/config/skills by default) and sets up their isolated
-    Python virtual environments.
+    Copies all ten skill packages (/ytb-research, /youtube-agent, /rea-video, /style-short,
+    /toon-video-studio, /hyperframes, /gsap-skills, /openmontage, /plan-critique, and
+    /my-past-experiments) into your agent's global skills directory (Antigravity
+    ~/.gemini/config/skills by default) and sets up isolated Python virtual environments for the
+    measurement, audio DSP, and rater tools.
 
 .PARAMETER Target
     Where to install the skills: antigravity (default), claude, cursor, agents, or all.
@@ -39,7 +40,18 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SkillsSrc = Join-Path $RepoRoot "skills"
-$SkillNames = @("rea-video", "style-short", "toon-video-studio", "ytb-research", "My Past Experiments")
+$SkillNames = @(
+    "rea-video",
+    "style-short",
+    "toon-video-studio",
+    "ytb-research",
+    "youtube-agent",
+    "gsap-skills",
+    "hyperframes",
+    "openmontage",
+    "plan-critique",
+    "My Past Experiments"
+)
 
 function Write-Step($msg) {
     Write-Host "`n==> $msg" -ForegroundColor Cyan
@@ -164,8 +176,13 @@ if (-not $SkipPython) {
 Write-Host "`n================================================================" -ForegroundColor Green
 Write-Host "Installation complete! Restart or start a new chat and use:" -ForegroundColor Green
 Write-Host "  /ytb-research       - Discover YouTube/Reels outliers, build Hook rubrics & write scripts" -ForegroundColor White
+Write-Host "  /youtube-agent      - 11 zero-API-key YouTube ops (hookscore, title lint, retention, EDL)" -ForegroundColor White
 Write-Host "  /rea-video          - Reverse-engineer any video or channel" -ForegroundColor White
 Write-Host "  /style-short        - Turn any video style into YOUR blueprint or rendered Short" -ForegroundColor White
 Write-Host "  /toon-video-studio  - Produce 3D cartoon Shorts (Remotion / Blender / Stickman + Rater)" -ForegroundColor White
+Write-Host "  /hyperframes        - HTML/CSS/JS/GSAP deterministic video engine + Motion Doctrine" -ForegroundColor White
+Write-Host "  /gsap-skills        - Official GreenSock GSAP 3 & free SplitText/MorphSVG/CustomEase" -ForegroundColor White
+Write-Host "  /openmontage        - Studio director pipelines, Taste Direction, Ink Theater & Three.js craft" -ForegroundColor White
+Write-Host "  /plan-critique      - Adversarial Plan -> Critique -> Cycle -> Execute -> Archive workflow" -ForegroundColor White
 Write-Host "  /my-past-experiments - Field-tested 3D Shorts, WebGL, lighting & Kokoro audio playbook" -ForegroundColor White
 Write-Host "================================================================" -ForegroundColor Green

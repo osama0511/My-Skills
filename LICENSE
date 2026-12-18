@@ -50,5 +50,25 @@ that retain their respective upstream licenses:
 9. **Sculta (`sculta-3d`)** (`wrong-nebula/sculta`, GPL-3.0-or-later) — invoked
    externally on demand via `npx -y sculta-3d` (not bundled in this repository).
 10. **Bundled Fonts** — Inter, Archivo Black, Nunito, Readex Pro, Poppins,
-    Montserrat, Playfair Display, Caveat, etc. retain their respective SIL Open
-    Font License (OFL) or Apache 2.0 licenses (see `OFL-*.txt` and `NOTICE.md`).
+    Montserrat, Playfair Display, Caveat, Patrick Hand, EB Garamond, JetBrains
+    Mono, etc. retain their respective SIL Open Font License (OFL) or Apache 2.0
+    licenses (see `OFL-*.txt` and `NOTICE.md`).
+11. **youtube-agent-skill** (`Jakeschincariol/youtube-agent-skill`, MIT License,
+    see `skills/youtube-agent/LICENSE`) — 11 zero-API-key YouTube channel skills,
+    6 dependency-free Python 3 tools, and `templates/voice.md` in
+    `skills/youtube-agent/`.
+12. **gsap-skills** (`greensock/gsap-skills`, MIT License, see
+    `skills/gsap-skills/LICENSE`) — official GreenSock GSAP 3 AI skills,
+    `llms.txt`, and examples in `skills/gsap-skills/`.
+13. **HyperFrames** (`heygen-com/hyperframes`, Apache-2.0 License, see
+    `skills/hyperframes/LICENSE`) — HyperFrames core skills, frame presets,
+    `plugin-cli.mjs`, `media-use` SFX/scripts, and Motion Doctrine craft modules
+    in `skills/hyperframes/`.
+14. **OpenMontage** (`OpenMontageInc/OpenMontage`, GNU AGPL-3.0 License, see
+    `skills/openmontage/LICENSE` and `skills/openmontage/ink-theater/THIRD_PARTY_NOTICES.md`)
+    — director pipelines, Style Playbooks, Ink Theater + CMU Mocap engine, and
+    curated Layer-3 craft skills in `skills/openmontage/`. All files inside
+    `skills/openmontage/` remain licensed under AGPL-3.0.
+15. **plan-critique-skills** (`serbanghita/plan-critique-skills`, MIT License,
+    see `skills/plan-critique/LICENSE`) — Plan -> Critique -> Cycle -> Execute ->
+    Archive workflow modules and docs in `skills/plan-critique/`.

@@ -1,16 +1,70 @@
-# My-Skills — Video Research, Reverse-Engineering, Custom-Style Recreation & 3D Cartoon Production Suite
+# My-Skills — Viral Video Research, Reverse-Engineering, Studio Production & Motion Engineering Suite
 
-حزمة متكاملة لخمس مهارات (Skills) احترافية مترابطة لبحث المحتوى الرائج، والهندسة العكسية، وإنتاج الفيديوهات القصيرة (Shorts / Reels / TikTok)، وخلاصة التجارب الإنتاجية العملية، تعمل مباشرة بأوامر السلاش `/` في **Google Antigravity** (وكذلك **Claude Code** و**Cursor** و**Codex**).
+حزمة متكاملة لعشر مهارات (**10 Skills**) احترافية مترابطة لبناء استوديو إنتاج محتوى فايرل متكامل: بحث المحتوى واكتشاف الفيديوهات المتفجرة، إدارة وتحليل قنوات يوتيوب، الهندسة العكسية الجنائية، التخطيط والنقد المنهجي قبل التنفيذ، محركات الحركة المتقدمة (**GSAP** و**HyperFrames** و**OpenMontage**)، استوديو الكرتون ثلاثي الأبعاد (`/toon-video-studio`)، وتحويل أي أسلوب إلى ستايلك وهويتك الخاصة (`/style-short`) — تعمل مباشرة بأوامر السلاش `/` في **Google Antigravity** (وكذلك **Claude Code** و**Cursor** و**Codex**).
 
-A complete, self-contained bundle of **five integrated production video skills** ready for slash-command invocation (`/`) in **Google Antigravity** (and compatible with **Claude Code**, **Cursor**, and **Codex**):
+A complete, self-contained bundle of **ten integrated creative & engineering skills** ready for slash-command invocation (`/`) in **Google Antigravity** (and compatible with **Claude Code**, **Cursor**, and **Codex**).
+
+---
+
+## نظرة سريعة على المهارات العشر (All 10 Skills Overview)
+
+### أولاً: البحث، الاستراتيجية، والهندسة العكسية (Research, Strategy & Forensics)
 
 | Slash Command | المهارة / Purpose | التقنيات المضمّنة / Bundled Technologies |
 |---|---|---|
-| **`/ytb-research`** | بحث يوتيوب والريلز، اكتشاف الفيديوهات المتفجرة (Outliers & Breakouts)، ذاكرة العلامة الشخصية، وبناء معايير الخطاف وكتابة السكربتات<br>*YouTube/Reels outlier discovery, competitor pulse, creator brand memory, Hook Machine rubric & human-voice scriptwriter* | `yt.py` (video stats, channel outlier `×`, comments, niche search, captions/Whisper transcript, `watch` frame sheets), `reel_fetch.py`, `thumbs.py`, bilingual AR/EN `script_check.py`, 12 workflow manuals (`about-me`, `bullseye`, `channel-analysis`, `outlier-pulse`, `breakout-detector`, `study`, `research`, `hook-machine`, `script`, `analyse`, `video-breakdown`, `YT_API_KEY_SETUP`) |
+| **`/ytb-research`** | بحث يوتيوب والريلز، اكتشاف الفيديوهات المتفجرة (Outliers & Breakouts)، ذاكرة العلامة الشخصية، وبناء معيار الخطافات وكتابة السكربتات<br>*YouTube/Reels outlier discovery, competitor pulse, creator brand memory, Hook Machine rubric & human-voice scriptwriter* | `yt.py` (video stats, channel outlier `×`, comments, niche search, captions/Whisper transcript, `watch` frame sheets), `reel_fetch.py`, `thumbs.py`, bilingual AR/EN `script_check.py`, 12 workflow manuals (`about-me`, `bullseye`, `channel-analysis`, `outlier-pulse`, `breakout-detector`, `study`, `research`, `hook-machine`, `script`, `analyse`, `video-breakdown`, `YT_API_KEY_SETUP`) |
+| **`/youtube-agent`** *(جديد / NEW)* | **11 مهارة تشغيل وتحليل كاملة لقناة يوتيوب بدون API Key** مع 6 أدوات بايثون مستقلة تماماً (صفر اعتماديات)<br>*Zero-API-key YouTube channel ops suite: 21-formula hook scoring, paired title+thumbnail linting, retention CSV cliff analysis, SRT dead-air EDL, chapters, comments, SEO & single-fix audits* | 11 modules (`yt-script`, `yt-package`, `yt-edit`, `yt-comment`, `yt-plan`, `yt-viral`, `yt-retention`, `yt-shorts`, `yt-seo`, `yt-chapters`, `yt-audit`) + 6 stdlib Python 3 tools (`hookscore.py`, `title.py`, `deadair.py`, `chapters.py`, `retention.py`, `swipe.py`) + `hooks.json` (21 hook formulas) + `templates/voice.md` |
 | **`/rea-video`** | الهندسة العكسية الجنائية للفيديو وتحليل أسلوب القنوات (فيديو واحد أو 3–5 فيديوهات)<br>*Forensic video reverse-engineering & multi-video creator style extraction* | `fetch.py`, `measure.py`, `listen.py`, `strips.py`, `compare.py`, `doctor.py`, `prepare_analysis.py`, `faster-whisper` (AR/EN), `Demucs`, `AST + CLAP`, `YuNet`, `RapidOCR`, `Lab` palette, pacing maps, 11-class production taxonomy manuals, `VIRAL_SCRIPT_TEMPLATE.md`, `style.json` spec |
+| **`/plan-critique`** *(جديد / NEW)* | **سير عمل التخطيط والنقد الصارم والتنفيذ المُتحقق** (`Plan -> Critique -> Cycle -> Execute -> Archive`) لضمان جودة المشاريع والترقيات قبل كتابة أي كود<br>*Adversarial plan review & verified execution workflow with native Antigravity/Agy support (`.gemini/plan-critique-config.json`)* | 5 modules (`plan-create`, `plan-critique`, `plan-cycle`, `plan-execute`, `plan-archive`), binding `working-agreement.md`, evidence-based `CONFIRMED`/`UNVERIFIED` 1–10 grading (`critique-format.md`), multi-pass critique/merge cycles, plus `docs/agy.md` & `docs/methodologies.md` |
+
+### ثانياً: الإخراج، المحركات، الحركة، وبناء الستايل الخاص (Production, Motion & Custom Style)
+
+| Slash Command | المهارة / Purpose | التقنيات المضمّنة / Bundled Technologies |
+|---|---|---|
 | **`/style-short`** | تحويل أي فيديو مرجعي إلى خطة إخراج ذكية + **Blueprint** أو **فيديو مرندر بالكود** بستايلك وهويتك الخاصة 100%<br>*End-to-end director plan (`STYLE.md` + `PILES.md` + `PRODUCTION_PLAN.md`) -> Custom Blueprint OR code-rendered Short with closed-loop QA (`REVISIONS.md`)* | Complete **Remotion 4 + Three.js** starter kit (`kit/` with `starter` & `mill` films, procedural paint/sky/VFX/fireball shaders, 2D inked `Actor` cast, word-anchored captions), 15 audio/render/QA scripts + bilingual AR/EN `script_check.py`, 6 director reference manuals, `MY_STYLE_BLUEPRINT_TEMPLATE.md` |
-| **`/toon-video-studio`** | استوديو إنتاج فيديوهات كرتونية عمودية `9:16` (شخصيات 2D محبرة داخل عوالم 3D ملونة)<br>*All-in-one 4-pipeline 3D cartoon Shorts studio + Character-IK & Checkers + zero-GPU 3D props + Blind 8-Row Quality Rater* | **Engine B1 + B2:** `remotion-shorts` (Three.js + Remotion + `InkPass`/`LensBlur` + Two-bone IK `kit/character/` + planted feet + `sea`/`cloth`/`rope` + `camera_check`/`contacts`/`flaw_scan`/`hit_scan` + `voice_prep`/`sound`/`sfxlib` + Python DSP + `short_qa.py`)<br>**Engine A:** `blender-toon` (Blender 5.2 EEVEE + 10 ready sets + 17 SFX cues + `API.md`)<br>**Engine C:** `stickman-blender` (procedural Blender sets + declarative cast + free offline **Kokoro-82M** TTS + 2-pass `-14 LUFS` mastering + pop-in captions)<br>**3D Props:** `Sculta` (`npx -y sculta-3d` WASM `.glb` authoring guide)<br>**QA Gate:** Cross-Engine Blind 8-Row Quality Rater (`rate_prep.py` + `RATER_PROMPT.md`) |
-| **`/my-past-experiments`** | دليل الدروس الميدانية وضوابط منع الأخطاء المستخلصة من إنتاج الفيديوهات الكرتونية الـ 3D والـ Shorts (`77/80 GOOD`)<br>*Field-tested production playbook & regression guardrails from past 3D Shorts builds* | **Audio & Kokoro-82M:** `am_liam+am_puck` (50/50) pure offline voice, `0% BGM + 50–77 SFX`, gentle opening-consonant trim, frame-locked zero-rerender voice swap & direct MP3 audio audit<br>**3D & 2.5D Staging:** Zero-clipping contacts, wave-synced boat feet, forehead-anchored sweat/tears, `+18°` lunge flag clamping, angled 2.5D botanical cards<br>**WebGL & Lighting:** `multisampling={0}` depth-feedback fix, `45+ -> 3` shader optimization, `<= 6` hero `MeshPhysicalMaterial` budget, `Luma 115–125 / Sat ~0.50` calibration & preview-first QA gate |
+| **`/toon-video-studio`** | استوديو إنتاج فيديوهات كرتونية عمودية `9:16` (شخصيات 2D محبرة داخل عوالم 3D ملونة)<br>*All-in-one 4-pipeline 3D cartoon Shorts studio + Character-IK & Checkers + zero-GPU 3D props + Blind 8-Row Quality Rater* | **Engine B1 + B2:** `remotion-shorts` (Three.js + Remotion + `InkPass`/`LensBlur` + Two-bone IK `kit/character/` + planted feet + `sea`/`cloth`/`rope` + `camera_check`/`contacts`/`flaw_scan`/`hit_scan` + `voice_prep`/`sound`/`sfxlib` + Python DSP + `short_qa.py`)<br>**Engine A:** `blender-toon` (Blender 5.2 EEVEE + 10 ready sets + 17 SFX cues)<br>**Engine C:** `stickman-blender` (procedural Blender sets + declarative cast + offline **Kokoro-82M** TTS + `-14 LUFS`)<br>**3D Props:** `Sculta` (`npx -y sculta-3d`) + **QA Gate:** Blind 8-Row Quality Rater |
+| **`/hyperframes`** *(جديد / NEW)* | **محرك فيديو مفتوح المصدر بـ HTML/CSS/JS/GSAP** (بدون React) + **عقيدة الحركة الاستوديوية (Motion Doctrine)** لضمان انتقالات سينمائية متصلة<br>*HeyGen HyperFrames deterministic HTML/GSAP video engine + 450+ editable blocks + Motion Doctrine (`Vector Law`, `Seam Gate`, `Cut-the-Curve`)* | 14 bundled modules: **Motion Doctrine Craft** (`motion-doctrine`, `cut-the-curve`, `seam-craft`, `captions-overlay`, `oversized-cursor`) + **Core & Production** (`hyperframes-core` + 12+ frame presets, `hyperframes-cli`, `hyperframes-registry`, `media-use` + bundled SFX, `style-sampling` 5 proven styles, `reverse-any-video`, `remotion-to-hyperframes`, `slideshow`, `figma`) + `scripts/plugin-cli.mjs` |
+| **`/gsap-skills`** *(جديد / NEW)* | **مهارات GSAP 3 الرسمية من GreenSock** — تحريك احترافي فائق السلاسة ومجاني 100% (شاملاً كل إضافات Club GSAP سابقاً!)<br>*Official GreenSock AI skills for GSAP core, timelines, 100% free plugins (`SplitText`, `MorphSVG`, `DrawSVG`, `MotionPath`, `Flip`, `CustomEase`), React `useGSAP`, ScrollTrigger & GPU performance* | 8 official modules (`gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-utils`, `gsap-react`, `gsap-performance`, `gsap-frameworks`), `llms.txt` agent index, and `vanilla`/`react`/`vue`/`nuxt` reference demos; tuned for deterministic `paused` timelines in HyperFrames & Remotion |
+| **`/openmontage`** *(جديد / NEW)* | **عقل الاستوديو الإخراجي من OpenMontage** — نظام توجيه متعدد المراحل، **Taste Direction** و**Atelier Mode**، محرك الرسم والتحريك بالـ **CMU Mocap (`Ink Theater`)**، و26 مهارة تقنية للـ Three.js وتحريك الشخصيات<br>*OpenMontage's 3-layer agentic production brain: 13 pipeline manifests, Stage Directors, 5 Style Playbooks, Ink Theater SVG+GSAP+CMU Mocap puppet engine & 26 Layer-3 craft skills* | `AGENT_GUIDE.md` + `PROJECT_CONTEXT.md`, 13 YAML `pipeline_defs/` (incl. `character-animation`, `animated-explainer`, `cinematic`, `hybrid`), 5 `styles/*.yaml` playbooks, full Layer-2 `director-skills/` (`taste-direction`, `bespoke-composition`, `reviewer`, `voice-performance-director`), **`ink-theater/`** (hand-drawn brush ribbons, seek-safe boil, FABRIK IK, 12 CMU mocap clips + `add-motion.mjs`), and 26 Layer-3 `craft-skills/` (`threejs-*` ×11, `character-rigging`, `svg-character-animation`, `pose-library-design`, `visual-style`, `motion-graphics`, `remotion-best-practices`, etc.) |
+| **`/my-past-experiments`** | دليل الدروس الميدانية وضوابط منع الأخطاء المستخلصة من إنتاج الفيديوهات الكرتونية الـ 3D والـ Shorts (`77/80 GOOD`)<br>*Field-tested production playbook & regression guardrails from past 3D Shorts builds* | **Audio & Kokoro-82M:** `am_liam+am_puck` (50/50) pure offline voice, `0% BGM + 50–77 SFX`, gentle opening-consonant trim, frame-locked zero-rerender voice swap<br>**3D & 2.5D Staging:** Zero-clipping contacts, wave-synced boat feet, forehead-anchored sweat/tears, `+18°` lunge clamping<br>**WebGL & Lighting:** `multisampling={0}` fix, `45+ -> 3` shader optimization, `Luma 115–125 / Sat ~0.50` calibration |
+
+---
+
+## شرح تفصيلي للمهارات الخمس الجديدة وكيف تخدم صناعة ستايلك الخاص (Deep Guide to the 5 New Skills)
+
+### 1. `/youtube-agent` — مساعد عمليات وتشغيل قنوات يوتيوب (`Jakeschincariol/youtube-agent-skill`)
+- **متى تستخدمها؟** عندما تريد تقييم الخطاف قبل الإنتاج، ضبط العنوان والصورة المصغرة معاً كوحدة واحدة، تحليل منحنى الاحتفاظ (Retention CSV) لمعرفة الثانية التي يخرج فيها المشاهدون، أو تحويل التفريغ النصي إلى قائمة قص (EDL) لإزالة الفراغات.
+- **أبرز ما تضيفه فوق `/ytb-research`:** لا تحتاج أي API Key نهائياً؛ تضيف 6 أدوات بايثون محلية فورية:
+  - `hookscore.py` + `hooks.json` (21 صيغة خطاف وتقييم 5 خصائص للخطاف قبل الرندر).
+  - `title.py` (فحص ازدواجية العنوان مع نص الصورة المصغرة واقتطاع العناوين على الجوال).
+  - `retention.py` (ربط ملف CSV للاحتفاظ بالسكربت لتحديد أماكن الهبوط الحاد بدقة).
+  - `deadair.py` و`chapters.py` و`swipe.py` (قص الهواء الميت، فصول يوتيوب المعتمدة، ومضاعف الأداء بالنسبة لمتوسط كل قناة).
+
+### 2. `/gsap-skills` — محرك التحريك الاحترافي الرسمي (`greensock/gsap-skills`)
+- **متى تستخدمها؟** كلما أردت حركة حيوية تشبه استوديوهات الموشن والأنيميشن الحقيقية بدلاً من الحركات الخطية الجامدة — سواء داخل `HyperFrames` أو `Remotion` أو `Three.js` أو `SVG`.
+- **أبرز ما تضيفه:** معرفة رسمية دقيقة بـ GSAP 3 و**جميع الإضافات التي أصبحت مجانية 100% للاستخدام التجاري**:
+  - `SplitText` (تايبوغرافي حركي وكابشنز سينمائية كلمة بكلمة وحرفاً بحرف).
+  - `MorphSVG` و`DrawSVG` و`MotionPath` (تحويل الأشكال، رسم الخطوط بالحبر، والتحرك على مسارات منحنية).
+  - `CustomEase` و`CustomBounce` و`Flip` (منحنيات Anticipation وOvershoot وتخميد فيزيائي حقيقي) مع قاعدة التزامن الحتمي (`paused: true` + `seek(frame/fps)`).
+
+### 3. `/hyperframes` — محرك الفيديو بـ HTML/GSAP وعقيدة الحركة الاستوديوية (`heygen-com/hyperframes`)
+- **متى تستخدمها؟** لبناء فيديوهات موشن جرافيكس، شروحات (Explainers)، كولاج، أو ستايلات 2D/2.5D/WebGL سريعة التعديل والرندر مباشرة بـ HTML/CSS/JS/GSAP بدون تعقيد React، أو لتطبيق قوانين انتقال المشاهد الاستوديوية على أي محرك آخر.
+- **أبرز ما تضيفه:**
+  - **Motion Doctrine (`motion-doctrine` + `cut-the-curve` + `seam-craft`):** قانون المتجهات (**Vector Law**: اتجاه وسرعة خروج المشهد A تحدد دخول المشهد B في منتصف الحركة ليشعر المشاهد بكاميرا واحدة متصلة)، منع الاهتزاز العشوائي الفارغ (**Ban on Idle Wobble**)، لحظة السكون قبل الذروة، و**Seam Gate**.
+  - **450+ مكوّن قابل للتعديل** (`hyperframes-registry`)، 12+ قالب إطارات وكابشنز، مؤثرات صوتية مدمجة (`media-use`)، ومسارات `style-sampling` و`reverse-any-video` و`remotion-to-hyperframes`.
+
+### 4. `/openmontage` — عقل الاستوديو الإخراجي، قوالب الأسلوب، ومحرك Ink Theater (`OpenMontageInc/OpenMontage`)
+- **متى تستخدمها؟** لتحويل الإنتاج من "كود عشوائي يكرر نفس الشكل" إلى **استوديو إخراجي حقيقي** له ذوق فني محدد، خط إنتاج شخصيات منظم، وأساليب بصرية متعددة غير محدودة بستايل واحد.
+- **أبرز ما تضيفه:**
+  - **Taste Direction (`taste-direction.md`):** تحديد 3 مؤشرات رقمية قبل التصميم (`visual_variance`, `motion_intensity`, `information_density`) وقائمة منع القوالب المبتذلة.
+  - **Atelier Mode (`bespoke-composition.md`):** مبدأ *"أعد استخدام معرفة المحرك، لا تعِد استخدام المكونات الإبداعية"* مع فحص تميّز المشاهد (`scene_distinctness`) لمنع تكرار نفس الكادر في كل مشهد.
+  - **Character Animation Pipeline & Ink Theater (`ink-theater/`):** مسار كامل (`character_design -> rig_plan -> pose_library -> action_timeline`) + محرك رسم حبري متغير السماكة (`inkRibbon`) مع غليان خطوط (`boil` حتمي بـ ~9fps) و**تحريك حقيقي بالتقاط الحركة CMU Mocap (`ink-puppet.js`)** يضم 12 حركة جاهزة وقابلة للتوسيع من أي ملف `.bvh`.
+  - **26 مهارة تقنية منتقاة (`craft-skills/`):** 11 دليلاً متخصصاً في **Three.js** (إضاءة، خامات، شيدرز، Postprocessing، بناء عوالم) + `visual-style` و`character-rigging` و`svg-character-animation` و`pose-library-design` و`remotion-best-practices`.
+
+### 5. `/plan-critique` — نظام التخطيط والنقد التنافسي والتنفيذ الآمن (`serbanghita/plan-critique-skills`)
+- **متى تستخدمها؟** قبل إعادة تصميم أي مهارة كبيرة (مثل تطوير `/toon-video-studio`) أو بناء محرك ستايل جديد عبر `/style-short` — حتى لا نبدأ بالبرمجة قبل كشف الثغرات والافتراضات الخاطئة.
+- **أبرز ما تضيفه:**
+  - دورة كاملة متوافقة أصلياً مع **Antigravity (`.gemini/plan-critique-config.json`)**: `plan-create` -> `plan-critique` (مراجعة نقدية مبنية على أدلة من الملفات الفعلية بتصنيف `CONFIRMED`/`UNVERIFIED` وتقييم 1–10) -> `plan-cycle` (حتى 3 جولات تحسين تلقائي مع أخذ موافقتك على أي قرار غير بديهي) -> `plan-execute` (تنفيذ خطوة بخطوة مع تحقق) -> `plan-archive`.
 
 ---
 
@@ -63,7 +117,7 @@ git clone https://github.com/osama0511/My-Skills.git "$HOME\.gemini\config\plugi
 ### الطريقة 3: الاستخدام المباشر داخل مساحة العمل (بدون نسخ)
 ### Option 3: Open Directly as an Antigravity Workspace (Zero Copy)
 
-المستودع يحتوي على [`.agents/skills.json`](./.agents/skills.json) الذي يشير تلقائياً إلى مجلد `skills/`. بمجرد عمل `git clone` وفتح مجلد `My-Skills` في Antigravity، سيتعرف الوكيل تلقائياً على `/ytb-research` و`/rea-video` و`/style-short` و`/toon-video-studio`!
+المستودع يحتوي على [`.agents/skills.json`](./.agents/skills.json) الذي يشير تلقائياً إلى مجلد `skills/`. بمجرد عمل `git clone` وفتح مجلد `My-Skills` في Antigravity، سيتعرف الوكيل تلقائياً على جميع المهارات العشر!
 
 ---
 
@@ -75,10 +129,29 @@ git clone https://github.com/osama0511/My-Skills.git "$HOME\.gemini\config\plugi
   ```text
   /ytb-research حلّل قناة @handle واستخرج الفيديوهات المتفجرة (Outliers) وابنِ لي معيار خطافات (Hook Machine)
   ```
-
-- **تحليل فيديو أو قناة بالكامل:**
+- **فحص وتقييم الخطاف والعنوان والصورة المصغرة أو منحنى الاحتفاظ بدون API Key:**
+  ```text
+  /youtube-agent قيّم 5 خطافات لفكرتي عبر hookscore.py وافحص تناسق العنوان مع نص الصورة المصغرة عبر title.py
+  ```
+- **تحليل فيديو أو قناة بالكامل هندسياً:**
   ```text
   /rea-video حلّل هذا الفيديو واستخرج خطاف أول 5 ثوانٍ وخريطة الإيقاع وملف style.json: <URL_OR_FILE>
+  ```
+- **التخطيط والنقد المنهجي قبل بناء ستايل أو إعادة تصميم محرك:**
+  ```text
+  /plan-critique cycle صمّم خطة إعادة تطوير toon-video-studio بمستوى استوديو حقيقي وانقدها قبل التنفيذ
+  ```
+- **بناء فيديو موشن جرافيكس بـ HTML/GSAP وتطبيق قانون الاستمرارية الحركية:**
+  ```text
+  /hyperframes اصنع فيديو 45 ثانية بستايل Editorial Motion مع تطبيق motion-doctrine و cut-the-curve
+  ```
+- **تطبيق تحريك GSAP متقدم (`SplitText`, `MorphSVG`, `CustomEase`):**
+  ```text
+  /gsap-skills صمّم تايملاين paused متزامن مع الفريمات لتحريك العناوين والأشكال بحركة فيزيائية ناعمة
+  ```
+- **الإخراج الاستوديوي وتحديد الذوق الفني ومحرك Ink Theater / CMU Mocap:**
+  ```text
+  /openmontage ابنِ Taste Profile وملف أسلوب مخصص واستخدم Ink Theater مع حركات CMU Mocap
   ```
 - **تحويل أسلوب فيديو مرجعي إلى فيديوك أو Blueprint بستايلك الخاص:**
   ```text
@@ -99,12 +172,12 @@ git clone https://github.com/osama0511/My-Skills.git "$HOME\.gemini\config\plugi
 
 | الأداة / Tool | الاستخدام / Used For | التثبيت / Install |
 |---|---|---|
-| **Python 3.11 / 3.12** | `/ytb-research`، `/rea-video`، سكربتات الصوت والقياس في `/style-short`، DSP وRater في `/toon-video-studio` | `winget install Python.Python.3.12` / `brew install python@3.12` |
-| **FFmpeg + FFprobe** | جميع المهارات الأربع (تقطيع، دمج، استخراج فريمات، قياس Loudness `-14 LUFS`) | `winget install Gyan.FFmpeg` / `brew install ffmpeg` |
-| **Node.js 18+ & Chrome** | رندر Remotion + Three.js (`style-short/kit` و`toon-video-studio` Engine B) وأداة `Sculta` | `winget install OpenJS.NodeJS.LTS` / `brew install node` |
+| **Python 3.11 / 3.12** | `/ytb-research`، `/youtube-agent` (stdlib فقط)، `/rea-video`، `/style-short`، DSP وRater في `/toon-video-studio` | `winget install Python.Python.3.12` / `brew install python@3.12` |
+| **FFmpeg + FFprobe** | جميع مهارات الفيديو والصوت (تقطيع، دمج، استخراج فريمات، قياس Loudness `-14 LUFS`) | `winget install Gyan.FFmpeg` / `brew install ffmpeg` |
+| **Node.js 22.19+ & Chrome** | رندر `/hyperframes` (يتطلب Node 22.19+)، Remotion + Three.js (`style-short` و`toon-video-studio`)، و`Sculta` | `winget install OpenJS.NodeJS.LTS` / `brew install node` |
 | **Blender 5.2** *(اختياري / Optional)* | فقط لـ Engine A (`blender-toon`) وEngine C (`stickman-blender`) داخل `/toon-video-studio` | [blender.org/download](https://www.blender.org/download/) أو `python kit/setup.py` |
 
-> **ملاحظة حول النماذج المحلية:** جميع أدوات التحليل الصوتي والبصري (`faster-whisper`, `Demucs`, `AST`, `CLAP`, `YuNet`, `RapidOCR`, `Kokoro-82M`) **مجانية ومحلية 100%** بدون مفاتيح API، ويتم تنزيل أوزانها تلقائياً عند أول تشغيل (أو مسبقاً عبر `-WithModels`).
+> **ملاحظة حول النماذج المحلية:** جميع أدوات التحليل الصوتي والبصري (`faster-whisper`, `Demucs`, `AST`, `CLAP`, `YuNet`, `RapidOCR`, `Kokoro-82M`) وأدوات `/youtube-agent` و**GSAP 3** **مجانية ومحلية 100%** بدون مفاتيح API.
 
 ---
 
@@ -112,55 +185,57 @@ git clone https://github.com/osama0511/My-Skills.git "$HOME\.gemini\config\plugi
 
 ```text
 My-Skills/
-├── plugin.json                         # Antigravity Plugin manifest
+├── plugin.json                         # Antigravity Plugin manifest (v2.0.0)
 ├── .agents/skills.json                 # Automatic workspace discovery for Antigravity
-├── install.ps1                         # Windows one-command installer
-├── install.sh                          # macOS / Linux one-command installer
+├── install.ps1                         # Windows one-command installer (all 10 skills)
+├── install.sh                          # macOS / Linux one-command installer (all 10 skills)
 ├── LICENSE                             # MIT License + Third-Party Notices
 └── skills/
-    ├── ytb-research/                   # /ytb-research
-    │   ├── SKILL.md
-    │   ├── requirements.txt            # google-api-python-client, faster-whisper, numpy, yt-dlp
-    │   ├── brand/README.md             # Creator memory structure guide
-    │   ├── references/                 # 12 workflow manuals (channel-analysis, outlier-pulse, breakout-detector, hook-machine, script, etc.)
-    │   └── tools/                      # yt.py, reel_fetch.py, thumbs.py, bilingual script_check.py, .env.example
-    ├── rea-video/                      # /rea-video
-    │   ├── SKILL.md
-    │   ├── scripts/                    # fetch, measure, listen, strips, compare, doctor, prepare_analysis, requirements.txt
-    │   ├── references/                 # 14 forensics manuals + reverse-video/ (checklist, style-spec, teardown-template)
-    │   ├── templates/                  # VIRAL_SCRIPT_TEMPLATE.md
-    │   └── examples/                   # Complete example teardown + style.json + visual proof boards
-    ├── style-short/                    # /style-short
-    │   ├── SKILL.md
-    │   ├── references/                 # smart-plan, yours, story, engine, sound, loop
-    │   ├── templates/                  # MY_STYLE_BLUEPRINT_TEMPLATE.md
-    │   └── kit/                        # Complete Remotion 4 + Three.js engine, starter & mill films, fonts, 16 scripts (incl. script_check.py)
-    ├── toon-video-studio/              # /toon-video-studio
-    │   ├── SKILL.md
-    │   ├── requirements.txt
-    │   ├── rater/                      # Cross-Engine Blind 8-Row Quality Rater (rate_prep.py + RATER_PROMPT.md)
-    │   └── engines/
-    │       ├── remotion-shorts/        # Engine B1 + B2: Three.js + Remotion + kit/ (Two-bone IK, sea, cloth, rope) + checkers/ + audio/kit/ + references/kit/ + PirateShip & Bridge templates
-    │       ├── blender-toon/           # Engine A: Blender 5.2 EEVEE 10 modern sets + API.md + 17 SFX cues
-    │       └── stickman-blender/       # Engine C: Procedural Blender + Kokoro-82M TTS + 2-pass -14 LUFS + pop-in captions
-    └── My Past Experiments/            # /my-past-experiments
-        ├── SKILL.md                    # Core production playbook & non-negotiable pre-flight gate
-        └── references/
-            ├── audio-kokoro-sfx-lessons.md
-            ├── 3d-contacts-and-25d-staging.md
-            └── webgl-render-speed-and-lighting.md
+    ├── ytb-research/                   # /ytb-research — YouTube/Reels outlier discovery, Hook Machine & scriptwriter
+    ├── youtube-agent/                  # /youtube-agent — 11 zero-API-key YouTube ops modules + 6 stdlib Python tools
+    │   ├── SKILL.md                    # Unified router + synergy with /ytb-research
+    │   ├── templates/voice.md          # Creator voice template
+    │   └── modules/yt-*/               # yt-script, yt-package, yt-edit, yt-retention, yt-viral, yt-shorts, yt-comment, yt-plan, yt-seo, yt-chapters, yt-audit
+    ├── rea-video/                      # /rea-video — Forensic video reverse-engineering & style extraction
+    ├── style-short/                    # /style-short — Director plan, Two-Piles custom style Blueprint or Remotion/Three.js Short
+    ├── toon-video-studio/              # /toon-video-studio — 4-pipeline 3D cartoon Shorts studio + Blind 8-Row Rater
+    ├── gsap-skills/                    # /gsap-skills — Official GreenSock GSAP 3 AI skills (all plugins 100% free)
+    │   ├── SKILL.md                    # Unified router + deterministic paused-timeline video rules
+    │   ├── llms.txt & examples/        # Agent index + vanilla/react/vue/nuxt demos
+    │   └── modules/gsap-*/             # core, timeline, scrolltrigger, plugins, utils, react, performance, frameworks
+    ├── hyperframes/                    # /hyperframes — HTML/CSS/JS/GSAP deterministic video engine + Motion Doctrine
+    │   ├── SKILL.md                    # Master contract + 14-module router
+    │   ├── assets/, references/, scripts/  # 12+ frame presets, specs, plugin-cli.mjs
+    │   └── modules/                    # motion-doctrine, cut-the-curve, seam-craft, captions-overlay, oversized-cursor, hyperframes-{core,cli,registry}, media-use, style-sampling, reverse-any-video, remotion-to-hyperframes, slideshow, figma
+    ├── openmontage/                    # /openmontage — Agentic video studio brain, Style Playbooks, Ink Theater & 26 craft skills
+    │   ├── SKILL.md                    # 3-layer architecture router + full runtime setup guide
+    │   ├── AGENT_GUIDE.md & PROJECT_CONTEXT.md
+    │   ├── pipeline_defs/ & styles/    # 13 YAML pipelines + 5 Style Playbooks + custom schema
+    │   ├── director-skills/            # Layer-2 Stage Directors, Taste Direction, Atelier Bespoke Composition, Reviewer
+    │   ├── ink-theater/                # Deterministic hand-drawn SVG/GSAP + 12 CMU Mocap puppet clips
+    │   └── craft-skills/               # 26 curated Layer-3 skills (Three.js ×11, character rigging/SVG/poses, visual-style, Remotion, FFmpeg)
+    ├── plan-critique/                  # /plan-critique — Plan -> Adversarial Critique -> Cycle -> Execute -> Archive
+    │   ├── SKILL.md                    # Unified router with native Antigravity/Agy support
+    │   ├── docs/                       # agy.md, methodologies.md, claude-code.md, codex.md, copilot.md
+    │   └── modules/plan-*/             # plan-create (+ working-agreement.md), plan-critique, plan-cycle, plan-execute, plan-archive
+    └── My Past Experiments/            # /my-past-experiments — Battle-tested 3D Shorts, WebGL & Kokoro-82M guardrails
 ```
 
 ---
 
 ## التراخيص والاعتمادات (Licenses & Credits)
 
-يحتفظ كل مكوّن مفتوح المصدر مضمّن في هذا المستودع برخصته الأصلية (MIT / Apache-2.0 / SIL OFL). راجع ملف [`LICENSE`](./LICENSE) للتفاصيل الكاملة:
+يحتفظ كل مكوّن مفتوح المصدر مضمّن في هذا المستودع برخصته الأصلية (MIT / Apache-2.0 / AGPL-3.0 / SIL OFL). راجع ملف [`LICENSE`](./LICENSE) للتفاصيل الكاملة:
 - `Mohcen56/ytb-research-skills` (MIT)
+- `Jakeschincariol/youtube-agent-skill` (MIT)
 - `kelano86/reverse-video` (MIT)
 - `JuneYaooo/rea-video` (Apache-2.0)
 - `mromidev/claude-animated-shorts` (MIT)
 - `WinkLore/cartoon-shorts-kit` (MIT)
 - `BetaVersionHQ/beta-version-toon-studio` (MIT)
 - `stickman-whatif-studio` (MIT)
+- `greensock/gsap-skills` (MIT)
+- `heygen-com/hyperframes` (Apache-2.0)
+- `OpenMontageInc/OpenMontage` (AGPL-3.0 — يحتفظ مجلد `skills/openmontage/` برخصته الأصلية AGPL-3.0 كاملة)
+- `serbanghita/plan-critique-skills` (MIT)
 - `wrong-nebula/sculta` / `sculta-3d` (GPL-3.0-or-later — يُستدعى خارجياً عبر `npx -y sculta-3d`)

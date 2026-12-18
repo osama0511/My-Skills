@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs /rea-video, /style-short, /toon-video-studio, /ytb-research, and /my-past-experiments skills globally so you can invoke them with slash commands (/).
+# Installs all 10 My-Skills packages globally so you can invoke them with slash commands (/).
 # Usage:
 #   ./install.sh [--target antigravity|claude|cursor|agents|all] [--skip-python] [--with-rea-cli] [--with-models]
 
@@ -29,7 +29,7 @@ done
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_SRC="$REPO_ROOT/skills"
-SKILL_NAMES=("rea-video" "style-short" "toon-video-studio" "ytb-research" "My Past Experiments")
+SKILL_NAMES=("rea-video" "style-short" "toon-video-studio" "ytb-research" "youtube-agent" "gsap-skills" "hyperframes" "openmontage" "plan-critique" "My Past Experiments")
 
 step() { printf "\n==> %s\n" "$1"; }
 ok()   { printf "  [OK] %s\n" "$1"; }
@@ -144,9 +144,14 @@ cat <<'EOF'
 ================================================================
 Installation complete! Start a new chat and use slash commands:
   /ytb-research       - Discover YouTube/Reels outliers, build Hook rubrics & write scripts
+  /youtube-agent      - 11 zero-API-key YouTube ops (hookscore, title lint, retention, EDL)
   /rea-video          - Reverse-engineer any video or channel
   /style-short        - Turn any video style into YOUR blueprint or rendered Short
   /toon-video-studio  - Produce 3D cartoon Shorts (Remotion / Blender / Stickman + Rater)
+  /hyperframes        - HTML/CSS/JS/GSAP deterministic video engine + Motion Doctrine
+  /gsap-skills        - Official GreenSock GSAP 3 & free SplitText/MorphSVG/CustomEase
+  /openmontage        - Studio director pipelines, Taste Direction, Ink Theater & Three.js craft
+  /plan-critique      - Adversarial Plan -> Critique -> Cycle -> Execute -> Archive workflow
   /my-past-experiments - Field-tested 3D Shorts, WebGL, lighting & Kokoro audio playbook
 ================================================================
 EOF

@@ -1,8 +1,8 @@
 {
   "name": "osama-video-skills",
-  "displayName": "Osama's Video Research, Reverse-Engineering & Production Skills",
-  "version": "1.3.0",
-  "description": "Five integrated Antigravity video skills: /ytb-research (YouTube & Reels outlier discovery, Hook Machine & scriptwriter), /rea-video (forensic video reverse-engineering), /style-short (custom-style director planning, blueprints & code-rendered Shorts), /toon-video-studio (4-pipeline 3D cartoon Shorts studio combining Engine B1 Look-Match, Engine B2 Two-bone IK & Checkers from cartoon-shorts-kit, Blender Engine A/C, Sculta & Blind 8-Row Rater), and /my-past-experiments (battle-tested production playbook for Kokoro am_liam+am_puck 50/50, 0% BGM + 77 SFX, WebGL multisampling=0 & 3-shader optimization, Luma/ocean calibration, and 3D contact QA).",
+  "displayName": "Osama's Viral Video Studio, Motion Engineering & Planning Skills",
+  "version": "2.0.0",
+  "description": "Ten integrated Antigravity skills for viral video research, engineering, and studio production: /ytb-research, /youtube-agent (11 zero-API-key YouTube ops + 6 Python tools), /rea-video (forensic video reverse-engineering), /style-short (custom-style director planning, blueprints & code-rendered Shorts), /toon-video-studio (4-pipeline 3D cartoon Shorts studio + Blind 8-Row Rater), /hyperframes (HTML/GSAP deterministic video engine + Motion Doctrine), /gsap-skills (official GreenSock GSAP 3 & free plugins), /openmontage (studio pipelines, Taste Direction, Atelier mode, Ink Theater CMU Mocap & 26 Three.js/character craft skills), /plan-critique (iterative adversarial plan review & verified execution), and /my-past-experiments (battle-tested 3D Shorts, WebGL & Kokoro guardrails).",
   "author": {
     "name": "osama0511",
     "url": "https://github.com/osama0511"
@@ -13,8 +13,11 @@
   },
   "suggestedPrompts": [
     "/ytb-research scan this YouTube channel for outlier winners and build a Hook Machine rubric",
+    "/youtube-agent score 5 hooks with hookscore.py and lint my title + thumbnail pairing",
     "/style-short analyze these videos and recreate the style with my own story and brand",
     "/toon-video-studio create a 60-second vertical 3D cartoon story short",
-    "/my-past-experiments apply all verified WebGL, lighting, 3D contact, and Kokoro am_liam+am_puck audio guardrails to this video project"
+    "/hyperframes build a deterministic HTML/GSAP video following Motion Doctrine and Cut-the-Curve",
+    "/openmontage create a Taste Profile and custom visual style playbook for my channel",
+    "/plan-critique cycle draft and adversarially critique an upgrade plan before coding"
   ]
 }
