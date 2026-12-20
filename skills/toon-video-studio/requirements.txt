@@ -6,3 +6,5 @@ pillow
 opencv-python-headless
 soundfile
 faster-whisper
+arabic-reshaper
+python-bidi

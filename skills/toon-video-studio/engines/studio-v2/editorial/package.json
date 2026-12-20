@@ -1,0 +1,26 @@
+{
+  "name": "toon-studio-v2-editorial",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Studio v2 Remotion 4 + GSAP 3 + HyperFrames Motion Doctrine Editorial Finishing Layer",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "still": "remotion still src/index.ts StudioV2Short out/still.png --frame=45 --gl=angle --timeout=120000",
+    "render": "remotion render src/index.ts StudioV2Short out/video.mp4 --codec h264 --crf 16 --gl=angle --concurrency=2 --timeout=120000",
+    "render:clean": "remotion render src/index.ts StudioV2NoCaptions out/video_clean.mp4 --codec h264 --crf 16 --gl=angle --concurrency=2 --timeout=120000"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.290",
+    "@remotion/cli": "4.0.290",
+    "@remotion/renderer": "4.0.290",
+    "gsap": "^3.12.7",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.290"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.3"
+  }
+}

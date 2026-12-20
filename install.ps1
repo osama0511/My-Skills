@@ -44,6 +44,10 @@ $SkillNames = @(
     "rea-video",
     "style-short",
     "toon-video-studio",
+    "3d-scene-life",
+    "camera-choreography",
+    "felt-chibi-characters",
+    "felt-brick-diorama-lab",
     "ytb-research",
     "youtube-agent",
     "gsap-skills",
@@ -179,7 +183,9 @@ Write-Host "  /ytb-research       - Discover YouTube/Reels outliers, build Hook 
 Write-Host "  /youtube-agent      - 11 zero-API-key YouTube ops (hookscore, title lint, retention, EDL)" -ForegroundColor White
 Write-Host "  /rea-video          - Reverse-engineer any video or channel" -ForegroundColor White
 Write-Host "  /style-short        - Turn any video style into YOUR blueprint or rendered Short" -ForegroundColor White
-Write-Host "  /toon-video-studio  - Produce 3D cartoon Shorts (Remotion / Blender / Stickman + Rater)" -ForegroundColor White
+Write-Host "  /toon-video-studio   - Produce 3D cartoon Shorts (Engine S Studio v2 / Blender / Remotion + Rater)" -ForegroundColor White
+Write-Host "  /3d-scene-life       - Blender 5.2+ Z-up Tactile Diorama detailing, GPU instancing, Gobos & 50-85mm optics" -ForegroundColor White
+Write-Host "  /camera-choreography - Evidence-backed living 2-Empty Blender camera rig, Bezier presets & micro-drift" -ForegroundColor White
 Write-Host "  /hyperframes        - HTML/CSS/JS/GSAP deterministic video engine + Motion Doctrine" -ForegroundColor White
 Write-Host "  /gsap-skills        - Official GreenSock GSAP 3 & free SplitText/MorphSVG/CustomEase" -ForegroundColor White
 Write-Host "  /openmontage        - Studio director pipelines, Taste Direction, Ink Theater & Three.js craft" -ForegroundColor White

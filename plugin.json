@@ -1,8 +1,8 @@
 {
   "name": "osama-video-skills",
   "displayName": "Osama's Viral Video Studio, Motion Engineering & Planning Skills",
-  "version": "2.0.0",
-  "description": "Ten integrated Antigravity skills for viral video research, engineering, and studio production: /ytb-research, /youtube-agent (11 zero-API-key YouTube ops + 6 Python tools), /rea-video (forensic video reverse-engineering), /style-short (custom-style director planning, blueprints & code-rendered Shorts), /toon-video-studio (4-pipeline 3D cartoon Shorts studio + Blind 8-Row Rater), /hyperframes (HTML/GSAP deterministic video engine + Motion Doctrine), /gsap-skills (official GreenSock GSAP 3 & free plugins), /openmontage (studio pipelines, Taste Direction, Atelier mode, Ink Theater CMU Mocap & 26 Three.js/character craft skills), /plan-critique (iterative adversarial plan review & verified execution), and /my-past-experiments (battle-tested 3D Shorts, WebGL & Kokoro guardrails).",
+  "version": "2.3.0",
+  "description": "Fourteen integrated Antigravity skills for viral video research, engineering, and studio production: /ytb-research, /youtube-agent, /rea-video, /style-short, /toon-video-studio (Studio v2 Hybrid), /felt-chibi-characters (Story-adaptive 2.5D Felt & Cardstock Chibi Character factory), /felt-brick-diorama-lab (R&D toy-brick diorama shaders, Blender 5.3 EEVEE/Intel Arc gotchas, grounding & honest v1-v4 post-mortem), /3d-scene-life (Blender 5.2+ Tactile Diorama detailing, GPU instancing & Gobos), /camera-choreography (living 3-node Bezier camera rig & reference-derived presets), /hyperframes, /gsap-skills, /openmontage, /plan-critique, and /my-past-experiments.",
   "author": {
     "name": "osama0511",
     "url": "https://github.com/osama0511"

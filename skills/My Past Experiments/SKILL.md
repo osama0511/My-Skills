@@ -20,8 +20,12 @@ Load only the reference file relevant to your current phase:
    Read [audio-kokoro-sfx-lessons.md](./references/audio-kokoro-sfx-lessons.md) before synthesizing narration, swapping a narrator voice without re-rendering video, or mixing zero-music SFX/ambience.
 2. **3D Physical Contacts, 2D-in-3D Character Staging & 2.5D Environment Detail**
    Read [3d-contacts-and-25d-staging.md](./references/3d-contacts-and-25d-staging.md) before placing cast, props, boats, weapons, falling coins, facial sweat/tears, or 2.5D foliage cards.
-3. **WebGL Speed Optimization (`multisampling={0}`), Shader Budget & Lighting/Ocean Calibration**
-   Read [webgl-render-speed-and-lighting.md](./references/webgl-render-speed-and-lighting.md) before configuring `<EffectComposer>`, writing custom materials, calibrating ocean/deck brightness, or launching a render on integrated GPUs.
+3. **WebGL Speed Optimization (`multisampling={0}`), Shader Budget & Lighting/Ocean Calibration (Legacy UHD 630 Tier)**
+   Read [webgl-render-speed-and-lighting.md](./references/webgl-render-speed-and-lighting.md) before configuring WebGL `<EffectComposer>` on low-power integrated GPUs (Intel UHD 630).
+4. **Studio GPU Tier (Intel Arc / Discrete GPU + Blender 5.x EEVEE Next + Hybrid Remotion Editorial)**
+   Read [studio-gpu-blender-tier.md](./references/studio-gpu-blender-tier.md) when running on Intel Arc or discrete GPUs with `/toon-video-studio` Engine S (`studio-v2`): lifts the old UHD-630 WebGL compromises into full Blender 5.x EEVEE Next raytracing, AgX color management, volumetric god-rays, Arabic RTL Pillow font shaping, and all-intra MP4 handoff to Remotion.
+5. **Felt-on-Bricks Style & Calibrated Lighting Lab Notes (`Blender 5.3.1 EEVEE + Intel Arc`)**
+   Read [felt-on-bricks-style-lab.md](./references/felt-on-bricks-style-lab.md) whenever building interlocking glossy plastic toy-brick worlds (`M_Brick_ABS_Master` via `Object Info -> Color`, blank smooth studs, micro-scratches, Dual-Path Sky, non-glare calibrated lighting from our 7-clip empirical study) or staging `/felt-chibi-characters` inside glossy brick dioramas without cross-shadows or Intel Arc shader hangs.
 
 ## Non-Negotiable Pre-Flight Gate (Every Video)
 

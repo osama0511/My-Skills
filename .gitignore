@@ -17,6 +17,8 @@ build/
 .env
 .env.local
 env.json
+studio_config.json
+.planning/.sessions/
 
 # Fetched Poly Haven CC0 binaries (downloaded via npm run fetch-assets)
 skills/toon-video-studio/engines/remotion-shorts/public/sky/

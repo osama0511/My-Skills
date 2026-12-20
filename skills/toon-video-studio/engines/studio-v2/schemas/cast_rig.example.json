@@ -1,0 +1,40 @@
+{
+  "character_id": "noor_storyteller",
+  "archetype": "layered_felt_cardstock_puppet",
+  "hat_style": "beret",
+  "proportions": {
+    "head_ratio": 2.5,
+    "thickness_mm": 9.0,
+    "bevel_mm": 2.0
+  },
+  "palette": {
+    "cardstock_edge": "#EFE4CF",
+    "skin": "#F2C9A5",
+    "coat": "#C84B31",
+    "shirt": "#EDE4D3",
+    "scarf": "#E8AA42",
+    "pants": "#2B3A55",
+    "boots": "#4A2E20",
+    "hair": "#2A1F2D",
+    "hat": "#345995",
+    "cheeks": "#E57A6D",
+    "stitch": "#F8EED8",
+    "iris": "#2D5D7B"
+  },
+  "poses": {
+    "hero_reveal": {
+      "bones": {
+        "Spine": [-5, 0, 4],
+        "Head": [-6, 0, 8],
+        "ArmUpper_L": [30, 0, 48],
+        "Forearm_L": [28, 0, -18],
+        "ArmUpper_R": [20, 0, -34],
+        "Forearm_R": [32, 0, 40]
+      },
+      "pelvis_dz": 0.025,
+      "brows": { "L": [0.020, 10.0], "R": [0.020, -10.0] },
+      "lid_open": 0.06,
+      "mouth": "smile"
+    }
+  }
+}

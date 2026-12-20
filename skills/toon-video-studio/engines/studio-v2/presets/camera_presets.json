@@ -1,0 +1,166 @@
+{
+  "schema_version": "2.0",
+  "source_study": "reverse-video (measure.py + compare.py + 30fps strips.py) across 7 reference clips (403.2s, 14.6-21.8 cuts/min, 51+23+11 snap zooms, 6/7 strips with Back/Expo overshoot)",
+  "diorama_defaults": {
+    "fps": 30,
+    "lens_mm_range": [50.0, 85.0],
+    "default_lens_mm": 56.0,
+    "dof_fstop_range": [2.8, 4.5],
+    "default_dof_fstop": 3.4,
+    "beat_duration_s_range": [0.6, 1.8],
+    "motion_blur": {
+      "enabled": true,
+      "shutter": 0.28,
+      "position": "CENTER"
+    },
+    "micro_drift": {
+      "enabled": true,
+      "root_pos_amp_m": 0.008,
+      "target_pos_amp_m": 0.004,
+      "noise_scale_frames": 38.0,
+      "noise_depth": 2
+    }
+  },
+  "easing_curves": {
+    "expo_back_overshoot": {
+      "description": "Front-loaded Expo snap with 3-frame Back-Out overshoot settle (verified on 6/7 strips)",
+      "out_x": 0.14,
+      "out_y": 0.62,
+      "in_x": 0.62,
+      "in_y": 0.0,
+      "overshoot_pct": 0.045,
+      "overshoot_frames": 4
+    },
+    "whip_speed_ramp": {
+      "description": "Explosive speed-ramp mid-whip surging at 200-300 deg/s then braking smoothly into residual drift",
+      "out_x": 0.18,
+      "out_y": 0.08,
+      "in_x": 0.68,
+      "in_y": 0.0,
+      "overshoot_pct": 0.035,
+      "overshoot_frames": 4
+    },
+    "cut_the_curve": {
+      "description": "Enters at high active glide velocity and brakes sharply onto the story beat",
+      "out_x": 0.16,
+      "out_y": 0.52,
+      "in_x": 0.58,
+      "in_y": 0.0,
+      "overshoot_pct": 0.025,
+      "overshoot_frames": 3
+    },
+    "smooth_ease_in_out": {
+      "description": "Snappy S-curve for rapid bridge creeps and micro pushes",
+      "out_x": 0.36,
+      "out_y": 0.0,
+      "in_x": 0.42,
+      "in_y": 0.0,
+      "overshoot_pct": 0.0,
+      "overshoot_frames": 0
+    }
+  },
+  "presets": {
+    "cut_the_curve_arrive": {
+      "label": "Cut-the-Curve Snappy Arrival",
+      "empirical_basis": "job_japan 1.2s & storm_oil 6.2s (front-loaded f1-f6 peak -> Expo settle + residual creep)",
+      "duration_s_range": [0.9, 1.7],
+      "default_duration_s": 1.4,
+      "easing": "cut_the_curve",
+      "lens_mm": [52.0, 58.0],
+      "dof_fstop": 3.4,
+      "dynamic_roll_deg": [-3.2, 0.0],
+      "motion": {
+        "azim_deg": [-28.0, -4.0],
+        "dist_m": [4.55, 3.45],
+        "elev_m": [1.32, 0.98],
+        "target_offset": [[-0.08, 0.0, 0.88], [0.0, 0.0, 0.95]]
+      },
+      "target_lag_frames": 3
+    },
+    "whip_orbit_snap": {
+      "label": "High-Energy Whip-Orbit Arc",
+      "empirical_basis": "railroads 2.4s & storm_oil 2.0s (12-15f rapid 40-75 deg sweep + -4.5 deg dynamic bank roll)",
+      "duration_s_range": [1.1, 1.8],
+      "default_duration_s": 1.6,
+      "easing": "whip_speed_ramp",
+      "lens_mm": [58.0, 62.0],
+      "dof_fstop": 3.2,
+      "dynamic_roll_deg": [0.0, -4.8, 0.0],
+      "motion": {
+        "azim_deg": [-4.0, 42.0],
+        "dist_m": [3.45, 3.15],
+        "elev_m": [0.98, 1.14],
+        "target_offset": [[0.0, 0.0, 0.95], [0.0, 0.0, 1.00]]
+      },
+      "target_lag_frames": 3
+    },
+    "snap_punch_in": {
+      "label": "Snap-In Punch Zoom & Back Overshoot",
+      "empirical_basis": "japan_window (51 snap zooms) + job_japan (23 snap zooms) + ancient_jar 4.6s (7-9f punch + 3f bounce)",
+      "duration_s_range": [0.7, 1.6],
+      "default_duration_s": 1.4,
+      "easing": "expo_back_overshoot",
+      "lens_mm": [62.0, 76.0],
+      "dof_fstop": 3.0,
+      "dynamic_roll_deg": [0.0, 2.8, 0.0],
+      "motion": {
+        "azim_deg": [42.0, 18.0],
+        "dist_m": [3.15, 2.68],
+        "elev_m": [1.14, 1.06],
+        "target_offset": [[0.0, 0.0, 1.00], [0.0, 0.0, 1.06]]
+      },
+      "target_lag_frames": 2
+    },
+    "crane_drop_punch": {
+      "label": "Brisk Crane-Drop & Push Reveal",
+      "empirical_basis": "roller_coasters 7.0s & storm_oil 6.2s (high-angle dive -> eye-level lock)",
+      "duration_s_range": [1.0, 1.8],
+      "default_duration_s": 1.5,
+      "easing": "expo_back_overshoot",
+      "lens_mm": [52.0, 64.0],
+      "dof_fstop": 3.4,
+      "dynamic_roll_deg": [-2.2, 0.0],
+      "motion": {
+        "azim_deg": [-18.0, 4.0],
+        "dist_m": [4.60, 3.25],
+        "elev_m": [2.05, 1.02],
+        "target_offset": [[0.0, 0.0, 0.85], [0.0, 0.0, 1.02]]
+      },
+      "target_lag_frames": 3
+    },
+    "recoil_pull_reveal": {
+      "label": "Speed-Ramped Scale Pull-Back Reveal",
+      "empirical_basis": "roller_coasters 0.7s & ancient_jar 21.0s (rapid exponential pull-back -> soft drift)",
+      "duration_s_range": [1.0, 1.8],
+      "default_duration_s": 1.5,
+      "easing": "whip_speed_ramp",
+      "lens_mm": [74.0, 54.0],
+      "dof_fstop": 3.8,
+      "dynamic_roll_deg": [0.0, 2.5, 0.0],
+      "motion": {
+        "azim_deg": [8.0, -14.0],
+        "dist_m": [2.45, 4.55],
+        "elev_m": [1.06, 1.48],
+        "target_offset": [[0.0, 0.0, 1.08], [0.0, 0.0, 0.88]]
+      },
+      "target_lag_frames": 3
+    },
+    "micro_creep_beat": {
+      "label": "Zero-Dead-Stop Punchline Micro-Creep",
+      "empirical_basis": "All 7 clips (83-97% active frames; residual 1-3% push-in drift after landing)",
+      "duration_s_range": [0.6, 1.3],
+      "default_duration_s": 1.0,
+      "easing": "smooth_ease_in_out",
+      "lens_mm": [72.0, 76.0],
+      "dof_fstop": 2.9,
+      "dynamic_roll_deg": [0.0, 0.0],
+      "motion": {
+        "azim_deg": [14.0, 10.0],
+        "dist_m": [2.75, 2.58],
+        "elev_m": [1.06, 1.08],
+        "target_offset": [[0.0, 0.0, 1.04], [0.0, 0.0, 1.06]]
+      },
+      "target_lag_frames": 2
+    }
+  }
+}

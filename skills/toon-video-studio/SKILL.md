@@ -1,19 +1,16 @@
 ---
 name: toon-video-studio
 description: >-
-  All-in-one master skill for producing viral 9:16 vertical animated cartoon story shorts
-  ("2D inked flat characters in colourful 3D toon worlds", 30 fps) combining four audited local
-  pipelines in one portable package: Engine B1 (Three.js + Remotion + EffectComposer DOF/InkPass +
-  Python DSP from claude-animated-shorts), Engine B2 (Three.js + Remotion Character-IK & Physical
-  Contacts Kit from WinkLore/cartoon-shorts-kit — two-bone IK skeleton, planted feet,
-  cylinder-wrapped clothes, light-following face shading, animated ocean/cloth/ropes, math checkers
-  camera_check/contacts/flaw_scan/hit_scan, voice_prep & CC0 sfxlib mixer), Engine A (Blender 5.2
-  EEVEE modern sets & 17 SFX cues), and Engine C (procedural Blender sets + custom cast + free
-  offline Kokoro-82M multi-voice TTS + 2-pass -14 LUFS mastering + pop-in captions), paired with
-  Sculta (sculta-3d pure-Rust/WASM zero-GPU .glb hero props) and the Cross-Engine Blind 8-Row
-  Quality Rater (80-point gate). Use whenever the user invokes /toon-video-studio or asks to
-  create a toon short, stick-figure history/what-if short, animated story reel, or cartoon 3D
-  explainer (Arabic or English).
+  All-in-one master skill for producing viral 9:16 vertical animated story shorts (Arabic & English,
+  30 fps) led by Engine S (Studio v2 Hybrid: Blender 5.x EEVEE Next + optional Cycles hero rendering
+  for Multi-Dialect Zero-Outline Stylized 3D PBR Worlds with 5 calibrated lighting moods, volumetric
+  god-rays, and 100% original 3D Layered Felt & Heavy Cardstock Puppets with planted 2-bone IK +
+  Remotion 4 + GSAP 3 + HyperFrames Motion Doctrine editorial finishing, 2D X-Ray/Corkboard/HUD
+  inserts, bilingual AR/EN captions, and 0% BGM tactile Foley -14.0 LUFS audio), alongside legacy
+  Engines B1/B2 (Three.js + Remotion), Engine A (Blender modern sets), Engine C (Stickman Blender +
+  Kokoro-82M), Sculta zero-GPU .glb hero props, and the Cross-Engine Blind 8-Row Quality Rater. Use
+  whenever the user invokes /toon-video-studio or asks to create a toon short, felt/storybook 3D
+  short, history/what-if short, or animated story reel (Arabic or English).
 ---
 
 # Toon Video Studio — Unified All-in-One Production Skill (`/toon-video-studio`)
@@ -28,6 +25,7 @@ Resolve `$STUDIO` to the directory containing this `SKILL.md` (default global in
 
 | Component | Relative Path Inside Skill | Notes |
 |---|---|---|
+| **Engine S — Studio v2 Hybrid (Recommended Flagship)** | `./engines/studio-v2/` (`blender/`, `editorial/`, `audio/`, `schemas/`, `examples/proof_demo/`) | **Blender 5.x EEVEE Next (+ Cycles hero)** for Dialect A/B/C 3D PBR worlds (5 audited moods, volumetric god-rays, wet reflectors, Arabic RTL signs) & original **3D Layered Felt & Heavy Cardstock Puppets** (Solidify rim slot 1, Bevel, stitched trim, 2-bone IK planted feet) + **Remotion 4 + GSAP 3 + HyperFrames Motion Doctrine** editorial finishing (`Cut-the-Curve`, `X-Ray`/`Corkboard`/`HUD`, bilingual AR/EN captions) + **`0% BGM` Tactile Foley `-14.0 LUFS`** mixer |
 | **Engine B1 (Three.js + Remotion Look-Match)** | `./engines/remotion-shorts/src/videos/` | Runs with Node.js + Chrome ANGLE WebGL + FFmpeg + Python (no Blender needed) |
 | **Engine B2 (Character-IK, Sea/Cloth/Ropes & `shorts/`)** | `./engines/remotion-shorts/kit/`, `examples/pirate_ship/`, `shorts/` | Two-bone IK skeleton, planted feet, cylinder-wrapped clothes, `applySiteLight`, `sea.ts`/`cloth.ts`/`rope.ts`; run `npm run fetch-assets` once per project for Poly Haven CC0 skies/textures |
 | **Pre/Post Checkers (`camera_check`, `contacts`, `flaw_scan`, `hit_scan`)** | `./engines/remotion-shorts/checkers/` | Math gates before rendering (`PASS/FAIL`) + post-render flicker/pop/collision scanners |
@@ -48,6 +46,7 @@ Resolve `$STUDIO` to the directory containing this `SKILL.md` (default global in
 
 | User Goal / Requirement | Recommended Engine | Why |
 |---|---|---|
+| **Flagship Studio-Grade 9:16 Short (Arabic or English) with original Layered Felt & Cardstock 3D Puppets, true EEVEE Next PBR lighting/god-rays, Motion Doctrine seams & 0% BGM Foley** | **Engine S — Studio v2 Hybrid (`engines/studio-v2/`)** *(Default Flagship)* | Run `studio_setup.py --install` once; pair `/openmontage` (`taste_profile.json` + `cast_rig.json`) + `/youtube-agent` (`hookscore.py` + `title.py`) + `/plan-critique` pre-flight -> render Dialect A/B/C 3D shots in Blender 5.x (`render_shots.py` all-intra MP4) -> finish with Remotion 4 + GSAP 3 Motion Doctrine (`Cut-the-Curve`, `Inserts.tsx`, `BilingualCaptions.tsx`) + `foley_mixer.py` (`0% BGM`, `-14.0 LUFS`) -> verify via `short_qa.py` & Blind Rater |
 | **Full multi-shot historical/science story immediately without Blender, with screen-space ink + thin-lens DOF + color grade + procedural DSP audio** | **Engine B1 (`src/videos/<name>/`)** | Full `EffectComposer` (`InkPass -> LensBlur -> Bloom -> NEUTRAL -> GradeEffect`), `Pen` billboard casts/crowds, multi-shot `SHOTS`/`XFADE` |
 | **Rigged 2D-card characters with Two-bone IK, non-sliding planted feet, cylinder-wrapped turning clothes, animated sea/cloth/ropes, & strict pre-render contact math** | **Engine B2 (`kit/` + `shorts/<name>/`)** | Copy `examples/pirate_ship/` -> `shorts/<name>/`; `skeleton.ts` IK + `applySiteLight` + `talk()` syllable mouths + `sea.ts`/`cloth.ts`/`rope.ts` + `checkers/` (`PASS/FAIL`) |
 | **Maximum Quality Merged Hybrid (Recommended Power Combo)** | **Engine B1/B2 + `kit/` + `checkers/` + Audio + Sculta + Rater** | Mix `kit/sea.ts`, `kit/cloth.ts`, `kit/rope.ts`, `kit/character/*`, and `sculta-3d` `.glb` props inside `remotion-shorts` (`src/videos/` or `shorts/`); prep voice with `audio/kit/voice_prep.py` (user/AR voice) or `stickman-blender/kit/voice.py` (Kokoro EN); mix with `audio/kit/sound.py` (CC0 SFX) or Engine B DSP (`audio/`); gate BEFORE long render with `camera_check.ts` + `contacts.ts`, AFTER render with `short_qa.py` + `flaw_scan.py` (+ `hit_scan.py`), and final sign-off with **Blind 8-Row Rater**! |
@@ -128,6 +127,36 @@ When producing English shorts without a recorded voice, Engine C's `./engines/st
 ### 4.4 Viral Captions Spec
 - **Engine B2 (`examples/pirate_ship/`) / Engine A / Engine C:** Word-by-word or `1–3 words` (`<= 14–18 chars`), placed at **`69.5–70%` of frame height** (`y ~1344` on `1080x1920`), thick dark outline (`8–10 px`), crisp active-word pop (`1.08–1.14x`), never covering eyes/mouths (`67–75%` safe band). Render a **no-captions master** (`PirateShipNoCaptions` or `captions={false}`) before running `flaw_scan.py` (otherwise word changes count as pops), and reuse the clean video render across languages!
 - *(For Arabic: bold Arabic sans like `Readex Pro` / `Cairo Black` / `Tajawal ExtraBold` with RTL shaping.)*
+
+---
+
+## 4.5 Engine S — Studio v2 Hybrid Playbook (`engines/studio-v2/`)
+
+Use **Engine S (`engines/studio-v2/`)** as the flagship studio pipeline for original viral Shorts (Arabic & English) on Intel Arc / discrete GPUs:
+
+1. **Pre-Production Gates:**
+   - Score 5 opening hooks with `/youtube-agent` (`hookscore.py`) and pair-lint title + cover text (`title.py`).
+   - Lock `taste_profile.json` (`/openmontage` `taste-direction.md`: `world_dialect` `dialect_a` default, `mood_preset` from `world_moods.py`, 3 dials) and `cast_rig.json` (Layered Felt & Heavy Cardstock 3D Puppet colors, stitched layers, hat/scarf, poses).
+   - For complex multi-shot builds, validate the shot plan with `/plan-critique` before rendering.
+2. **Bootstrap & Bilingual Signs:**
+   ```powershell
+   $V2 = "$HOME\.gemini\config\skills\toon-video-studio\engines\studio-v2"
+   $PY = "$HOME\.gemini\config\skills\toon-video-studio\.venv\Scripts\python.exe"
+   & $PY "$V2\blender\studio_setup.py" --install --out "<project>\studio_config.json" --init-fonts "<project>\editorial\public\fonts"
+   & $PY "$V2\blender\diegetic_sign.py" --text "استوديو القصص" --lang ar --subtitle "STORY STUDIO" --style neon --out "<project>\assets\signs\sign_ar.png"
+   ```
+3. **Render 3D Worlds & Layered Felt Puppets (Blender 5.x EEVEE Next / optional Cycles hero):**
+   ```powershell
+   # Fast 540x960 hero stills first (never render blind!)
+   & $BLENDER -b --factory-startup --python "$V2\blender\render_shots.py" -- "<project>" --stills auto --preview
+   # Full 1080x1920 all-intra (-g 1, CRF 14) per-shot MP4s + editorial/public/timeline.json + shots_qa.json
+   & $BLENDER -b --factory-startup --python "$V2\blender\render_shots.py" -- "<project>"
+   ```
+4. **Editorial Finishing (Remotion 4 + GSAP 3 + HyperFrames Motion Doctrine) & 0% BGM Tactile Foley:**
+   - Copy `$V2\editorial\*` into `<project>\editorial\`, run `npm install` + `npx tsc --noEmit`.
+   - Render `StudioV2Short` (Arabic RTL / English captions), `StudioV2ShortEN`, and `StudioV2NoCaptions` (clean master for `flaw_scan.py`).
+   - Mix `0% BGM` living scene ambience + tactile paper/felt Foley + voice (`voice_prep.py` AR or Kokoro `am_liam+am_puck` EN) via `foley_mixer.py` (`-14.0 LUFS / <= -1.1 dBTP`), mux via FFmpeg, and pass `short_qa.py` (`shots_qa.json`) + Blind 8-Row Quality Rater.
+   - *(Pure 2D/editorial shots without Blender clips may route directly to `/hyperframes` CLI.)*
 
 ---
 
