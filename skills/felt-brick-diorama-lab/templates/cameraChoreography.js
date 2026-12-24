@@ -97,11 +97,94 @@ export const VERTICAL_CAMERA_PRESETS = {
   },
 };
 
+// 180-Degree Line-of-Action Locked 9:16 Urban Street Canyon Presets
+// Verified 7/7 PASS (0 errors, 0% overlap) by /threejs-scene-director audit-overlap.js
+// Calibrated for Katz I-Pattern chibi duo: Explorer [-1.65, 0, 9.2] & Storyteller [+1.35, 0, 7.6] (scale 0.37)
+export const URBAN_CANYON_CAMERA_PRESETS = {
+  hero: {
+    duration: 1.0,
+    curve: 'smooth_ease_in_out',
+    fromPos: [0.1, 3.8, 24.8],
+    toPos: [0.1, 3.8, 24.8],
+    fromTarget: [-0.15, 4.4, -10.0],
+    toTarget: [-0.15, 4.4, -10.0],
+    fromFov: 64,
+    toFov: 64,
+    rollDeg: 0.0,
+  },
+  snap_punch_in: {
+    duration: 1.05,
+    curve: 'expo_back_overshoot',
+    fromPos: [0.1, 3.8, 24.8],
+    toPos: [1.4, 2.1, 22.4],
+    fromTarget: [-0.15, 4.4, -10.0],
+    toTarget: [-0.25, 0.45, 8.4],
+    fromFov: 64,
+    toFov: 47,
+    rollDeg: -8.5,
+  },
+  whip_orbit_snap: {
+    duration: 1.25,
+    curve: 'whip_speed_ramp',
+    fromPos: [-2.2, 2.4, 22.6],
+    toPos: [2.4, 2.2, 22.2],
+    fromTarget: [-0.22, 0.48, 8.4],
+    toTarget: [-0.20, 0.48, 8.4],
+    fromFov: 48,
+    toFov: 47,
+    rollDeg: -9.0,
+  },
+  cut_the_curve_arrive: {
+    duration: 1.15,
+    curve: 'cut_the_curve',
+    fromPos: [4.0, 3.8, 18.2],
+    toPos: [-1.2, 2.1, 22.4],
+    fromTarget: [2.4, 1.8, 5.5],
+    toTarget: [-0.30, 0.48, 8.4],
+    fromFov: 54,
+    toFov: 47,
+    rollDeg: 8.5,
+  },
+  crane_drop_punch: {
+    duration: 1.25,
+    curve: 'expo_back_overshoot',
+    fromPos: [0.4, 16.5, 25.0],
+    toPos: [0.4, 3.2, 22.4],
+    fromTarget: [-0.15, 7.2, -12.0],
+    toTarget: [-0.25, 0.55, 8.4],
+    fromFov: 60,
+    toFov: 47,
+    rollDeg: -8.0,
+  },
+  recoil_pull_reveal: {
+    duration: 1.35,
+    curve: 'whip_speed_ramp',
+    fromPos: [1.4, 2.1, 22.4],
+    toPos: [0.1, 3.8, 24.8],
+    fromTarget: [-0.25, 0.45, 8.4],
+    toTarget: [-0.15, 4.4, -10.0],
+    fromFov: 47,
+    toFov: 64,
+    rollDeg: 8.5,
+  },
+  micro_creep_beat: {
+    duration: 1.1,
+    curve: 'smooth_ease_in_out',
+    fromPos: [0.5, 2.35, 23.4],
+    toPos: [0.6, 2.15, 22.0],
+    fromTarget: [-0.25, 0.48, 8.4],
+    toTarget: [-0.25, 0.42, 8.4],
+    fromFov: 48,
+    toFov: 46,
+    rollDeg: 0.0,
+  },
+};
+
 /**
  * Deterministic 3-Node Vertical 9:16 Camera Rig (`Camera_Root -> Camera_Aim -> Camera`).
- * Evaluates a timeline of beats purely as a function of time `t` (in seconds).
+ * Evaluates a timeline of beats + optional deterministic impact shake events purely as a function of time `t`.
  */
-export function createProductionCameraRig(camera, timeline = []) {
+export function createProductionCameraRig(camera, timeline = [], { presetMap = VERTICAL_CAMERA_PRESETS, shakeEvents = [] } = {}) {
   const cameraRoot = new THREE.Group();
   cameraRoot.name = 'Camera_Root';
   const cameraAim = new THREE.Group();
@@ -120,7 +203,7 @@ export function createProductionCameraRig(camera, timeline = []) {
   const compiled = [];
   let cursor = 0;
   for (const beat of timeline) {
-    const base = typeof beat.preset === 'string' ? VERTICAL_CAMERA_PRESETS[beat.preset] : {};
+    const base = typeof beat.preset === 'string' ? (presetMap[beat.preset] || VERTICAL_CAMERA_PRESETS[beat.preset] || {}) : {};
     const spec = { ...base, ...beat };
     const start = beat.start !== undefined ? beat.start : cursor;
     const duration = spec.duration || 1.2;
@@ -172,12 +255,29 @@ export function createProductionCameraRig(camera, timeline = []) {
       tmpTarget.lerpVectors(fromTgtV, toTgtV, e);
     }
 
+    camera.up.set(0, 1, 0);
     camera.position.copy(tmpPos);
     camera.lookAt(tmpTarget);
 
-    // Local camera Z-axis dynamic Dutch bank roll peaking mid-beat
+    // Local camera Z-axis dynamic Dutch bank roll peaking mid-beat (returns strictly to 0° at ends!)
     const rollEnvelope = Math.sin(rawT * Math.PI);
     camera.rotateZ(((active.rollDeg || 0) * Math.PI * rollEnvelope) / 180);
+
+    // Deterministic impact camera shake events (for crashes & explosions in 30fps video exports!)
+    cameraRoot.position.set(0, 0, 0);
+    cameraRoot.rotation.set(0, 0, 0);
+    for (const sh of shakeEvents) {
+      const dtSh = t - sh.start;
+      const dur = Math.max(0.05, sh.duration || 0.45);
+      if (dtSh >= 0 && dtSh < dur) {
+        const decay = 1 - dtSh / dur;
+        const amp = (sh.intensity || 0.35) * decay * decay;
+        cameraRoot.position.x += Math.sin(t * 63.0) * amp;
+        cameraRoot.position.y += Math.cos(t * 79.0) * amp * 0.85;
+        cameraRoot.position.z += Math.sin(t * 51.0) * amp * 0.35;
+        cameraRoot.rotation.z += Math.sin(t * 57.0) * amp * 0.085;
+      }
+    }
 
     camera.fov = active.fromFov + (active.toFov - active.fromFov) * e;
     camera.updateProjectionMatrix();

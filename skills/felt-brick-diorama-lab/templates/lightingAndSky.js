@@ -6,61 +6,99 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const PRESETS = {
+  // Calibrated per threejs-scene-director lighting-and-separation.md:
+  // Zero AmbientLight, HemisphereLight capped within mood (<=0.50 Natural / <=0.25 Dramatic),
+  // Kelvin split |K_key - K_fill| >= 3500K, opposite-side Rim at theta = -keySide*150 deg,
+  // and physical decay = 2 on practicals + ground bounce!
   daylight: {
-    zenith: 0x1a6cc4,
-    midSky: 0x4baef2,
-    horizon: 0xd0ecff,
-    lowerHaze: 0x8bc9e8,
-    deepBelow: 0x2e648a,
-    sunColor: 0xfff2d2,
-    sunDir: [30, 34, 24],
-    sunIntensity: 2.35,
-    hemiSky: 0x7ac2ff,
-    hemiGround: 0xb89668,
-    hemiIntensity: 0.48,
-    rimColor: 0x6ac0ff,
-    rimPos: [-32, 18, 10],
-    rimIntensity: 0.36,
-    practicalScale: 0.55,
-    lanternEmissive: 1.0,
-    interiorEmissive: 0.78,
-    exposure: 0.78,
-    fogColor: 0xb6def9,
-    fogNear: 40,
-    fogFar: 92,
+    zenith: 0x5a9cd4,
+    midSky: 0x99cdf0,
+    horizon: 0xf4ead6,
+    lowerHaze: 0xd4e2ec,
+    deepBelow: 0x527594,
+    sunColor: 0xffebd2,      // 4800K Crisp Daylight Exterior Key (never #FFFFFF)
+    sunDir: [34, 34, 24],    // theta ~ +45 deg, phi ~ 40 deg (canonical 3/4 Rembrandt key!)
+    sunIntensity: 2.85,
+    hemiSky: 0x9bc3fa,       // 8500K Clear Sky fill
+    hemiGround: 0x6b5b45,    // Warm cobblestone/sandstone ground bounce
+    hemiIntensity: 0.44,     // Strictly <= 0.50 Natural mood cap
+    fillColor: 0x8fb8f5,     // 8500K opposite cool fill (-keySide * 55 deg, phi 16 deg)
+    fillPos: [-32, 14, 22],
+    fillIntensity: 0.42,
+    rimColor: 0xfff4df,      // Crisp opposite-side Silhouette Rim (-keySide * 150 deg, phi 35 deg)
+    rimPos: [-22, 22, -26],
+    rimIntensity: 1.35,
+    practicalScale: 0.90,
+    lanternEmissive: 1.55,
+    interiorEmissive: 1.35,
+    exposure: 0.82,
+    fogColor: 0xe2ebf2,
+    fogNear: 28,             // Zero haze on FG/MG puppets (d <= 20), 35-55% aerial lift on BG!
+    fogFar: 94,
     tabletopBg: 0x151c26,
-    bloomStrength: 0.06,
-    envWarm: [2.4, 2.25, 1.95],
-    envCool: [1.1, 1.45, 1.9],
+    bloomStrength: 0.08,
+    envWarm: [2.5, 2.28, 1.92],
+    envCool: [1.15, 1.48, 1.85],
   },
   golden: {
-    zenith: 0x1e3f78,
-    midSky: 0x6479aa,
-    horizon: 0xffaa5e,
-    lowerHaze: 0xd68c5c,
-    deepBelow: 0x2e2236,
-    sunColor: 0xffb85c,
-    sunDir: [36, 17, 22],
-    sunIntensity: 2.85,
-    hemiSky: 0x8ea0d6,
-    hemiGround: 0xb56d38,
-    hemiIntensity: 0.45,
-    rimColor: 0x6a90e8,
-    rimPos: [-32, 16, -12],
-    rimIntensity: 0.42,
-    practicalScale: 2.15,
-    lanternEmissive: 2.8,
-    interiorEmissive: 2.45,
-    exposure: 0.82,
-    fogColor: 0xefa56e,
-    fogNear: 38,
-    fogFar: 90,
+    zenith: 0x264b84,
+    midSky: 0x7685b2,
+    horizon: 0xffb062,
+    lowerHaze: 0xdf9866,
+    deepBelow: 0x32253a,
+    sunColor: 0xffc478,      // 3100K Golden Hour Dramatic Key
+    sunDir: [38, 18, 18],    // Dramatic cross/raking azimuth + low golden elevation
+    sunIntensity: 3.45,
+    hemiSky: 0x8da4d9,
+    hemiGround: 0x5a3e2b,
+    hemiIntensity: 0.24,     // Strictly <= 0.25 Dramatic mood cap (K:F ~ 7:1!)
+    fillColor: 0x6b86c4,     // 9000K cool twilight opposite fill
+    fillPos: [-32, 12, 20],
+    fillIntensity: 0.24,
+    rimColor: 0xffd99e,      // Warm golden backlight rim separating 2.5D silhouette
+    rimPos: [-24, 18, -28],
+    rimIntensity: 1.95,
+    practicalScale: 2.35,
+    lanternEmissive: 2.85,
+    interiorEmissive: 2.50,
+    exposure: 0.84,
+    fogColor: 0xdda27c,
+    fogNear: 28,
+    fogFar: 88,
     tabletopBg: 0x18131b,
     bloomStrength: 0.16,
     envWarm: [3.1, 2.0, 1.25],
     envCool: [0.95, 1.2, 2.0],
   },
 };
+
+/**
+ * Physical intensity scaling for Three.js PointLight / SpotLight with decay = 2
+ * (threejs-scene-director lighting-and-separation.md §1.3).
+ */
+export function physicalLightIntensity(targetIrradiance, distanceToSubject, decay = 2) {
+  if (decay === 0) return targetIrradiance;
+  return targetIrradiance * Math.pow(Math.max(distanceToSubject, 0.25), decay);
+}
+
+/**
+ * Quantitative Figure-Ground Separation Audit (threejs-scene-director §4.4).
+ */
+export function auditFigureGroundSeparation(L_subj, L_bg) {
+  const deltaL = Math.abs(L_subj - L_bg);
+  const cr = (Math.max(L_subj, L_bg) + 0.05) / (Math.min(L_subj, L_bg) + 0.05);
+  const zoneSubj = 10 * Math.pow(Math.max(L_subj, 0), 1 / 2.2);
+  const zoneBg = 10 * Math.pow(Math.max(L_bg, 0), 1 / 2.2);
+  const deltaZone = Math.abs(zoneSubj - zoneBg);
+  return {
+    passed: deltaL >= 0.12 && cr >= 2.2 && deltaZone >= 2.0,
+    strong: deltaL >= 0.20 && cr >= 3.0 && deltaZone >= 2.8,
+    polarity: L_subj >= L_bg ? 'light-over-dark' : 'dark-over-light',
+    deltaL: +deltaL.toFixed(3),
+    contrastRatio: +cr.toFixed(2),
+    deltaZone: +deltaZone.toFixed(2),
+  };
+}
 
 /**
  * Procedural sky dome shader supporting smooth switching between daylight & golden hour.
@@ -220,14 +258,14 @@ export function setupLightingAndPost(renderer, scene, camera, brickMaterials, li
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 6;
-  sunLight.shadow.camera.far = 110;
-  const d = 26;
+  sunLight.shadow.camera.far = 130;
+  const d = 38;
   sunLight.shadow.camera.left = -d;
   sunLight.shadow.camera.right = d;
   sunLight.shadow.camera.top = d;
   sunLight.shadow.camera.bottom = -d;
   sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 0.032;
+  sunLight.shadow.normalBias = 0.036;
   scene.add(sunLight);
 
   // 2. Sky-to-ground hemisphere bounce
@@ -238,36 +276,54 @@ export function setupLightingAndPost(renderer, scene, camera, brickMaterials, li
   );
   scene.add(hemiLight);
 
-  // 3. Cool opposite shadow-lift rim light (keeps left tree/bicycle shadows rich and readable)
+  // 3. Opposite-side Cool Sky Fill (castShadow = false, Kelvin split >= 3500K!)
+  const fillLight = new THREE.DirectionalLight(PRESETS.daylight.fillColor, PRESETS.daylight.fillIntensity);
+  fillLight.position.set(...PRESETS.daylight.fillPos);
+  fillLight.castShadow = false;
+  scene.add(fillLight);
+
+  // 4. Dedicated Opposite-Side Silhouette Rim Light (theta = -keySide*150 deg, phi = 35 deg, castShadow = false!)
+  //    Paired with cylindrical normal map on 2.5D puppets -> crisp figure-ground edge separation!
   const rimLight = new THREE.DirectionalLight(PRESETS.daylight.rimColor, PRESETS.daylight.rimIntensity);
   rimLight.position.set(...PRESETS.daylight.rimPos);
+  rimLight.castShadow = false;
   scene.add(rimLight);
 
-  // 4. Warm practical point lights (accepts any scene's named anchor map or array!)
+  // 5. Warm practical point lights using physical inverse-square decay = 2
   const practicals = [];
-  const addPractical = (pos, color = 0xffb248, baseIntensity = 8.0, distance = 18) => {
-    if (!pos) return null;
-    const pl = new THREE.PointLight(color, baseIntensity * PRESETS.daylight.practicalScale, distance, 1.7);
+  const addPractical = (pos, color, targetE, distance) => {
+    const baseI = physicalLightIntensity(targetE, 3.2, 2);
+    const pl = new THREE.PointLight(color, baseI * PRESETS.daylight.practicalScale, distance, 2);
     pl.position.set(pos[0], pos[1], pos[2]);
-    pl.userData.baseIntensity = baseIntensity;
+    pl.userData.baseIntensity = baseI;
+    pl.castShadow = false;
     scene.add(pl);
     practicals.push(pl);
     return pl;
   };
 
-  if (Array.isArray(lightAnchors)) {
-    for (const spec of lightAnchors) {
-      addPractical(spec.pos || spec, spec.color || 0xffb248, spec.intensity || 8.0, spec.distance || 18);
-    }
-  } else if (lightAnchors && typeof lightAnchors === 'object') {
-    for (const pos of Object.values(lightAnchors)) {
-      addPractical(pos, 0xffb248, 8.0, 18);
-    }
+  const anchorList = Object.values(lightAnchors || {}).filter((a) => Array.isArray(a) && a.length >= 3);
+  const practicalSpecs = [
+    { color: 0xffb84d, targetE: 1.15, distance: 20 },
+    { color: 0xffa042, targetE: 0.95, distance: 18 },
+    { color: 0xffa648, targetE: 0.85, distance: 18 },
+    { color: 0xffb64c, targetE: 0.80, distance: 16 },
+  ];
+  for (let i = 0; i < practicalSpecs.length; i++) {
+    const pos = anchorList[i] || [0, 5, 0];
+    const spec = practicalSpecs[i];
+    addPractical(pos, spec.color, spec.targetE, spec.distance);
   }
 
-  // Warm upward courtyard bounce simulating cream tile bounce light onto matte felt puppets
-  const puppetBounce = new THREE.PointLight(0xffe6b8, 2.2, 16, 1.5);
-  puppetBounce.position.set(-0.5, 1.5, 6.5);
+  // Localized Warm Ground Bounce (PointLight with physical decay = 2, y > 0.15 lifting underside of felt puppets!)
+  const puppetBounce = new THREE.PointLight(
+    0xffe0b2,
+    physicalLightIntensity(0.42, 3.2, 2),
+    12,
+    2
+  );
+  puppetBounce.position.set(-0.35, 1.2, 10.6);
+  puppetBounce.castShadow = false;
   scene.add(puppetBounce);
 
   // Environment cache (bake both once or lazily on switch)
@@ -337,6 +393,10 @@ export function setupLightingAndPost(renderer, scene, camera, brickMaterials, li
     hemiLight.groundColor.setHex(p.hemiGround);
     hemiLight.intensity = p.hemiIntensity;
 
+    fillLight.color.setHex(p.fillColor);
+    fillLight.position.set(...p.fillPos);
+    fillLight.intensity = p.fillIntensity;
+
     rimLight.color.setHex(p.rimColor);
     rimLight.position.set(...p.rimPos);
     rimLight.intensity = p.rimIntensity;
@@ -388,6 +448,18 @@ export function setupLightingAndPost(renderer, scene, camera, brickMaterials, li
     }
   };
 
+  const setPracticalAnchors = (anchors, bouncePos = null) => {
+    const vals = Object.values(anchors || {});
+    for (let i = 0; i < practicals.length; i++) {
+      if (vals[i]) {
+        practicals[i].position.set(vals[i][0], vals[i][1], vals[i][2]);
+      }
+    }
+    if (bouncePos) {
+      puppetBounce.position.set(bouncePos[0], bouncePos[1], bouncePos[2]);
+    }
+  };
+
   return {
     composer,
     bokehPass,
@@ -396,6 +468,7 @@ export function setupLightingAndPost(renderer, scene, camera, brickMaterials, li
     tabletopPlane,
     setLightingPreset,
     setStagingLighting,
+    setPracticalAnchors,
     setBokeh,
     updateFocusDistance,
     resize,

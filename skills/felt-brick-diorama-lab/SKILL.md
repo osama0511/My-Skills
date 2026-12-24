@@ -1,11 +1,13 @@
 ---
 name: felt-brick-diorama-lab
-description: Production Three.js-first vertical 9:16 (1080x1920, 30fps) studio skill for building viral IP-safe "2.5D Layered Felt & Cardstock Chibi Puppets inside a Glossy Interlocking Toy-Brick World" shorts. Embeds complete injection-molded ABS & polycarbonate brick visual DNA (LDU proportions, blank smooth studs, beveled micro-seams, PMREM studio softboxes, clearcoat optics), a mathematically zero-overlap StrictBrickBuilder 3D occupancy grid, exact minifigure-to-architecture scale standards, dual staging (Collector's Black Tiled Display Plinth & Seamless Open Horizon with full-scale 2-story neighboring houses), 4-tier grounded botanical brick trees, 4-sided recessed framed windows with enclosed glowing interiors, and clean graphics-first 9:16 vertical camera choreography with zero HUD/UI clutter.
+description: Production Three.js-first vertical 9:16 (1080x1920, 30fps) studio skill for building viral IP-safe "2.5D Layered Felt & Cardstock Chibi Puppets inside a Glossy Interlocking Toy-Brick World" shorts. Combines a Zero-Pause Nano Banana reference + Side-by-Side Critic workflow, StrictBrickBuilder (Overlaps 0), ABS/softbox visual DNA, /threejs-scene-director quantitative blocking/lighting/audit-overlap.js pre-render gating, Storybook Village & Urban Barcelona Street architectural kits, and 60fps InstancedMesh Interactive Physics/Vehicles/Crash-Shatter/Explosion VFX — graphics-first with zero HUD/UI clutter.
 ---
 
 # Felt-on-Bricks Diorama Studio (Three.js-First, 9:16 Vertical)
 
-Build viral **9:16 vertical (`1080×1920`, `30fps`)** animated shorts combining **tactile matte 2.5D layered wool-felt & cardstock chibi puppets** with **museum-grade glossy injection-molded interlocking toy-brick environments** in **Three.js** — **graphics-first with ZERO HUD/UI chrome** and **100% IP-safe** (plain smooth blank chamfered studs; never reference third-party brick trademarks in generated assets, captions, code, or UI).
+Build viral **9:16 vertical (`1080×1920`, `30fps`)** animated shorts combining **tactile matte 2.5D layered wool-felt & cardstock chibi puppets** with **museum-grade glossy injection-molded interlocking toy-brick worlds** and **interactive toy-brick physics/VFX** in **Three.js** — **graphics-first with ZERO HUD/UI chrome** and **100% IP-safe** (plain smooth blank chamfered studs; never reference third-party brick trademarks in generated assets, captions, code, or UI).
+
+> **Project Status & Roadmap:** See [`CHECKPOINT.md`](./CHECKPOINT.md) for current verified milestones, exact stopping point, and upcoming development phases.
 
 ---
 
@@ -13,51 +15,60 @@ Build viral **9:16 vertical (`1080×1920`, `30fps`)** animated shorts combining 
 
 | Pillar | Skill / Module | Role |
 | :--- | :--- | :--- |
-| **World, Optics & Staging (This Skill)** | `/felt-brick-diorama-lab` + `templates/` | Three.js-first `StrictBrickBuilder`, ABS/polycarbonate materials, PMREM studio softboxes, dual staging (`Plinth` & `Open Horizon`), golden minifigure scale, zero-overlap & zero-floating architecture/nature. |
-| **Characters** | `/felt-chibi-characters` + `templates/feltPuppet25D.js` | Story-adaptive, unnamed 2.5D layered felt & cardstock chibi puppets (`scale = 0.50` -> `3.8–4.2u` tall), matte wool bump + albedo-tinted sheen, 3D running stitches, brass buttons, radial contact-shadow AO decals, stepped 1-frame expressions, 7-frame squash-and-stretch pops, and `78%` Z-locked camera tracking. |
-| **Camera Rhythm** | `/camera-choreography` + `templates/cameraChoreography.js` | High-energy `0.6–1.8s` vertical `9:16` beats via a 3-node rig (`Camera_Root -> Camera_Aim -> Camera`), Expo/Back/Whip/Cut-the-Curve speed-ramps, `±2°–5°` dynamic Dutch roll, punch FOV zooms, and living micro-drift (zero dead stops). |
+| **World, Optics & Interactive FX (This Skill)** | `/felt-brick-diorama-lab` + `templates/` | Three.js-first `StrictBrickBuilder`, ABS/polycarbonate materials, PMREM studio softboxes, dual staging (`Plinth` & `Open Horizon`), Village & Urban Barcelona kits, and `InstancedMesh` Interactive Vehicles/Crash/Explosion VFX. |
+| **Director Blocking, Lighting & Audit Gate** | `/threejs-scene-director` (`../threejs-scene-director/`) | Quantitative Katz `I/L/A` blocking (`0%` character overlap), `180°` Line-of-Action continuity, `9:16` UI safe zones, 3-point + 2.5D cylindrical normal rim lighting separation (`CR >= 3.0:1`), and mandatory pre-render `scripts/audit-overlap.js` gate. |
+| **Characters** | `/felt-chibi-characters` + `templates/feltPuppet25D.js` | Story-adaptive, unnamed 2.5D layered felt & cardstock chibi puppets (`scale = 0.37–0.50`), `createCylindricalNormalMap(0.68)` + `shadowSide: DoubleSide`, wool bump + albedo-tinted sheen, 3D stitches, stepped 1-frame expressions, 7-frame squash-and-stretch pops, and hard `α_edge >= 25°` yaw clamping. |
+| **Camera Rhythm** | `/camera-choreography` + `templates/cameraChoreography.js` | High-energy `0.6–1.8s` vertical `9:16` beats via a 3-node rig (`Camera_Root -> Camera_Aim -> Camera`), Expo/Back/Whip/Cut-the-Curve speed-ramps, legal `[8°, 22°]` mid-whip Dutch peak settling cleanly to `0°`, deterministic impact shake, and living micro-drift. |
 
 ---
 
-## 2. Production Architecture & Clean Reusable Modules (`templates/`)
+## 2. Zero-Pause Reference-Guided Production Workflow (Any Biome!)
 
-Start every new vertical short by assembling a clean **graphics-first Three.js scene** (no Look-Dev HUD, no sidebar buttons, no debug brick stacks) from these battle-tested ES modules:
+Because every video story demands a different world — **European city streets (e.g., Barcelona), cafes, factories, harbors, offices, rooftops, deserts, or storybook villages** — NEVER guess a new biome blindly in code. Follow this exact **4-Stage Zero-Pause Pipeline**:
 
-1. [`templates/brickEngine.js`](./templates/brickEngine.js) — `StrictBrickBuilder` with an authoritative integer 3D occupancy map (`occupied: Map<string, string>`), exact LDU proportions (`1 stud = 1.0`, `1 plate = 0.4`, `1 brick = 1.2`, `SEAM_GAP = 0.024`, uniform `0.03` bevels), blank smooth studs, exact height-matched `_getRoundGeo(size, hPlates)`, sculpted arches, curved slopes, balusters, 4-sided recessed framed mullioned windows with thin `0.18` flush louvered shutters, scalloped 3-lobe botanical leaf clusters, subtle ABS micro-wear bump texture, and `InstancedMesh` batching.
-2. [`templates/lightingAndSky.js`](./templates/lightingAndSky.js) — Procedural sky dome shader, `PMREMGenerator` overhead + angled studio softbox reflections, `2048×2048` `PCFSoftShadowMap`, balanced **Studio Daylight** (`exposure: 0.78`) and **Warm Golden Hour** (`exposure: 0.82`) presets, seamless Open Horizon fog (`fogNear: 40, fogFar: 92`), and `EffectComposer` (`RenderPass` -> dynamic-focus `BokehPass` -> restrained `UnrealBloomPass` -> `OutputPass` with `ACESFilmicToneMapping`).
-3. [`templates/environmentPatterns.js`](./templates/environmentPatterns.js) — Reusable, zero-overlap world-building primitives:
-   - `buildCollectorPlinth` (sleek black/charcoal tiled display plinth strictly outside core bounds)
-   - `buildOpenHorizonBase` (flush `gy = -2, hPlates = h + 2` rolling brick meadow extending `±102` studs past `fogFar` with zero border step, full-scale `14×10` 2-story neighboring houses, and grounded 4-tier horizon trees)
-   - `addBotanicalTree` & `addDetailedHorizonTree` (multi-segment tapered trunks sunk into ground, 4-sided sloped root flares + moss/flowers, visible dark brick branch forks, lush 4-tier rounded canopies of 20+ overlapping scalloped leaf clusters)
-   - `addConnectedLanternHead` (exact 2-plate glowing globe + 4 dark iron corner cage struts + 100% flush cone cap)
-   - `buildBobbingRowboat` (strict zero-overlap tapered hull, gunwales, distinct raised seat plank, oars) & `buildArchedStoneBridge` (deep footings, 6-stud curved stone arch, 3-step approach stairs at both ends, flush lantern bollards)
-4. [`templates/feltPuppet25D.js`](./templates/feltPuppet25D.js) — Parametric 2.5D felt & cardstock puppet builder calibrated to `scale = 0.50` (`~3.8–4.2` units tall) with procedural wool-felt & paper bump maps, albedo-tinted sheen, stepped 1-frame expressions, squash-and-stretch reactions, and `78%` Z-locked orbit protection.
-5. [`templates/cameraChoreography.js`](./templates/cameraChoreography.js) — Clean 3-node vertical `9:16` camera rig with all 6 kinetic presets (`snap_punch_in`, `whip_orbit_snap`, `cut_the_curve_arrive`, `crane_drop_punch`, `recoil_pull_reveal`, `micro_creep_beat`), deterministic `update(t, dt)` stepping, and zero UI dependencies.
-
----
-
-## 3. Reference Manuals (Progressive Disclosure)
-
-Load the specific reference manual when tuning visuals, building new biomes, or running QA:
-
-1. **[Brick Visual DNA, Materials & Studio Lighting](./references/brick-visual-dna-and-materials.md)** — Exact LDU geometry ratios, interlocking staggered courses, ABS/polycarbonate/foliage/gold physical material constants, curated palette, PMREM studio softbox setup, Daylight vs. Golden Hour calibration, and living toy-brick motion.
-2. **[Strict Occupancy Grid, Zero-Floating Gravity & Craft Rules](./references/strict-grid-and-gravity-rules.md)** — Single-builder priority build order, exact round-height rules, 4-sided recessed windows with enclosed warm interiors, solid roof-piercing chimneys, brick-built stepped spires, grounded 4-tier trees, flush Open Horizon alignment, and mandatory Bokeh-OFF close-up QA protocol.
-3. **[Golden Minifigure Scale & 9:16 Vertical Framing](./references/scale-and-vertical-framing.md)** — Exact mathematical ratio table linking 2.5D puppets (`3.8–4.2u`) to doors (`4.4u`), ceilings (`6.0u`), furniture (`0.8–1.6u`), streetlamps (`5.6u`), trees (`12–15p`), and full-scale Open Horizon neighbor homes (`14×10` 2-story), plus `9:16` (`1080×1920 @ 30fps`) framing and deterministic rendering guidelines.
+1. **Stage 1 — Generate `9:16` Look-Dev Reference Image (`image-generator` / Nano Banana):**
+   - Generate a clean `9:16` vertical Look-Dev reference image depicting the target toy-brick architecture, density, color harmony, lighting mood, plain smooth blank studs (zero logos/text), and tiny matte 2.5D felt characters showing true minifigure-to-architecture scale.
+   - Stage the image into `<Artifact Directory Path>/browser_sandbox/references/<biome>_ref.jpg` so the visual critic can inspect it directly.
+2. **Stage 2 — Build Zero-Overlap Three.js Biome + Apply `/threejs-scene-director`:**
+   - Build modular, strictly grid-aligned Three.js geometry (`Overlaps: 0 (Grid Verified)`, exact `_getRoundGeo` heights, enclosed glowing interiors, grounded 4-tier/5-tier botanical trees, Golden Minifigure Scale).
+   - Stage characters using verified **Katz `I`-Pattern / `A`-Pattern / `L`-Pattern** formations (`0%` overlap, never one actor standing behind another!), lock all camera cuts to the **180° Line-of-Action**, apply **2.5D cylindrical normal map + opposite-side Rim + `>= 3500K` Warm-Key/Cool-Fill separation**, and wire any required interactive vehicles/debris/explosions via `templates/interactiveWorldFX.js`.
+3. **Stage 3 — Dual Automated + Side-by-Side Visual Critic Audit:**
+   - **Gate A (Automated Math Gate):** Execute `auditScene(...)` from `../threejs-scene-director/scripts/audit-overlap.js` across `Hero` + ALL camera presets (`allPassed === true`, `totalErrors === 0`, `maxOverlapRatio === 0`, `auditFigureGroundSeparation` `CR >= 3.0:1`).
+   - **Gate B (Side-by-Side Visual Critic — `browser` subagent with `Gemini Neon (High)`):** Instruct the critic to read `<biome>_ref.jpg` via `read_file`, audit `9:16` Hero + Bokeh-OFF close-ups + Golden Hour + Interactive FX states, and grade **(A) Structural Integrity** (`Overlaps: 0`, zero floating/clipping parts) and **(B) Side-by-Side Artistic Fidelity vs. Nano Banana Reference**.
+4. **Stage 4 — Targeted Polish & Final Verification (Max 2 Loops):**
+   - Resolve every P0 structural issue, audit-gate error, and major P1 artistic gap, rebuild, re-verify `7/7 PASS` + `Overlaps: 0`, and deliver the verified `9:16` scene alongside the Nano Banana reference.
 
 ---
 
-## 4. Non-Negotiable Production Rules (Hard-Won Standards)
+## 3. Production Architecture & Clean Reusable Modules (`templates/`)
 
-1. **Always Build Three.js-First, Graphics-First, Vertical `9:16`:** Default canvas resolution is `1080×1920` (`aspect = 9/16`, `FOV 40°–45°`, `30fps` deterministic `update(t)`). Never ship Look-Dev HUD panels, debug sliders, or oversized scale-test brick piles in rendered videos.
-2. **Mathematically Zero Overlaps (`Overlaps: 0`):** Every brick inside the core diorama MUST go through ONE unified `StrictBrickBuilder` with `strict: true` and explicit `bounds`. High-priority structures (water -> bridge -> chimney -> enclosed building -> props) claim cells FIRST; background grass & terrain fill LAST with `skipIfOccupied: true`. Never place rotated sub-builders overlapping orthogonal terrain.
-3. **Zero Floating Parts (Gravity Invariant):**
-   - Always use `_getRoundGeo(size, hPlates)` so round cylinders match their exact requested plate height.
-   - Sink every tree trunk `1–2` plates below terrain top and anchor with 4 stud-locked sloped root flares + internal brick branch forks.
-   - Seat every lantern cap 100% flush on `globeTopY` with 4 vertical cage struts; anchor wall sconces with a brick L-bracket.
-   - Build chimneys continuously from inside the roof *before* laying roof tiles and ridge caps.
-4. **No Hollow Boxes & No Bulky Block Shutters:** Always enclose buildings with solid floor/ceiling slabs and warm interior room backing boxes behind every window so Golden Hour windows glow richly and zero empty sky leaks through. Always use 4-sided recessed framed mullioned windows (`addFramedWindow`) with edge-to-edge glass and thin (`0.18`) flush louvered shutters.
-5. **Respect the Golden Minifigure Scale:** Puppets (`~3.8–4.2u` tall) must comfortably clear arched doorways (`4.4u`), sit naturally at waist-high tables (`1.6u`), stand beneath overhead streetlamps (`5.6u`) and towering 4-tier botanical trees (`12–15p` trunks), and inhabit neighborhoods with full-scale `14×10` 2-story neighbor homes in Open Horizon mode.
-6. **Choose Staging Per Story Topic:**
-   - **Tabletop Collector Plinth Mode (`36×36` core + black tiled plinth):** Ideal for tight story dioramas, explainers, and cozy interiors/squares with zero horizon seam.
-   - **Open Horizon Mode (flush `±102` stud rolling brick hills + fog `40..92`):** Ideal for villages, roads, outdoor journeys, and sweeping whip-orbits — core grass (`gy = -1, h = 1`) and outer horizon (`gy = -2, h = h + 2`) MUST meet flush at `y = 0.0` with zero curb step and terrain extending well past `fogFar`.
-7. **Mandatory Visual QA Pass Before Final Render:** Inspect close-ups with **Bokeh DoF temporarily OFF** across: (a) all tree roots & under-canopy branches, (b) all lamp caps & brackets, (c) roof ridge, chimney & turret clock clearance, (d) all 4 building facades & interior warmth in Golden Hour, (e) water/boat/bridge seams, and (f) exact `9:16` vertical hero composition.
+Start every new vertical short by assembling a clean **graphics-first Three.js scene** (no Look-Dev HUD or debug clutter in final renders) from these battle-tested ES modules:
+
+1. [`templates/brickEngine.js`](./templates/brickEngine.js) — `StrictBrickBuilder` with integer 3D occupancy map (`Overlaps: 0`), exact LDU ratios (`SEAM_GAP = 0.024`, uniform `0.03` bevels), blank smooth studs, exact `_getRoundGeo(size, hPlates)`, sculpted arches, curved slopes, balusters, 4-sided recessed framed mullioned windows with thin `0.18` flush shutters, scalloped botanical leaf clusters, ABS micro-wear bump, and `InstancedMesh` batching.
+2. [`templates/lightingAndSky.js`](./templates/lightingAndSky.js) — Procedural pastel Mediterranean / Golden Hour sky dome, `PMREMGenerator` softbox reflections, `2048×2048` `PCFSoftShadowMap`, zero `AmbientLight`, mood-capped `HemisphereLight`, `>= 3500K` Key-vs-Fill split, dedicated opposite Silhouette Rim (`θ = -150°`), physical `decay = 2` practicals & ground bounce (`physicalLightIntensity`), `auditFigureGroundSeparation`, calibrated linear `THREE.Fog`, and `EffectComposer` (`BokehPass` + `UnrealBloomPass` + `ACESFilmicToneMapping`).
+3. [`templates/environmentPatterns.js`](./templates/environmentPatterns.js) — Reusable Storybook Village & Dual-Staging primitives (`buildCollectorPlinth`, `buildOpenHorizonBase` with full-scale 2-story neighbor homes & 4-tier horizon trees, `addBotanicalTree`, `addConnectedLanternHead`, `buildBobbingRowboat`, `buildArchedStoneBridge`, `buildBrickClouds`).
+4. [`templates/urbanStreetPatterns.js`](./templates/urbanStreetPatterns.js) — Reusable Urban City / Mediterranean Street Canyon builders (`buildBarcelonaBuilding`, `addSidewalkTree`, `addCafeTableSet`, `buildVintageScooter`, `buildFestoonStringLights`, `buildBarcelonaStreet` — verified `Overlaps: 0`).
+5. [`templates/feltPuppet25D.js`](./templates/feltPuppet25D.js) — Parametric 2.5D layered wool-felt & cardstock puppet factory with `createCylindricalNormalMap(0.68)`, `shadowSide: THREE.DoubleSide`, hard `α_edge >= 25°` yaw clamping, separated `bodyGroup` for clean `auditScene` bounds, stepped 1-frame expressions, and 7-frame squash-and-stretch pops.
+6. [`templates/cameraChoreography.js`](./templates/cameraChoreography.js) — Deterministic 3-node vertical `9:16` camera rig with both `VERTICAL_CAMERA_PRESETS` (Village) and `URBAN_CANYON_CAMERA_PRESETS` (180°-locked Barcelona `7/7 PASS`), plus deterministic `shakeEvents` for 30fps video exports.
+7. [`templates/interactiveWorldFX.js`](./templates/interactiveWorldFX.js) — Pure Three.js `InstancedMesh`-pooled interactive physics & VFX engine: articulated toy-brick vehicles (4 spinning wheels, suspension bob, pop-open hood, detachable bumper), destructible crate barricades, 110+ ballistic rigid-body bouncing bricks/studs, stylized 3-stage glossy fireball explosions, cobblestone shockwave rings, dynamic blast `PointLight`, `48ms` hit-stop, and orchestrated action timelines.
+
+---
+
+## 4. Reference Manuals (Progressive Disclosure)
+
+1. **[Brick Visual DNA, Materials & Studio Lighting](./references/brick-visual-dna-and-materials.md)** — LDU geometry ratios, ABS/polycarbonate/foliage/gold material constants, curated palette, PMREM softboxes, and Daylight vs. Golden Hour calibration.
+2. **[Strict Occupancy Grid, Zero-Floating Gravity & Craft Rules](./references/strict-grid-and-gravity-rules.md)** — Single-builder priority build order, exact round-height rules, 4-sided recessed windows with enclosed glowing interiors, roof-piercing chimneys, grounded 4-tier trees, flush Open Horizon alignment, and Bokeh-OFF QA protocol.
+3. **[Golden Minifigure Scale & 9:16 Vertical Framing](./references/scale-and-vertical-framing.md)** — Mathematical scale ratios linking 2.5D puppets to doors, ceilings, furniture, streetlamps, trees, and neighbor homes, plus `9:16` (`1080×1920 @ 30fps`) framing.
+4. **[Urban City Architecture, Director Blocking & Interactive World FX](./references/urban-and-interactive-patterns.md)** — `16`-stud portrait street canyon math, zero-overlap arches/sconces below awnings, dark cobblestone `CR > 4:1` contrast, chibi `I`-pattern blocking, cylindrical 2.5D lighting, `InstancedMesh` debris pooling, hit-stop, camera shake, and reset hygiene.
+5. **[Project Status & Checkpoint](./CHECKPOINT.md)** — Current standing, verified metrics, completed biomes/features, and next R&D roadmap.
+
+---
+
+## 5. Non-Negotiable Production Rules
+
+1. **Three.js-First, Graphics-First, Vertical `9:16`:** Default render resolution `1080×1920`, `30fps` deterministic `update(t)` / `evaluateAt(t)`; zero Look-Dev HUD in exported videos; zero third-party brick trademarks anywhere.
+2. **Mathematically Zero Overlaps (`Overlaps: 0`):** One unified `StrictBrickBuilder` (`strict: true`, explicit `bounds`), priority build order (structures first, terrain fill last with `skipIfOccupied: true`).
+3. **Zero Floating Parts:** Exact `_getRoundGeo(size, hPlates)`, sunk trunks + flush root flares/collars, 100% flush lantern caps (`4p` total head height), continuous chimneys built before roof slopes, wall-bracket-anchored festoon cables.
+4. **Hard Director Pre-Render Gate (`/threejs-scene-director`):** Never render a shot where `auditScene` fails (`LOS_OCCLUSION`, `CHARACTER_OVERLAP > 10%`, `PROP_OCCLUSION`, `HEAD_CLIPPED`, `EDGE_CLIPPED`, `EDGE_ON_25D < 12°`). Enforce `I`-pattern separation so one character NEVER stands hidden behind another.
+5. **Dual-Axis Visual Separation:** Enforce `Light-over-Dark` or `Dark-over-Light` (`CR >= 3.0:1`), `>= 3500K` Warm-Key vs Cool-Fill split, opposite Silhouette Rim (`-150°`), 2.5D cylindrical normal map, and calibrated linear `THREE.Fog` (`0%` hero haze).
+6. **60 FPS Pooled Interactive Physics:** Use pre-allocated `InstancedMesh` debris/VFX pools (`DynamicDrawUsage`), exact cobble/sidewalk bounce planes, foreground lens `maxZ` clamping, `48ms` hit-stop + decaying camera shake, and dual `setExpression('Neutral')` + `setPoseInstant('Neutral')` reset hygiene.

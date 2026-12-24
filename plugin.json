@@ -1,8 +1,8 @@
 {
   "name": "osama-video-skills",
   "displayName": "Osama's Viral Video Studio, Motion Engineering & Planning Skills",
-  "version": "2.3.0",
-  "description": "Fourteen integrated Antigravity skills for viral video research, engineering, and studio production: /ytb-research, /youtube-agent, /rea-video, /style-short, /toon-video-studio (Studio v2 Hybrid), /felt-chibi-characters (Story-adaptive 2.5D Felt & Cardstock Chibi Character factory), /felt-brick-diorama-lab (R&D toy-brick diorama shaders, Blender 5.3 EEVEE/Intel Arc gotchas, grounding & honest v1-v4 post-mortem), /3d-scene-life (Blender 5.2+ Tactile Diorama detailing, GPU instancing & Gobos), /camera-choreography (living 3-node Bezier camera rig & reference-derived presets), /hyperframes, /gsap-skills, /openmontage, /plan-critique, and /my-past-experiments.",
+  "version": "2.4.0",
+  "description": "Fifteen integrated Antigravity skills for viral video research, engineering, and studio production: /ytb-research, /youtube-agent, /rea-video, /style-short, /toon-video-studio (Studio v2 Hybrid), /felt-chibi-characters (Story-adaptive 2.5D Felt & Cardstock Chibi Character factory), /felt-brick-diorama-lab (Three.js-first 9:16 vertical glossy toy-brick diorama studio with Zero-Pause Nano Banana reference + Side-by-Side Critic workflow, Urban City & Village kits, and InstancedMesh Interactive Physics/Vehicles/Explosions), /threejs-scene-director (Quantitative Katz blocking, 180-degree camera continuity, 3-point & 2.5D cylindrical lighting separation, and mandatory audit-overlap.js pre-render gate), /3d-scene-life, /camera-choreography, /hyperframes, /gsap-skills, /openmontage, /plan-critique, and /my-past-experiments.",
   "author": {
     "name": "osama0511",
     "url": "https://github.com/osama0511"

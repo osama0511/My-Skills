@@ -48,6 +48,7 @@ $SkillNames = @(
     "camera-choreography",
     "felt-chibi-characters",
     "felt-brick-diorama-lab",
+    "threejs-scene-director",
     "ytb-research",
     "youtube-agent",
     "gsap-skills",

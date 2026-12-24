@@ -1,9 +1,33 @@
 import * as THREE from 'three';
 
-// Shared procedural wool-felt & cardstock bump textures
+// Shared procedural wool-felt & cardstock bump + cylindrical 2.5D normal textures
 let _feltBumpTex = null;
 let _paperBumpTex = null;
 let _contactShadowTex = null;
+let _cylindricalNormalTex = null;
+
+/**
+ * Procedural cylindrical normal map (threejs-scene-director §5.3):
+ * Breaks the 2.5D Flat-Normal Trap so real Three.js Key, Fill, and opposite Rim lights
+ * produce authentic cross-body shading & crisp edge rim highlights on layered felt cutouts!
+ */
+function createCylindricalNormalMap(bendStrength = 0.68, width = 64) {
+  if (_cylindricalNormalTex) return _cylindricalNormalTex;
+  const data = new Uint8Array(width * 4);
+  for (let i = 0; i < width; i++) {
+    const u = (i / (width - 1)) * 2 - 1;
+    const nx = u * bendStrength;
+    const nz = Math.sqrt(Math.max(0.01, 1 - nx * nx));
+    data[i * 4 + 0] = Math.round((nx * 0.5 + 0.5) * 255);
+    data[i * 4 + 1] = 128;
+    data[i * 4 + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+    data[i * 4 + 3] = 255;
+  }
+  _cylindricalNormalTex = new THREE.DataTexture(data, width, 1, THREE.RGBAFormat);
+  _cylindricalNormalTex.colorSpace = THREE.NoColorSpace;
+  _cylindricalNormalTex.needsUpdate = true;
+  return _cylindricalNormalTex;
+}
 
 function createFeltBumpTexture() {
   if (_feltBumpTex) return _feltBumpTex;
@@ -94,14 +118,17 @@ function makeFeltMat(hex) {
   );
   return new THREE.MeshPhysicalMaterial({
     color: base,
-    roughness: 0.92,
+    roughness: 0.90,
     metalness: 0.0,
-    sheen: 0.65,
-    sheenRoughness: 0.84,
+    sheen: 0.72,
+    sheenRoughness: 0.80,
     sheenColor: sheenCol,
+    normalMap: createCylindricalNormalMap(0.68),
+    normalScale: new THREE.Vector2(0.85, 0.85),
     bumpMap: createFeltBumpTexture(),
-    bumpScale: 0.025,
-    envMapIntensity: 0.35,
+    bumpScale: 0.022,
+    envMapIntensity: 0.34,
+    shadowSide: THREE.DoubleSide,
   });
 }
 
@@ -110,11 +137,14 @@ function makeCardstockMat(hex) {
     color: new THREE.Color(hex),
     roughness: 0.86,
     metalness: 0.0,
-    sheen: 0.18,
-    sheenRoughness: 0.9,
+    sheen: 0.20,
+    sheenRoughness: 0.88,
+    normalMap: createCylindricalNormalMap(0.55),
+    normalScale: new THREE.Vector2(0.75, 0.75),
     bumpMap: createPaperBumpTexture(),
     bumpScale: 0.012,
-    envMapIntensity: 0.38,
+    envMapIntensity: 0.36,
+    shadowSide: THREE.DoubleSide,
   });
 }
 
@@ -283,7 +313,7 @@ const REACTION_POSES = {
  *   Back Hair (-0.16) -> Legs (-0.09) -> Neck (-0.12) -> Core (0) -> Front Hair (+0.06)
  *   -> Outfit (+0.14) -> Face (+0.16..+0.28) -> Details (+0.23) -> Arms (+0.26) -> Hat (+0.32)
  */
-export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.0, 0], baseYawDeg = 0, scale = 0.50) {
+export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.4, 0], baseYawDeg = 0) {
   const recipe = PUPPET_RECIPES[recipeKey] || PUPPET_RECIPES.explorer;
   const pal = recipe.palette;
 
@@ -310,21 +340,24 @@ export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.0, 0],
   root.name = `FeltPuppet_${recipeKey}`;
   root.position.set(worldPos[0], worldPos[1], worldPos[2]);
   root.userData.baseYawRad = (baseYawDeg * Math.PI) / 180;
+  root.userData.is25D = true;
+  root.userData.planeNormal = new THREE.Vector3(0, 0, 1);
+  root.userData.planeNormalSpace = 'local';
   root.rotation.y = root.userData.baseYawRad;
-  root.scale.setScalar(scale);
 
-  // Soft feathered radial contact-shadow AO decal hugging the plaza tiles
+  // Grounded radial contact-shadow AO decal hugging the ground at ~0.005 world units (threejs-scene-director §7.3)
   const shadowDecal = new THREE.Mesh(
-    new THREE.PlaneGeometry(5.2, 2.6),
+    new THREE.PlaneGeometry(3.2, 1.6),
     new THREE.MeshBasicMaterial({
       map: createContactShadowTexture(),
       transparent: true,
       depthWrite: false,
-      opacity: 0.92,
+      opacity: 0.72,
     })
   );
   shadowDecal.rotation.x = -Math.PI / 2;
-  shadowDecal.position.set(0, 0.025, 0.05);
+  shadowDecal.position.set(0, 0.015, 0.04);
+  shadowDecal.receiveShadow = false;
   root.add(shadowDecal);
 
   // Squash-and-stretch animated body container
@@ -700,18 +733,24 @@ export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.0, 0],
   setPoseInstant('Neutral');
 
   const update = (t, dt, cameraPos, zLockEnabled = true) => {
-    // 1. Z-Locked partial camera tracking (78% yaw follow so layered depth stays gorgeous!)
-    if (zLockEnabled && cameraPos) {
+    // 1. 2.5D Clamped-Yaw / Partial Cylindrical Tracking (threejs-scene-director §6: NEVER spherical pitch,
+    //    ALWAYS clamp α_edge >= 25° [maxBeta <= 65°], sweet spot >= 45° when zLockEnabled!)
+    if (cameraPos) {
       const dx = cameraPos.x - root.position.x;
       const dz = cameraPos.z - root.position.z;
       const camYaw = Math.atan2(dx, dz);
       const baseYaw = root.userData.baseYawRad;
-      let diff = camYaw - baseYaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      root.rotation.y = baseYaw + diff * 0.78;
+      let diff = Math.atan2(Math.sin(baseYaw - camYaw), Math.cos(baseYaw - camYaw));
+      const maxBeta = zLockEnabled ? degToRad(38) : degToRad(60); // guarantees α_edge >= 52° (zLock) / >= 30° (fixed)!
+      if (zLockEnabled) {
+        // Gentle partial tracking preserving scripted 3/4 turn while guaranteeing crisp depth readability
+        diff = THREE.MathUtils.clamp(diff * 0.28, -maxBeta, maxBeta);
+      } else {
+        diff = THREE.MathUtils.clamp(diff, -maxBeta, maxBeta);
+      }
+      root.rotation.set(0, camYaw + diff, 0);
     } else {
-      root.rotation.y = root.userData.baseYawRad;
+      root.rotation.set(0, root.userData.baseYawRad, 0);
     }
 
     // 2. Gentle living breathing motion
@@ -779,6 +818,7 @@ export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.0, 0],
 
   return {
     group: root,
+    bodyGroup: bodyBounce,
     setExpression,
     triggerReaction,
     setPoseInstant,
