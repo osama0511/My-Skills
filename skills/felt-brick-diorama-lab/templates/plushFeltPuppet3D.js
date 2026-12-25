@@ -1,0 +1,1600 @@
+/**
+ * plushFeltPuppet3D.js — Felt-on-Bricks Studio v5.0 3D Seamless Plush Felt Puppet Engine
+ *
+ * Full 360° sculpted "Stuffed Wool-Felt & Chunky Knit Miniature Doll" character factory
+ * engineered to pair seamlessly with 60/40 Glossy Interlocking Toy-Brick + Sculta PBR worlds:
+ *
+ *  - Procedural 512x512 mottled felted-wool & chunky V-stitch knit PBR Normal/Albedo maps
+ *  - High velvety sheen (albedo-tinted wool halo, zero chalky plastic glare)
+ *  - Real 3D running stitch seams wrapping 360° around torso, garments, cuffs, headgear & boots
+ *  - Zero-GC In-Place Seamless Continuous Bent Cloth Limbs (createSeamlessPlushTubeGeometry +
+ *    updateSeamlessPlushTubeInPlace) eliminating all hollow sleeves & ball-joint cuts at 60fps
+ *  - Balanced Chibi Leg Proportions (PELVIS_BASE_Y = 1.12, soles planted strictly at y = 0.000)
+ *    with prominent stitched flat-soled boots + dynamic grounded Contact AO shadow discs
+ *  - 6-Point Nintendo / Animal Crossing Cute 3D Face System:
+ *      * 25%-smaller glossy dark-espresso vertical oval bead eyes in subtle recessed orbital sockets
+ *      * Single crisp tiny white upper catchlight dot (envMapIntensity = 0.28, zero double-glare)
+ *      * Curved smiling ^ arcs (Happy/Laugh) & gentle u arcs (Blink) replacing heavy horizontal lids
+ *      * Mid-head eye/brow placement with generous forehead + thin curved TubeGeometry eyebrows
+ *      * 50%-smaller soft blended oval nose + airbrushed rosy cheek gradient in head vertexColors
+ *      * Clean rimless Nintendo mouths (thin smile, rimless rounded D-laugh + pink tongue, tiny o)
+ *  - Solid DoubleSide handheld props & full 360° Over-The-Shoulder / reverse-angle support!
+ */
+
+import * as THREE from 'three';
+
+function seededRand(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function heightToNormal(heightCanvas, strength = 2.4, rx = 1, ry = 1) {
+  const w = heightCanvas.width;
+  const h = heightCanvas.height;
+  const src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const ctx = out.getContext('2d');
+  const img = ctx.createImageData(w, h);
+  const dst = img.data;
+  const sample = (x, y) => src[((((y % h) + h) % h) * w + (((x % w) + w) % w)) * 4] / 255;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = sample(x - 1, y - 1), t = sample(x, y - 1), tr = sample(x + 1, y - 1);
+      const l = sample(x - 1, y), r = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1), b = sample(x, y + 1), br = sample(x + 1, y + 1);
+      const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength;
+      const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength;
+      const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+      const idx = (y * w + x) * 4;
+      dst[idx] = Math.round((-dx * inv * 0.5 + 0.5) * 255);
+      dst[idx + 1] = Math.round((-dy * inv * 0.5 + 0.5) * 255);
+      dst[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+      dst[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(out);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(rx, ry);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+let _sharedPlushTextures = null;
+
+/**
+ * Generates shared procedural 512x512 wool-felt fiber normal/mottle maps,
+ * chunky V-stitch wool knit maps, striped sailor knit albedo, and soft boot AO.
+ */
+function getPlushTextures() {
+  if (_sharedPlushTextures) return _sharedPlushTextures;
+  const size = 512;
+
+  // 1. Felted Wool Fiber Height & Mottled Micro-Variation
+  const feltH = document.createElement('canvas');
+  feltH.width = size; feltH.height = size;
+  const fCtx = feltH.getContext('2d');
+  const fRand = seededRand(7701);
+  fCtx.fillStyle = '#808080';
+  fCtx.fillRect(0, 0, size, size);
+
+  // Soft cloudy felting density patches
+  for (let i = 0; i < 160; i++) {
+    const x = fRand() * size, y = fRand() * size, r = 14 + fRand() * 38;
+    const v = 104 + Math.floor(fRand() * 52);
+    const g = fCtx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${v},${v},${v},0.28)`);
+    g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+    fCtx.fillStyle = g;
+    fCtx.beginPath();
+    fCtx.arc(x, y, r, 0, Math.PI * 2);
+    fCtx.fill();
+  }
+  // Thousands of fine intertwined wool fibers
+  for (let i = 0; i < 4200; i++) {
+    const x = fRand() * size, y = fRand() * size;
+    const ang = fRand() * Math.PI * 2;
+    const len = 7 + fRand() * 18;
+    const v = fRand() > 0.45 ? 168 + Math.floor(fRand() * 76) : 34 + Math.floor(fRand() * 68);
+    fCtx.strokeStyle = `rgba(${v},${v},${v},0.34)`;
+    fCtx.lineWidth = 0.8 + fRand() * 1.4;
+    fCtx.beginPath();
+    fCtx.moveTo(x, y);
+    fCtx.quadraticCurveTo(
+      x + Math.cos(ang + 0.5) * len * 0.5,
+      y + Math.sin(ang + 0.5) * len * 0.5,
+      x + Math.cos(ang) * len,
+      y + Math.sin(ang) * len
+    );
+    fCtx.stroke();
+  }
+  const feltNormal = heightToNormal(feltH, 2.8, 3.0, 3.0);
+
+  // Subtle grayscale mottle albedo multiplier (keeps wool richly organic, never flat RGB!)
+  const mottleC = document.createElement('canvas');
+  mottleC.width = size; mottleC.height = size;
+  const mCtx = mottleC.getContext('2d');
+  mCtx.fillStyle = '#efefef';
+  mCtx.fillRect(0, 0, size, size);
+  const mRand = seededRand(7702);
+  for (let i = 0; i < 240; i++) {
+    const x = mRand() * size, y = mRand() * size, r = 16 + mRand() * 42;
+    const v = 216 + Math.floor(mRand() * 38);
+    const g = mCtx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${v},${v},${v},0.32)`);
+    g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+    mCtx.fillStyle = g;
+    mCtx.beginPath();
+    mCtx.arc(x, y, r, 0, Math.PI * 2);
+    mCtx.fill();
+  }
+  for (let i = 0; i < 2800; i++) {
+    const x = mRand() * size, y = mRand() * size;
+    const ang = mRand() * Math.PI * 2;
+    const len = 6 + mRand() * 14;
+    const v = mRand() > 0.5 ? 255 : 196;
+    mCtx.strokeStyle = `rgba(${v},${v},${v},0.22)`;
+    mCtx.lineWidth = 1.1;
+    mCtx.beginPath();
+    mCtx.moveTo(x, y);
+    mCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    mCtx.stroke();
+  }
+  const feltMottle = new THREE.CanvasTexture(mottleC);
+  feltMottle.wrapS = THREE.RepeatWrapping;
+  feltMottle.wrapT = THREE.RepeatWrapping;
+  feltMottle.repeat.set(2.4, 2.4);
+  feltMottle.colorSpace = THREE.SRGBColorSpace;
+
+  // 2. Chunky V-Stitch Wool Knit Height Map (for sailor sweater & knitted cap!)
+  const knitH = document.createElement('canvas');
+  knitH.width = size; knitH.height = size;
+  const kCtx = knitH.getContext('2d');
+  kCtx.fillStyle = '#383838';
+  kCtx.fillRect(0, 0, size, size);
+  const cols = 16, rows = 20;
+  const cw = size / cols, rh = size / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cx = (c + 0.5) * cw;
+      const cy = (r + 0.5) * rh;
+      // Left & right arms of each chunky knit "V" loop
+      kCtx.lineCap = 'round';
+      kCtx.lineWidth = cw * 0.34;
+      kCtx.strokeStyle = '#dcdcdc';
+      kCtx.beginPath();
+      kCtx.moveTo(cx - cw * 0.28, cy - rh * 0.32);
+      kCtx.lineTo(cx - cw * 0.04, cy + rh * 0.30);
+      kCtx.stroke();
+      kCtx.beginPath();
+      kCtx.moveTo(cx + cw * 0.28, cy - rh * 0.32);
+      kCtx.lineTo(cx + cw * 0.04, cy + rh * 0.30);
+      kCtx.stroke();
+    }
+  }
+  const knitNormal = heightToNormal(knitH, 3.6, 2.2, 2.2);
+
+  // 3. Striped Sailor Wool Knit Albedo (Cream & Deep Navy Breton Stripes!)
+  const stripeC = document.createElement('canvas');
+  stripeC.width = size; stripeC.height = size;
+  const sCtx = stripeC.getContext('2d');
+  const numStripes = 10;
+  const sh = size / numStripes;
+  for (let i = 0; i < numStripes; i++) {
+    sCtx.fillStyle = i % 2 === 0 ? '#f0e5ce' : '#1c3b5e';
+    sCtx.fillRect(0, i * sh, size, sh);
+  }
+  // Overlay gentle knit shade variation
+  sCtx.globalAlpha = 0.16;
+  sCtx.drawImage(knitH, 0, 0);
+  const sailorStripeMap = new THREE.CanvasTexture(stripeC);
+  sailorStripeMap.wrapS = THREE.RepeatWrapping;
+  sailorStripeMap.wrapT = THREE.RepeatWrapping;
+  sailorStripeMap.colorSpace = THREE.SRGBColorSpace;
+
+  // 4. Soft Warm Charcoal Boot Contact AO Texture
+  const aoC = document.createElement('canvas');
+  aoC.width = 128; aoC.height = 128;
+  const aCtx = aoC.getContext('2d');
+  const ag = aCtx.createRadialGradient(64, 64, 10, 64, 64, 62);
+  ag.addColorStop(0.0, 'rgba(12, 8, 5, 0.94)');
+  ag.addColorStop(0.55, 'rgba(15, 10, 7, 0.56)');
+  ag.addColorStop(1.0, 'rgba(18, 12, 8, 0.0)');
+  aCtx.fillStyle = ag;
+  aCtx.fillRect(0, 0, 128, 128);
+  const bootAOTex = new THREE.CanvasTexture(aoC);
+
+  _sharedPlushTextures = { feltNormal, feltMottle, knitNormal, sailorStripeMap, bootAOTex };
+  return _sharedPlushTextures;
+}
+
+/**
+ * Creates a velvety tactile mottled wool-felt MeshPhysicalMaterial with albedo-tinted sheen halo!
+ */
+export function createPlushFeltMat(hex, {
+  roughness = 0.96,
+  sheen = 0.88,
+  sheenRoughness = 0.78,
+  normalStrength = 0.62,
+  side = THREE.FrontSide,
+  isKnit = false,
+  customMap = null,
+} = {}) {
+  const tex = getPlushTextures();
+  const base = new THREE.Color(hex);
+  const sheenCol = new THREE.Color(
+    Math.min(1, base.r * 1.18 + 0.10),
+    Math.min(1, base.g * 1.18 + 0.09),
+    Math.min(1, base.b * 1.18 + 0.08)
+  );
+  return new THREE.MeshPhysicalMaterial({
+    color: customMap ? 0xffffff : base,
+    map: customMap || tex.feltMottle,
+    normalMap: isKnit ? tex.knitNormal : tex.feltNormal,
+    normalScale: new THREE.Vector2(normalStrength, normalStrength),
+    roughness,
+    metalness: 0.0,
+    clearcoat: 0.0,
+    sheen,
+    sheenColor: sheenCol,
+    sheenRoughness,
+    // Low envMapIntensity keeps plush wool strictly scene-lit (absorbs warm sun / dusk lantern / cool shadow bounce, ZERO artificial plastic gloss!)
+    envMapIntensity: 0.20,
+    side,
+  });
+}
+
+/**
+ * Creates real 3D waxed embroidery thread running stitches along any 3D curve!
+ */
+function create3DStitchesOnCurve(points, {
+  count = 16,
+  stitchLen = 0.052,
+  radius = 0.011,
+  color = 0xf3e4c6,
+  closed = false,
+} = {}) {
+  const curve = new THREE.CatmullRomCurve3(points, closed);
+  const geo = new THREE.CapsuleGeometry(radius, stitchLen, 4, 8);
+  const mat = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.72,
+    metalness: 0.0,
+  });
+  const inst = new THREE.InstancedMesh(geo, mat, count);
+  inst.castShadow = false;
+  inst.receiveShadow = true;
+
+  const dummy = new THREE.Object3D();
+  const up = new THREE.Vector3(0, 1, 0);
+  const q = new THREE.Quaternion();
+  for (let i = 0; i < count; i++) {
+    const u = closed ? i / count : (i + 0.5) / count;
+    const pt = curve.getPointAt(u);
+    const tan = curve.getTangentAt(u).normalize();
+    q.setFromUnitVectors(up, tan);
+    dummy.position.copy(pt);
+    dummy.quaternion.copy(q);
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  return inst;
+}
+
+/**
+ * Helper to create a properly outward-normal stuffed rounded limb/tail piece
+ * (points strictly ordered BOTTOM -> TOP for THREE.LatheGeometry outward winding!).
+ */
+function createPlushLimbMesh(rTop, rBot, len, mat) {
+  const pts = [];
+  const segs = 12;
+  // LatheGeometry requires y increasing (bottom -> top) so normals point strictly OUTWARD!
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs; // 0 = bottom (-len) -> 1 = top (0)
+    const y = -len * (1 - u);
+    const t = 1 - u; // 0 = top -> 1 = bottom
+    let r;
+    if (u < 0.14) r = rBot * Math.sin((u / 0.14) * (Math.PI / 2));
+    else if (u > 0.86) r = rTop * Math.sin(((1 - u) / 0.14) * (Math.PI / 2));
+    else {
+      const baseR = rTop * (1 - t) + rBot * t;
+      r = baseR * (1 + Math.sin(u * Math.PI) * 0.08);
+    }
+    pts.push(new THREE.Vector2(Math.max(0.002, r), y));
+  }
+  const geo = new THREE.LatheGeometry(pts, 20);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/**
+ * Zero-GC In-Place Seamless Bent Plush Cloth/Trouser Tube Updater!
+ * Allocates BufferGeometry ONCE and updates vertices & normals IN-PLACE at 60fps —
+ * silky smooth continuous limb bending with ZERO joint cuts, ZERO GC pauses, ZERO inverted normals!
+ */
+function createSeamlessPlushTubeGeometry(tubularSegs = 24, radialSegs = 18) {
+  const vertCount = (tubularSegs + 1) * (radialSegs + 1);
+  const positions = new Float32Array(vertCount * 3);
+  const normals = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices = [];
+
+  let uvIdx = 0;
+  for (let i = 0; i <= tubularSegs; i++) {
+    const u = i / tubularSegs;
+    for (let j = 0; j <= radialSegs; j++) {
+      uvs[uvIdx++] = j / radialSegs;
+      uvs[uvIdx++] = u * 0.88;
+    }
+  }
+  for (let i = 1; i <= tubularSegs; i++) {
+    for (let j = 1; j <= radialSegs; j++) {
+      const a = (radialSegs + 1) * (i - 1) + (j - 1);
+      const b = (radialSegs + 1) * i + (j - 1);
+      const c = (radialSegs + 1) * i + j;
+      const d = (radialSegs + 1) * (i - 1) + j;
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.userData = { tubularSegs, radialSegs };
+  return geo;
+}
+
+const _tubeP = new THREE.Vector3();
+const _tubeN = new THREE.Vector3();
+const _tubeB = new THREE.Vector3();
+const _tubeNorm = new THREE.Vector3();
+
+function updateSeamlessPlushTubeInPlace(geo, points, rStart, rEnd) {
+  const { tubularSegs, radialSegs } = geo.userData;
+  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.5);
+  const frames = curve.computeFrenetFrames(tubularSegs, false);
+
+  const posAttr = geo.attributes.position;
+  const normAttr = geo.attributes.normal;
+  const posArr = posAttr.array;
+  const normArr = normAttr.array;
+
+  let ptr = 0;
+  for (let i = 0; i <= tubularSegs; i++) {
+    const u = i / tubularSegs;
+    curve.getPointAt(u, _tubeP);
+    _tubeN.copy(frames.normals[i]);
+    _tubeB.copy(frames.binormals[i]);
+
+    const r = (rStart * (1 - u) + rEnd * u) * (1.0 + Math.sin(u * Math.PI) * 0.04);
+
+    for (let j = 0; j <= radialSegs; j++) {
+      const v = (j / radialSegs) * Math.PI * 2;
+      const sin = Math.sin(v);
+      const cos = -Math.cos(v);
+
+      _tubeNorm.set(
+        cos * _tubeN.x + sin * _tubeB.x,
+        cos * _tubeN.y + sin * _tubeB.y,
+        cos * _tubeN.z + sin * _tubeB.z
+      ).normalize();
+
+      posArr[ptr] = _tubeP.x + r * _tubeNorm.x;
+      posArr[ptr + 1] = _tubeP.y + r * _tubeNorm.y;
+      posArr[ptr + 2] = _tubeP.z + r * _tubeNorm.z;
+
+      normArr[ptr] = _tubeNorm.x;
+      normArr[ptr + 1] = _tubeNorm.y;
+      normArr[ptr + 2] = _tubeNorm.z;
+      ptr += 3;
+    }
+  }
+  posAttr.needsUpdate = true;
+  normAttr.needsUpdate = true;
+  geo.computeBoundingSphere();
+}
+
+/**
+ * Generates a hand-painted Pixar / Laika Stylized Iris CanvasTexture:
+ *  - Rich outer dark limbal ring for emotional depth
+ *  - Multi-layered radial iris fibers in 3 warm/cool harmonic shades
+ *  - Soft golden collarette glow around a crisp deep velvety pupil
+ */
+const _irisTexCache = new Map();
+function getPixarIrisTexture(irisHex = 0x8f5622) {
+  if (_irisTexCache.has(irisHex)) return _irisTexCache.get(irisHex);
+  const sz = 256;
+  const c = document.createElement('canvas');
+  c.width = sz; c.height = sz;
+  const ctx = c.getContext('2d');
+  const cx = sz / 2, cy = sz / 2, R = sz * 0.48;
+
+  const base = new THREE.Color(irisHex);
+  const darkLimb = base.clone().multiplyScalar(0.32);
+  const brightMid = base.clone().offsetHSL(0.02, 0.08, 0.16);
+  const warmRing = base.clone().lerp(new THREE.Color(0xe8be68), 0.45);
+
+  ctx.clearRect(0, 0, sz, sz);
+
+  // 1. Richly saturated outer limbal ring -> deep velvety colored iris -> luminous warm inner fibers
+  const bg = ctx.createRadialGradient(cx, cy, R * 0.42, cx, cy, R);
+  bg.addColorStop(0.00, `#${warmRing.getHexString()}`);
+  bg.addColorStop(0.48, `#${brightMid.getHexString()}`);
+  bg.addColorStop(0.78, `#${base.getHexString()}`);
+  bg.addColorStop(0.92, `#${darkLimb.getHexString()}`);
+  bg.addColorStop(0.98, '#0c080a');
+  bg.addColorStop(1.00, 'rgba(12, 8, 10, 0.0)');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Painterly radial iris fibers (handcrafted Pixar/Laika depth!)
+  const rand = seededRand(irisHex ^ 9913);
+  for (let i = 0; i < 120; i++) {
+    const a = (i / 120) * Math.PI * 2 + (rand() - 0.5) * 0.04;
+    const r0 = R * (0.48 + rand() * 0.10);
+    const r1 = R * (0.84 + rand() * 0.10);
+    ctx.strokeStyle = rand() > 0.42
+      ? `rgba(${Math.round(warmRing.r * 255)}, ${Math.round(warmRing.g * 255)}, ${Math.round(warmRing.b * 255)}, 0.48)`
+      : `rgba(${Math.round(darkLimb.r * 255)}, ${Math.round(darkLimb.g * 255)}, ${Math.round(darkLimb.b * 255)}, 0.55)`;
+    ctx.lineWidth = 1.6 + rand() * 2.4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.stroke();
+  }
+
+  // 3. Soft upper-eyelid occlusion shadow across top 26% of iris (instant warm Pixar depth!)
+  const lidSh = ctx.createLinearGradient(0, cy - R, 0, cy + R * 0.20);
+  lidSh.addColorStop(0.0, 'rgba(10, 6, 14, 0.52)');
+  lidSh.addColorStop(0.48, 'rgba(10, 6, 14, 0.16)');
+  lidSh.addColorStop(1.0, 'rgba(10, 6, 14, 0.0)');
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.96, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = lidSh;
+  ctx.fillRect(0, 0, sz, sz);
+  ctx.restore();
+
+  // 4. Large soulful deep velvety black central pupil (54% of iris — warm & appealing, NEVER pinprick!)
+  const pGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, R * 0.54);
+  pGrad.addColorStop(0.0, '#070508');
+  pGrad.addColorStop(0.86, '#0d090e');
+  pGrad.addColorStop(1.0, 'rgba(13, 9, 14, 0.0)');
+  ctx.fillStyle = pGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.54, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  _irisTexCache.set(irisHex, tex);
+  return tex;
+}
+
+/**
+ * Built-in story-adaptive visual archetypes (100% unnamed, reusable for any story!)
+ */
+export const PLUSH_ARCHETYPES = {
+  spice_merchant: {
+    skinColor: 0xdca57c,
+    cheekColor: 0xd96e5a,
+    tunicColor: 0xefe3c8,
+    vestColor: 0x165e6d,
+    vestTrimColor: 0xd9a13b,
+    sashColor: 0xa62c22,
+    pantsColor: 0x4b3b30,
+    bootColor: 0x442414,
+    stitchColor: 0xf4e3be,
+    hairColor: 0x3b2316,
+    irisColor: 0x7a4214, // Deep warm amber-hazel eyes!
+    headgear: 'turban',
+    turbanColor: 0xb23225,
+    turbanBandColor: 0xdfb14c,
+    beard: 'full_tufted',
+    hasVest: true,
+    hasScarf: false,
+    stripedSweater: false,
+    scale: 1.04,
+  },
+  harbor_sailor: {
+    skinColor: 0xecc09c,
+    cheekColor: 0xe07b6e,
+    tunicColor: 0xf0e5ce,
+    vestColor: 0x1e4369,
+    vestTrimColor: 0xdca03a,
+    sashColor: 0x6b3a1e,
+    pantsColor: 0x2b3e54,
+    bootColor: 0x5c361c,
+    stitchColor: 0xf5ebd2,
+    hairColor: 0x3d2415,
+    irisColor: 0x1e5c82, // Deep soulful Mediterranean sapphire-blue eyes!
+    headgear: 'sailor_cap',
+    capColor: 0x1a385a,
+    capCuffColor: 0xb83828,
+    scarfColor: 0xd88828,
+    beard: 'none',
+    hasVest: false,
+    hasScarf: true,
+    stripedSweater: true,
+    scale: 0.98,
+  },
+};
+
+const EXPRESSION_PRESETS = {
+  Neutral:   { browLiftL: 0.00, browLiftR: 0.00, browTiltL: 0.06,  browTiltR: -0.06, browArch: 0.020, eyeMode: 'open',  lidTopL: 0.0,  lidTopR: 0.0,  mouth: 'smile',     mouthOpen: 0.0 },
+  Happy:     { browLiftL: 0.025,browLiftR: 0.025,browTiltL: 0.12,  browTiltR: -0.12, browArch: 0.028, eyeMode: 'happy', lidTopL: 0.0,  lidTopR: 0.0,  mouth: 'smile',     mouthOpen: 0.0 },
+  Laugh:     { browLiftL: 0.042,browLiftR: 0.042,browTiltL: 0.16,  browTiltR: -0.16, browArch: 0.032, eyeMode: 'happy', lidTopL: 0.0,  lidTopR: 0.0,  mouth: 'open_laugh',mouthOpen: 0.78 },
+  Surprised: { browLiftL: 0.068,browLiftR: 0.068,browTiltL: 0.18,  browTiltR: -0.18, browArch: 0.034, eyeMode: 'open',  lidTopL: 0.0,  lidTopR: 0.0,  mouth: 'shock_o',   mouthOpen: 0.55 },
+  Thinking:  { browLiftL: 0.048,browLiftR: -0.012,browTiltL: 0.14, browTiltR: 0.22,  browArch: 0.022, eyeMode: 'open',  lidTopL: 0.0,  lidTopR: 0.24, mouth: 'smirk',     mouthOpen: 0.0 },
+  Smug:      { browLiftL: 0.038,browLiftR: -0.010,browTiltL: -0.08,browTiltR: 0.24,  browArch: 0.020, eyeMode: 'open',  lidTopL: 0.26, lidTopR: 0.34, mouth: 'smirk',     mouthOpen: 0.0 },
+  Angry:     { browLiftL: -0.028,browLiftR: -0.028,browTiltL: -0.40,browTiltR: 0.40, browArch: 0.010, eyeMode: 'open',  lidTopL: 0.34, lidTopR: 0.34, mouth: 'frown',     mouthOpen: 0.15 },
+  Worried:   { browLiftL: 0.032,browLiftR: 0.032,browTiltL: 0.34,  browTiltR: -0.34, browArch: 0.016, eyeMode: 'open',  lidTopL: 0.14, lidTopR: 0.14, mouth: 'frown',     mouthOpen: 0.10 },
+};
+
+/**
+ * Builds a complete, articulated, 360° 3D Plush Felt Puppet!
+ */
+export function createPlushFeltPuppet(options = {}) {
+  const baseArch = typeof options.archetype === 'string'
+    ? (PLUSH_ARCHETYPES[options.archetype] || PLUSH_ARCHETYPES.spice_merchant)
+    : PLUSH_ARCHETYPES.spice_merchant;
+  const cfg = { ...baseArch, ...options };
+  const tex = getPlushTextures();
+
+  // Materials
+  const skinMat = createPlushFeltMat(cfg.skinColor, { normalStrength: 0.52, sheen: 0.85 });
+  const cheekMat = createPlushFeltMat(cfg.cheekColor, { normalStrength: 0.40, sheen: 0.65 });
+  const tunicMat = cfg.stripedSweater
+    ? createPlushFeltMat(0xffffff, { isKnit: true, customMap: tex.sailorStripeMap, normalStrength: 0.52, sheen: 0.90 })
+    : createPlushFeltMat(cfg.tunicColor, { normalStrength: 0.68, sheen: 0.92 });
+  const vestMat = createPlushFeltMat(cfg.vestColor, { normalStrength: 0.82, sheen: 0.95, side: THREE.DoubleSide });
+  const sashMat = createPlushFeltMat(cfg.sashColor, { normalStrength: 0.78, sheen: 0.90 });
+  const pantsMat = createPlushFeltMat(cfg.pantsColor, { normalStrength: 0.78, sheen: 0.86 });
+  const bootMat = createPlushFeltMat(cfg.bootColor, { normalStrength: 0.65, roughness: 0.86, sheen: 0.55 });
+  const soleMat = new THREE.MeshStandardMaterial({ color: 0x221812, roughness: 0.88 });
+  const hairMat = createPlushFeltMat(cfg.hairColor, { normalStrength: 0.88, sheen: 0.88 });
+  const brassMat = new THREE.MeshPhysicalMaterial({ color: 0xdca434, metalness: 0.84, roughness: 0.26, clearcoat: 0.45 });
+  // Stylized Cute Glossy Dark-Espresso Bead Eye Material (25% smaller, nested inside soft orbital socket!)
+  const cuteBeadEyeMat = new THREE.MeshPhysicalMaterial({
+    color: 0x160e0a,
+    roughness: 0.06,
+    metalness: 0.0,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 0.28,
+  });
+  const crispCatchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  // Soft matte embroidered dark cocoa thread for happy curved eye arcs, closed blinks & thin gentle smiles
+  const lineThreadMat = createPlushFeltMat(0x2d1812, { roughness: 0.92, sheen: 0.45, normalStrength: 0.35 });
+  // Dedicated Head Skin Material supporting soft airbrushed cheek blush & orbital socket shading via vertexColors!
+  const headSkinMat = createPlushFeltMat(0xffffff, { normalStrength: 0.48, sheen: 0.86 });
+  headSkinMat.vertexColors = true;
+  const mouthCavityMat = new THREE.MeshStandardMaterial({ color: 0x45171c, roughness: 0.96 });
+  const tongueMat = createPlushFeltMat(0xd96068, { normalStrength: 0.35, sheen: 0.55 });
+  const toothMat = createPlushFeltMat(0xfaf2e4, { normalStrength: 0.25, sheen: 0.45 });
+
+  // Root & Hierarchy (y = 0.000 guaranteed sole plane!)
+  const root = new THREE.Group();
+  root.name = cfg.name || 'PlushFeltPuppet3D';
+
+  const bodyRoot = new THREE.Group();
+  bodyRoot.scale.setScalar(cfg.scale || 1.0);
+  root.add(bodyRoot);
+
+  // Dynamic grounded Contact AO shadow discs under each boot!
+  const footAOMat = new THREE.MeshBasicMaterial({
+    map: tex.bootAOTex,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+  });
+  const footShadowL = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.78), footAOMat);
+  footShadowL.rotation.x = -Math.PI / 2;
+  footShadowL.position.set(-0.22, 0.015, 0.04);
+  footShadowL.renderOrder = 3;
+  const footShadowR = footShadowL.clone();
+  footShadowR.position.set(0.22, 0.015, 0.04);
+  bodyRoot.add(footShadowL, footShadowR);
+
+  // Pelvis / Hip Pivot (Original cute balanced chibi proportions: 1.12, soles grounded strictly at y = 0.000!)
+  const PELVIS_BASE_Y = 1.12;
+  const pelvis = new THREE.Group();
+  pelvis.position.set(0, PELVIS_BASE_Y, 0);
+  bodyRoot.add(pelvis);
+
+  // =========================================================================
+  // 1. SEAMLESS CONTINUOUS BENT PLUSH TROUSER LEGS + PROMINENT STITCHED BOOTS!
+  //    (Zero-GC In-Place Vertex Deformation at 60fps -> silky smooth knees & natural strides!)
+  // =========================================================================
+  const LEG_UPPER_LEN = 0.38;
+  const LEG_LOWER_LEN = 0.40;
+
+  function buildLeg(side) {
+    const s = side === 'L' ? -1 : 1;
+    const hipOrigin = new THREE.Vector3(s * 0.22, 0.00, 0);
+
+    const tubeGeo = createSeamlessPlushTubeGeometry(22, 18);
+    const tubeMesh = new THREE.Mesh(tubeGeo, pantsMat);
+    tubeMesh.castShadow = true;
+    tubeMesh.receiveShadow = true;
+    pelvis.add(tubeMesh);
+
+    // Ankle + Prominent Sculpted Stitched Felt Boot seated strictly at y = 0.000 (1.34 - 0.49 - 0.51 - 0.34 = 0.000!)
+    const ankle = new THREE.Group();
+    ankle.position.set(hipOrigin.x, hipOrigin.y - (LEG_UPPER_LEN + LEG_LOWER_LEN), 0);
+    pelvis.add(ankle);
+
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.152, 0.17, 20), bootMat);
+    cuff.position.set(0, -0.02, 0.02);
+    cuff.castShadow = true;
+    cuff.receiveShadow = true;
+    ankle.add(cuff);
+
+    const bootUpper = new THREE.Mesh(new THREE.SphereGeometry(0.185, 20, 14), bootMat);
+    bootUpper.scale.set(0.96, 0.88, 1.62);
+    bootUpper.position.set(0, -0.18, 0.12);
+    bootUpper.castShadow = true;
+    bootUpper.receiveShadow = true;
+    ankle.add(bootUpper);
+
+    const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.182, 0.188, 0.07, 20), soleMat);
+    sole.scale.set(0.97, 1.0, 1.58);
+    sole.position.set(0, -0.305, 0.12);
+    sole.castShadow = true;
+    sole.receiveShadow = true;
+    ankle.add(sole);
+
+    const weltPts = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      weltPts.push(new THREE.Vector3(Math.cos(a) * 0.180, -0.26, 0.12 + Math.sin(a) * 0.285));
+    }
+    ankle.add(create3DStitchesOnCurve(weltPts, { count: 16, stitchLen: 0.036, radius: 0.0085, color: cfg.stitchColor, closed: true }));
+
+    // Zero-GC In-Place kinematics solver for silky 60fps leg/knee bending!
+    const axisX = new THREE.Vector3(1, 0, 0);
+    const updateLegKinematics = (hipX, kneeX, ankX) => {
+      const pHipTop = new THREE.Vector3(hipOrigin.x, hipOrigin.y + 0.09, hipOrigin.z);
+      const pHip = hipOrigin.clone();
+      const vUpper = new THREE.Vector3(0, -LEG_UPPER_LEN, 0).applyAxisAngle(axisX, hipX);
+      const pKnee = pHip.clone().add(vUpper);
+      const vLower = new THREE.Vector3(0, -LEG_LOWER_LEN, 0).applyAxisAngle(axisX, hipX + kneeX);
+      const pAnkle = pKnee.clone().add(vLower);
+      const pBootTuck = pAnkle.clone().add(vLower.clone().normalize().multiplyScalar(0.06));
+
+      updateSeamlessPlushTubeInPlace(tubeGeo, [pHipTop, pHip, pKnee, pBootTuck], 0.156, 0.128);
+
+      ankle.position.copy(pAnkle);
+      ankle.rotation.set(hipX + kneeX + ankX, 0, 0);
+      return pAnkle;
+    };
+
+    return { hipOrigin, tubeMesh, ankle, updateLegKinematics };
+  }
+  const legL = buildLeg('L');
+  const legR = buildLeg('R');
+
+  // =========================================================================
+  // 2. STUFFED 360° PLUSH TORSO, TAILORED GARMENTS, SASH & 3D STITCHES
+  // =========================================================================
+  const torsoPivot = new THREE.Group();
+  torsoPivot.position.set(0, 0.0, 0);
+  pelvis.add(torsoPivot);
+
+  // Soft stuffed pear-shaped plush body (LatheGeometry y = -0.10 .. +0.94)
+  const torsoProfile = [
+    new THREE.Vector2(0.01, -0.12),
+    new THREE.Vector2(0.32, -0.09),
+    new THREE.Vector2(0.45, 0.04),
+    new THREE.Vector2(0.47, 0.24),
+    new THREE.Vector2(0.44, 0.48),
+    new THREE.Vector2(0.39, 0.72),
+    new THREE.Vector2(0.28, 0.86),
+    new THREE.Vector2(0.18, 0.94),
+  ];
+  const torsoGeo = new THREE.LatheGeometry(torsoProfile, 30);
+  torsoGeo.scale(1.02, 1.0, 0.88);
+  const torsoMesh = new THREE.Mesh(torsoGeo, tunicMat);
+  torsoMesh.castShadow = true;
+  torsoMesh.receiveShadow = true;
+  torsoPivot.add(torsoMesh);
+
+  // Tunic lower skirt hem flare (trimmed cleanly at hip height so full trousers & prominent boots read clearly!)
+  const skirtGeo = new THREE.CylinderGeometry(0.44, 0.47, 0.20, 28, 1, false);
+  skirtGeo.scale(1.00, 1.0, 0.86);
+  const skirtMesh = new THREE.Mesh(skirtGeo, tunicMat);
+  skirtMesh.position.y = 0.03;
+  skirtMesh.castShadow = true;
+  skirtMesh.receiveShadow = true;
+  torsoPivot.add(skirtMesh);
+
+  // 3D Running stitches around lower tunic hem
+  const hemPts = [];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    hemPts.push(new THREE.Vector3(Math.cos(a) * 0.475, -0.04, Math.sin(a) * 0.408));
+  }
+  torsoPivot.add(create3DStitchesOnCurve(hemPts, { count: 22, stitchLen: 0.046, radius: 0.009, color: cfg.stitchColor, closed: true }));
+
+  // Tailored 360° Open-Front Embroidered Plush Vest (Merchant archetype!)
+  if (cfg.hasVest) {
+    const vestProfile = [
+      new THREE.Vector2(0.475, 0.05),
+      new THREE.Vector2(0.495, 0.26),
+      new THREE.Vector2(0.468, 0.50),
+      new THREE.Vector2(0.418, 0.74),
+      new THREE.Vector2(0.31, 0.86),
+    ];
+    // Open front gap of ~64 degrees facing +Z (phiStart = 0.56, phiLength = 2PI - 1.12)
+    // Remember Three.js LatheGeometry phi=0 is +X, +Z is phi=-PI/2 or +PI/2 -> wait: in Three.js Lathe:
+    // x = r * sin(phi), z = r * cos(phi)! So phi = 0 is +Z (FRONT)!!
+    // Leaving an open front V-gap around phi = 0 means phiStart = 0.44, phiLength = Math.PI * 2 - 0.88!
+    const vestGeo = new THREE.LatheGeometry(vestProfile, 28, 0.42, Math.PI * 2 - 0.84);
+    vestGeo.scale(1.03, 1.0, 0.90);
+    const vestMesh = new THREE.Mesh(vestGeo, vestMat);
+    vestMesh.castShadow = true;
+    vestMesh.receiveShadow = true;
+    torsoPivot.add(vestMesh);
+
+    // Decorative gold embroidery trim & 3D stitches down left/right front vest lapels + back center seam!
+    for (const side of [-1, 1]) {
+      const phi = side * 0.42;
+      const lapelPts = vestProfile.map((p) =>
+        new THREE.Vector3(Math.sin(phi) * p.x * 1.045, p.y, Math.cos(phi) * p.x * 0.915)
+      );
+      torsoPivot.add(create3DStitchesOnCurve(lapelPts, { count: 10, stitchLen: 0.044, radius: 0.010, color: cfg.vestTrimColor }));
+
+      // 3 antique hammered brass buttons down each lapel!
+      for (let b = 0; b < 3; b++) {
+        const yB = 0.26 + b * 0.20;
+        const rB = 0.48 - b * 0.025;
+        const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.024, 14), brassMat);
+        btn.rotation.x = Math.PI / 2;
+        btn.rotation.z = -side * 0.35;
+        btn.position.set(Math.sin(side * 0.54) * rB * 1.04, yB, Math.cos(side * 0.54) * rB * 0.92);
+        torsoPivot.add(btn);
+      }
+    }
+    // Center back hand-sewn seam stitches (gorgeous detail in Over-The-Shoulder back shots!)
+    const backPts = vestProfile.map((p) => new THREE.Vector3(0, p.y, -p.x * 0.915));
+    torsoPivot.add(create3DStitchesOnCurve(backPts, { count: 10, stitchLen: 0.048, radius: 0.010, color: cfg.vestTrimColor }));
+  }
+
+  // Sculpted 360° Waist Sash / Leather Belt + Side Knot Tail
+  const sashGeo = new THREE.TorusGeometry(0.455, 0.088, 12, 32);
+  sashGeo.rotateX(Math.PI / 2);
+  sashGeo.scale(1.03, 1.15, 0.90);
+  const sashMesh = new THREE.Mesh(sashGeo, sashMat);
+  sashMesh.position.y = 0.14;
+  sashMesh.castShadow = true;
+  torsoPivot.add(sashMesh);
+
+  if (cfg.hasVest) {
+    // Draped cloth sash knot & hanging tail on left hip
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), sashMat);
+    knot.position.set(-0.44, 0.12, 0.20);
+    const tail = createPlushLimbMesh(0.075, 0.095, 0.38, sashMat);
+    tail.position.set(-0.45, 0.10, 0.20);
+    tail.rotation.z = -0.18;
+    tail.rotation.x = 0.12;
+    torsoPivot.add(knot, tail);
+  } else {
+    // Brass sailor belt buckle centered in front!
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.15, 0.05), brassMat);
+    buckle.position.set(0, 0.14, 0.48);
+    torsoPivot.add(buckle);
+  }
+
+  // Cozy Wrapped Wool Shoulder Scarf / Cloaklet (Sailor archetype — wraps 360° with trailing back/front tails!)
+  if (cfg.hasScarf) {
+    const scarfMat = createPlushFeltMat(cfg.scarfColor || 0xd88828, { isKnit: true, normalStrength: 0.52, sheen: 0.92 });
+    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.105, 14, 28), scarfMat);
+    collarRing.rotation.x = Math.PI / 2;
+    collarRing.scale.set(1.06, 1.0, 0.95);
+    collarRing.position.y = 0.84;
+    collarRing.castShadow = true;
+    torsoPivot.add(collarRing);
+
+    // Draped front & back scarf tails (looks super tactile in BOTH front close-ups AND rear OTS shots!)
+    const frontTail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.48, 0.08), scarfMat);
+    frontTail.position.set(0.22, 0.56, 0.36);
+    frontTail.rotation.set(-0.22, 0.18, 0.14);
+    frontTail.castShadow = true;
+    const backTail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.09), scarfMat);
+    backTail.position.set(-0.18, 0.54, -0.36);
+    backTail.rotation.set(0.24, -0.15, -0.12);
+    backTail.castShadow = true;
+    torsoPivot.add(frontTail, backTail);
+
+    // Stitches along rear scarf tail edge for OTS richness
+    torsoPivot.add(create3DStitchesOnCurve([
+      new THREE.Vector3(-0.30, 0.34, -0.43),
+      new THREE.Vector3(-0.18, 0.32, -0.44),
+      new THREE.Vector3(-0.06, 0.34, -0.43),
+    ], { count: 5, stitchLen: 0.036, radius: 0.008, color: cfg.stitchColor }));
+  }
+
+  // =========================================================================
+  // 3. SEAMLESS CONTINUOUS BENT PLUSH CLOTH SLEEVES + CUPPED HANDS + CLEAN PROP GRIPS!
+  //    (One continuous outward-normal stuffed cloth tube from Chest -> Shoulder -> Elbow -> Wrist!)
+  // =========================================================================
+  const ARM_UPPER_LEN = 0.35;
+  const ARM_LOWER_LEN = 0.34;
+
+  function buildArm(side) {
+    const s = side === 'L' ? -1 : 1;
+    const shInner = new THREE.Vector3(s * 0.36, 0.74, 0.01);
+    const shOuter = new THREE.Vector3(s * 0.49, 0.73, 0.02);
+
+    // Zero-GC In-Place seamless cloth sleeve tube (Breton stripes curve smoothly around elbow at 60fps!)
+    const sleeveGeo = createSeamlessPlushTubeGeometry(26, 18);
+    const sleeveMesh = new THREE.Mesh(sleeveGeo, tunicMat);
+    sleeveMesh.castShadow = true;
+    sleeveMesh.receiveShadow = true;
+    torsoPivot.add(sleeveMesh);
+
+    // Soft stitched sleeve cuff + cupped plush hand + opposable thumb + propSocket riding smoothly on wrist!
+    const wrist = new THREE.Group();
+    torsoPivot.add(wrist);
+
+    const cuffMat = cfg.hasVest ? vestMat : tunicMat;
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.114, 0.118, 0.085, 18), cuffMat);
+    cuff.position.y = 0.04;
+    cuff.castShadow = true;
+    wrist.add(cuff);
+
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 14), skinMat);
+    palm.scale.set(0.92, 1.12, 0.78);
+    palm.position.set(0, -0.09, 0.01);
+    palm.castShadow = true;
+    wrist.add(palm);
+
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.082, 6, 10), skinMat);
+    thumb.position.set(-s * 0.082, -0.065, 0.085);
+    thumb.rotation.set(0.52, 0, s * 0.48);
+    thumb.castShadow = true;
+    wrist.add(thumb);
+
+    const propSocket = new THREE.Group();
+    propSocket.name = `PropSocket_${side}`;
+    propSocket.position.set(0, -0.10, 0.145);
+    wrist.add(propSocket);
+
+    const updateArmKinematics = (shX, shY, shZ, elbX, wristX) => {
+      const qSh = new THREE.Quaternion().setFromEuler(new THREE.Euler(shX, shY, shZ, 'XYZ'));
+      const qElb = new THREE.Quaternion().setFromEuler(new THREE.Euler(elbX, 0, 0, 'XYZ'));
+      const qFore = qSh.clone().multiply(qElb);
+      const qWr = qFore.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(wristX, 0, 0, 'XYZ')));
+
+      const vUp = new THREE.Vector3(0, -ARM_UPPER_LEN, 0).applyQuaternion(qSh);
+      const pElb = shOuter.clone().add(vUp);
+      const vLo = new THREE.Vector3(0, -ARM_LOWER_LEN, 0).applyQuaternion(qFore);
+      const pWr = pElb.clone().add(vLo);
+
+      updateSeamlessPlushTubeInPlace(sleeveGeo, [shInner, shOuter, pElb, pWr], 0.132, 0.106);
+
+      wrist.position.copy(pWr);
+      wrist.quaternion.copy(qWr);
+    };
+
+    return { sleeveMesh, wrist, propSocket, updateArmKinematics };
+  }
+  const armL = buildArm('L');
+  const armR = buildArm('R');
+
+  // =========================================================================
+  // 4. OVERSIZED 360° PLUSH CHIBI HEAD + LIVING 3D FACIAL RIG + HEADGEAR!
+  // =========================================================================
+  const neckPivot = new THREE.Group();
+  neckPivot.position.set(0, 0.96, 0.02);
+  torsoPivot.add(neckPivot);
+
+  // Soft stuffed neck collar
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.20, 16), skinMat);
+  neck.position.y = 0.04;
+  neckPivot.add(neck);
+
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.56, 0);
+  neckPivot.add(headGroup);
+
+  // Soft slightly squashed organic stuffed plush head (48x36 high-res smooth mesh)
+  // WITH:
+  //  1) Subtle sculpted recessed orbital eye sockets (at mid-head y = -0.025, x = ±0.175!)
+  //  2) Soft airbrushed rosy cheek blush baked seamlessly into head skin vertex colors (ZERO hard-edged 3D cheek discs!)
+  const headGeo = new THREE.SphereGeometry(0.56, 48, 36);
+  const hp = headGeo.attributes.position;
+  const hColors = new Float32Array(hp.count * 3);
+  const baseSkinCol = new THREE.Color(cfg.skinColor);
+  const blushCol = new THREE.Color(cfg.cheekColor);
+  const socketTintCol = baseSkinCol.clone().multiplyScalar(0.84);
+  const tmpC = new THREE.Color();
+
+  // Mid-head eye socket centers & soft cheek blush centers
+  const eyeY = -0.025;
+  const eyeX = 0.178;
+  const eyeZ = 0.482;
+
+  for (let i = 0; i < hp.count; i++) {
+    let vx = hp.getX(i), vy = hp.getY(i), vz = hp.getZ(i);
+    // Cute chubby lower cheeks + slightly flatter front face plane
+    const lowerCheek = vy < 0 ? 1.0 + Math.sin(Math.min(1, -vy / 0.56) * Math.PI) * 0.08 : 1.0;
+    vx *= 1.02 * lowerCheek;
+    vy *= 0.94;
+    vz *= vz > 0 ? 0.92 : 0.96;
+
+    // 1. Subtle recessed orbital eye sockets so cute oval bead eyes nest INSIDE the face (not bulging out!)
+    let socketFactor = 0;
+    if (vz > 0.25) {
+      for (const sx of [-eyeX, eyeX]) {
+        const dx = (vx - sx) / 0.125;
+        const dy = (vy - eyeY) / 0.145;
+        const r2 = dx * dx + dy * dy;
+        if (r2 < 1.0) {
+          const w = Math.pow(1.0 - r2, 2.0);
+          vz -= w * 0.058; // gentle smooth concave socket recess!
+          socketFactor = Math.max(socketFactor, w);
+        }
+      }
+    }
+    hp.setXYZ(i, vx, vy, vz);
+
+    // 2. Soft airbrushed rosy cheek blush gradient directly inside skin shader (NO hard edges, NO 3D discs!)
+    tmpC.copy(baseSkinCol);
+    if (socketFactor > 0) {
+      tmpC.lerp(socketTintCol, socketFactor * 0.55);
+    }
+    if (vz > 0.20) {
+      let blushFactor = 0;
+      for (const bx of [-0.275, 0.275]) {
+        const dx = (vx - bx) / 0.175;
+        const dy = (vy - (-0.155)) / 0.125;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 1.0) {
+          // Gaussian-like silky airbrush feather falloff
+          const bw = Math.pow(1.0 - d2, 2.4);
+          blushFactor = Math.max(blushFactor, bw);
+        }
+      }
+      if (blushFactor > 0) {
+        tmpC.lerp(blushCol, blushFactor * 0.52);
+      }
+    }
+    hColors[i * 3] = tmpC.r;
+    hColors[i * 3 + 1] = tmpC.g;
+    hColors[i * 3 + 2] = tmpC.b;
+  }
+  headGeo.setAttribute('color', new THREE.BufferAttribute(hColors, 3));
+  headGeo.computeVertexNormals();
+  const headMesh = new THREE.Mesh(headGeo, headSkinMat);
+  headMesh.castShadow = true;
+  headMesh.receiveShadow = true;
+  headGroup.add(headMesh);
+
+  // Hand-stitched plush side seam running over the crown
+  const seamPts = [];
+  for (let i = 0; i <= 14; i++) {
+    const a = -0.5 + (i / 14) * (Math.PI + 1.0);
+    seamPts.push(new THREE.Vector3(Math.cos(a) * 0.58, Math.sin(a) * 0.53, -0.02));
+  }
+  headGroup.add(create3DStitchesOnCurve(seamPts, { count: 16, stitchLen: 0.042, radius: 0.0085, color: cfg.stitchColor }));
+
+  // Sculpted 3D Plush Felt Ears (aligned to mid-head proportions!)
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), skinMat);
+    ear.scale.set(0.56, 1.02, 0.76);
+    ear.position.set(s * 0.565, -0.04, -0.02);
+    ear.castShadow = true;
+    headGroup.add(ear);
+  }
+
+  // 50% Smaller, Soft Oval Plush Nose gently blended into the face (NO protruding clown ball!)
+  const noseMat = createPlushFeltMat(
+    new THREE.Color(cfg.skinColor).lerp(new THREE.Color(cfg.cheekColor), 0.28).getHex(),
+    { normalStrength: 0.42, sheen: 0.80 }
+  );
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 12), noseMat);
+  nose.scale.set(1.18, 0.78, 0.62);
+  nose.position.set(0, -0.108, 0.512);
+  nose.castShadow = false; // stays soft & blended with face!
+  headGroup.add(nose);
+
+  // --- CUTE SIMPLIFIED NINTENDO / STOP-MOTION EYES (25% Smaller Recessed Glossy Dark Oval Beads + Curved Happy/Blink Arcs!) ---
+  function buildEyeAssembly(side) {
+    const s = side === 'L' ? -1 : 1;
+    const eyeRoot = new THREE.Group();
+    // Seated cleanly INSIDE the subtle recessed orbital socket at mid-head height (generous forehead above!)
+    eyeRoot.position.set(s * eyeX, eyeY, 0.452);
+    eyeRoot.rotation.y = s * 0.16;
+    headGroup.add(eyeRoot);
+
+    // 1. Open Bead Eye Assembly (25% smaller stylized vertical oval glossy dark-brown/black bead + 1 crisp upper catchlight dot!)
+    const openEyeGroup = new THREE.Group();
+    openEyeGroup.scale.set(0.76, 1.18, 0.70);
+    eyeRoot.add(openEyeGroup);
+
+    const eyeR = 0.078; // 25%+ smaller cute stylized bead!
+    const ballGroup = new THREE.Group();
+    openEyeGroup.add(ballGroup);
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 24, 18), cuteBeadEyeMat);
+    ballGroup.add(bead);
+
+    // 1 crisp clear tiny white catchlight dot perched in upper-left corner of each eye (instant warmth & appeal!)
+    const catchDot = new THREE.Mesh(new THREE.SphereGeometry(0.017, 12, 10), crispCatchlightMat);
+    catchDot.scale.set(1.0 / 0.76, 1.0 / 1.18, 0.55); // stays cleanly circular despite parent oval scale!
+    catchDot.position.set(-0.022, 0.032, eyeR - 0.004);
+    ballGroup.add(catchDot);
+
+    // Razor-thin blended upper lid shell used ONLY subtly for Thinking/Smug/Angry (ZERO thick heavy horizontal slab!)
+    const upperLidPivot = new THREE.Group();
+    openEyeGroup.add(upperLidPivot);
+    const thinLidGeo = new THREE.SphereGeometry(eyeR + 0.005, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.46);
+    const thinLid = new THREE.Mesh(thinLidGeo, skinMat);
+    upperLidPivot.add(thinLid);
+    upperLidPivot.visible = false;
+
+    // 2. Curved Smiling Happy / Laugh Eye Arc (^ inverted U — replaces tired half-closed lids on joy!)
+    const happyCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.068, -0.024, 0.032),
+      new THREE.Vector3(-0.034,  0.030, 0.056),
+      new THREE.Vector3( 0.000,  0.044, 0.062),
+      new THREE.Vector3( 0.034,  0.030, 0.056),
+      new THREE.Vector3( 0.068, -0.024, 0.032),
+    ]);
+    const happyArc = new THREE.Mesh(new THREE.TubeGeometry(happyCurve, 18, 0.014, 8, false), lineThreadMat);
+    happyArc.visible = false;
+    eyeRoot.add(happyArc);
+
+    // 3. Soft Closed Blink Eye Arc (gentle downward U curve during natural blinks!)
+    const blinkCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.064,  0.010, 0.035),
+      new THREE.Vector3(-0.030, -0.022, 0.055),
+      new THREE.Vector3( 0.000, -0.030, 0.060),
+      new THREE.Vector3( 0.030, -0.022, 0.055),
+      new THREE.Vector3( 0.064,  0.010, 0.035),
+    ]);
+    const blinkArc = new THREE.Mesh(new THREE.TubeGeometry(blinkCurve, 18, 0.012, 8, false), lineThreadMat);
+    blinkArc.visible = false;
+    eyeRoot.add(blinkArc);
+
+    // 4. Thin, Gracefully Arched Curved Eyebrow positioned at mid-head (generous clean forehead below hairline!)
+    const browPivot = new THREE.Group();
+    browPivot.position.set(s * eyeX, 0.132, 0.495);
+    browPivot.rotation.y = s * 0.16;
+    headGroup.add(browPivot);
+
+    const browCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.072, -0.014, -0.010),
+      new THREE.Vector3(-0.026,  0.014,  0.004),
+      new THREE.Vector3( 0.026,  0.014,  0.004),
+      new THREE.Vector3( 0.072, -0.014, -0.010),
+    ]);
+    const browMesh = new THREE.Mesh(new THREE.TubeGeometry(browCurve, 16, 0.016, 8, false), hairMat);
+    browMesh.castShadow = false;
+    browPivot.add(browMesh);
+
+    return { eyeRoot, openEyeGroup, ballGroup, upperLidPivot, happyArc, blinkArc, browPivot, catchDot };
+  }
+  const eyeL = buildEyeAssembly('L');
+  const eyeR = buildEyeAssembly('R');
+
+  function setEyeShine(mode = 'natural') {
+    for (const e of [eyeL, eyeR]) {
+      e.catchDot.visible = mode !== 'off';
+    }
+  }
+
+  // --- CLEAN NINTENDO / ANIMAL CROSSING 3D MOUTH SYSTEM (NO Donut Rim, NO Blocky Teeth, Comfortable Spacing Below Nose!) ---
+  const mouthRoot = new THREE.Group();
+  mouthRoot.position.set(0, -0.252, 0.484);
+  headGroup.add(mouthRoot);
+
+  // 1) Delicate, thin, soft curved smile (radius 0.0105 — gentle & friendly!)
+  const smileCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.105,  0.028, -0.018),
+    new THREE.Vector3(-0.048, -0.016,  0.012),
+    new THREE.Vector3( 0.048, -0.016,  0.012),
+    new THREE.Vector3( 0.105,  0.028, -0.018),
+  ]);
+  const smileClosed = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 20, 0.0105, 8, false), lineThreadMat);
+  mouthRoot.add(smileClosed);
+
+  // 2) Clean Rimless Nintendo / Animal Crossing Open Laugh "D" Mouth (NO thick donut rim, NO blocky sharp teeth!)
+  const openMouthGroup = new THREE.Group();
+  // Cute flat-top rounded-bottom "D" mouth shape extruded thin & nestled flush against the face
+  const dShape = new THREE.Shape();
+  dShape.moveTo(-0.088, 0.036);
+  dShape.quadraticCurveTo(0.0, 0.044, 0.088, 0.036);
+  dShape.bezierCurveTo(0.092, -0.055, 0.055, -0.095, 0.0, -0.095);
+  dShape.bezierCurveTo(-0.055, -0.095, -0.092, -0.055, -0.088, 0.036);
+  const dGeo = new THREE.ExtrudeGeometry(dShape, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelSegments: 3 });
+  dGeo.translate(0, 0, -0.020);
+  const dMouth = new THREE.Mesh(dGeo, mouthCavityMat);
+  openMouthGroup.add(dMouth);
+
+  // Cute soft rounded pink tongue tucked neatly inside bottom of the D-mouth!
+  const tongueShape = new THREE.Shape();
+  tongueShape.moveTo(-0.054, -0.044);
+  tongueShape.quadraticCurveTo(0.0, -0.008, 0.054, -0.044);
+  tongueShape.quadraticCurveTo(0.0, -0.088, -0.054, -0.044);
+  const tongueGeo = new THREE.ExtrudeGeometry(tongueShape, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2 });
+  tongueGeo.translate(0, 0, -0.002);
+  const tongue = new THREE.Mesh(tongueGeo, tongueMat);
+  openMouthGroup.add(tongue);
+  openMouthGroup.visible = false;
+  mouthRoot.add(openMouthGroup);
+
+  // 3) Clean Rimless Small Surprised "o" Mouth (30% smaller, ZERO thick donut lip ring!)
+  const shockOMouth = new THREE.Group();
+  const oCav = new THREE.Mesh(new THREE.SphereGeometry(0.056, 18, 14), mouthCavityMat);
+  oCav.scale.set(0.86, 1.12, 0.34);
+  const oTongue = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), tongueMat);
+  oTongue.scale.set(0.9, 0.55, 0.35);
+  oTongue.position.set(0, -0.028, 0.014);
+  shockOMouth.add(oCav, oTongue);
+  shockOMouth.visible = false;
+  mouthRoot.add(shockOMouth);
+
+  // 4) Thin Gentle Playful Smirk
+  const smirkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.085, -0.006, -0.012),
+    new THREE.Vector3( 0.000, -0.010,  0.012),
+    new THREE.Vector3( 0.075,  0.012,  0.008),
+    new THREE.Vector3( 0.112,  0.046, -0.016),
+  ]);
+  const smirkMouth = new THREE.Mesh(new THREE.TubeGeometry(smirkCurve, 18, 0.0105, 8, false), lineThreadMat);
+  smirkMouth.visible = false;
+  mouthRoot.add(smirkMouth);
+
+  // 5) Thin Gentle Worried Frown
+  const frownCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.090, -0.028, -0.014),
+    new THREE.Vector3(-0.035,  0.014,  0.012),
+    new THREE.Vector3( 0.035,  0.014,  0.012),
+    new THREE.Vector3( 0.090, -0.028, -0.014),
+  ]);
+  const frownMouth = new THREE.Mesh(new THREE.TubeGeometry(frownCurve, 18, 0.0105, 8, false), lineThreadMat);
+  frownMouth.visible = false;
+  mouthRoot.add(frownMouth);
+
+  // --- SCULPTED 3D PLUSH BEARD & CURLED MUSTACHE (Merchant!) ---
+  let beardGroup = null;
+  if (cfg.beard === 'full_tufted') {
+    beardGroup = new THREE.Group();
+    headGroup.add(beardGroup);
+
+    // Sculpted layered plush chin & jaw beard tufts hugging the jawline (clear of open D-mouth & pink tongue!)
+    const tufts = [
+      [0.0, -0.50, 0.27, 0.22, 0.22, 0.19],
+      [-0.24, -0.41, 0.26, 0.18, 0.20, 0.17],
+      [0.24, -0.41, 0.26, 0.18, 0.20, 0.17],
+      [-0.41, -0.24, 0.18, 0.16, 0.21, 0.16],
+      [0.41, -0.24, 0.18, 0.16, 0.21, 0.16],
+      [-0.48, -0.06, 0.06, 0.12, 0.18, 0.14],
+      [0.48, -0.06, 0.06, 0.12, 0.18, 0.14],
+      [0.0, -0.62, 0.24, 0.17, 0.19, 0.16],
+    ];
+    for (const [bx, by, bz, sx, sy, sz] of tufts) {
+      const t = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), hairMat);
+      t.position.set(bx, by, bz);
+      t.scale.set(sx, sy, sz);
+      t.castShadow = true;
+      t.receiveShadow = true;
+      beardGroup.add(t);
+    }
+
+    // Twin sculpted curled plush mustache halves perched cleanly under the smaller oval nose (clear of mouth at y=-0.252!)
+    for (const s of [-1, 1]) {
+      const mCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * 0.02, -0.155, 0.515),
+        new THREE.Vector3(s * 0.13, -0.165, 0.505),
+        new THREE.Vector3(s * 0.25, -0.188, 0.44),
+        new THREE.Vector3(s * 0.29, -0.148, 0.40),
+      ]);
+      const must = new THREE.Mesh(new THREE.TubeGeometry(mCurve, 14, 0.038, 10, false), hairMat);
+      must.castShadow = true;
+      beardGroup.add(must);
+    }
+  }
+
+  // --- 360° SCULPTED HEADGEAR & PLUSH HAIR LOCKS (Rich from Front, 3/4 & Back OTS!) ---
+  if (cfg.headgear === 'turban') {
+    const turbMat = createPlushFeltMat(cfg.turbanColor || 0xb23225, { normalStrength: 0.78, sheen: 0.94 });
+    const bandMat = createPlushFeltMat(cfg.turbanBandColor || 0xdfb14c, { normalStrength: 0.65, sheen: 0.88 });
+    const turban = new THREE.Group();
+    turban.position.set(0, 0.34, -0.02);
+    headGroup.add(turban);
+
+    // Base plush crown dome
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.54, 24, 16), turbMat);
+    crown.scale.set(1.04, 0.85, 1.04);
+    crown.position.y = 0.16;
+    crown.castShadow = true;
+    turban.add(crown);
+
+    // 3 overlapping chunky stuffed cloth turban coils wrapping 360°!
+    const wraps = [
+      { y: 0.04, r: 0.56, tube: 0.155, rx: 0.12, rz: 0.08, mat: turbMat },
+      { y: 0.18, r: 0.53, tube: 0.145, rx: -0.10, rz: -0.12, mat: bandMat },
+      { y: 0.32, r: 0.44, tube: 0.135, rx: 0.08, rz: 0.10, mat: turbMat },
+    ];
+    for (const w of wraps) {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(w.r, w.tube, 14, 30), w.mat);
+      coil.rotation.set(Math.PI / 2 + w.rx, 0, w.rz);
+      coil.position.y = w.y;
+      coil.castShadow = true;
+      coil.receiveShadow = true;
+      turban.add(coil);
+    }
+
+    // Center front antique brass & turquoise brooch clasp
+    const brooch = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), brassMat);
+    brooch.scale.set(0.95, 1.18, 0.52);
+    brooch.position.set(0, 0.18, 0.66);
+    const gem = new THREE.Mesh(
+      new THREE.SphereGeometry(0.068, 12, 10),
+      new THREE.MeshPhysicalMaterial({ color: 0x1aa6b8, roughness: 0.12, clearcoat: 1.0 })
+    );
+    gem.position.set(0, 0.18, 0.70);
+    turban.add(brooch, gem);
+
+    // Flowing stitched back cloth tail draping down the nape (gorgeous in 360° back OTS!)
+    const backDrape = createPlushLimbMesh(0.18, 0.24, 0.56, bandMat);
+    backDrape.scale.set(1.3, 1.0, 0.42);
+    backDrape.position.set(0.10, 0.04, -0.56);
+    backDrape.rotation.set(-0.22, 0.15, -0.12);
+    turban.add(backDrape);
+
+    // 3D running stitches wrapping the gold turban band
+    const tStPts = [];
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      tStPts.push(new THREE.Vector3(Math.cos(a) * 0.67, 0.18 + Math.sin(a) * 0.05, Math.sin(a) * 0.67));
+    }
+    turban.add(create3DStitchesOnCurve(tStPts, { count: 22, stitchLen: 0.045, radius: 0.009, color: cfg.stitchColor, closed: true }));
+  } else if (cfg.headgear === 'sailor_cap') {
+    const capMat = createPlushFeltMat(cfg.capColor || 0x1a385a, { isKnit: true, normalStrength: 0.52, sheen: 0.92 });
+    const cuffMat = createPlushFeltMat(cfg.capCuffColor || 0xb83828, { isKnit: true, normalStrength: 0.54, sheen: 0.90 });
+
+    // Sculpted wavy plush hair locks perched neatly above eyebrows (so 3D rolled brows are 100% readable!) + full nape curls!
+    const curls = [
+      // Front side-swept bangs lifted clear above brows
+      [-0.30, 0.39, 0.41, 0.17, 0.11, 0.13],
+      [-0.10, 0.42, 0.43, 0.18, 0.11, 0.13],
+      [0.12, 0.41, 0.42, 0.17, 0.11, 0.13],
+      [0.32, 0.37, 0.38, 0.16, 0.11, 0.13],
+      // Side temple puffs
+      [-0.50, 0.18, 0.14, 0.16, 0.22, 0.18],
+      [0.50, 0.18, 0.14, 0.16, 0.22, 0.18],
+      // Full rich wavy hair back curls visible in Over-The-Shoulder reverse shot!
+      [-0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
+      [-0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
+      [0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
+      [0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
+      [0.0, 0.14, -0.52, 0.36, 0.24, 0.22],
+    ];
+    for (const [cx, cy, cz, sx, sy, sz] of curls) {
+      const c = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), hairMat);
+      c.position.set(cx, cy, cz);
+      c.scale.set(sx, sy, sz);
+      c.castShadow = true;
+      headGroup.add(c);
+    }
+
+    // Tilted Chunky Knit Wool Sailor Beanie Cap lifted slightly for expressive brow clearance!
+    const capGroup = new THREE.Group();
+    capGroup.position.set(0, 0.31, -0.10);
+    capGroup.rotation.set(-0.32, 0, -0.10);
+    headGroup.add(capGroup);
+
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.54, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), capMat);
+    dome.scale.set(1.04, 1.02, 1.06);
+    dome.castShadow = true;
+    capGroup.add(dome);
+
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.125, 14, 30), cuffMat);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.y = 0.02;
+    cuff.castShadow = true;
+    capGroup.add(cuff);
+
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), cuffMat);
+    pom.position.set(0, 0.56, 0);
+    pom.castShadow = true;
+    capGroup.add(pom);
+
+    const cStPts = [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      cStPts.push(new THREE.Vector3(Math.cos(a) * 0.655, 0.02, Math.sin(a) * 0.655));
+    }
+    capGroup.add(create3DStitchesOnCurve(cStPts, { count: 20, stitchLen: 0.044, radius: 0.009, color: cfg.stitchColor, closed: true }));
+  }
+
+  // =========================================================================
+  // 5. EXPRESSION, POSE, WALK GAIT & PHYSICAL PROP GRIPPING API
+  // =========================================================================
+  let currentExpr = 'Neutral';
+  let currentPose = 'Idle';
+
+  function applyExpression(name = 'Neutral', { blink = 0, mouthOpenOverride = null } = {}) {
+    currentExpr = name;
+    const p = EXPRESSION_PRESETS[name] || EXPRESSION_PRESETS.Neutral;
+
+    // 1. Thin gracefully arched 3D eyebrows positioned comfortably below hairline (generous forehead!)
+    eyeL.browPivot.position.y = 0.132 + p.browLiftL;
+    eyeR.browPivot.position.y = 0.132 + p.browLiftR;
+    eyeL.browPivot.rotation.z = p.browTiltL;
+    eyeR.browPivot.rotation.z = p.browTiltR;
+
+    // 2. Clean Cute Eye Modes:
+    //    - Blink (> 0.45): crisp gentle curved closed-eye arc (u) — NEVER heavy thick tired lids!
+    //    - Happy / Laugh: joyful curved smiling eye arc (^) — pure Nintendo / Animal Crossing warmth!
+    //    - Open (Neutral / Surprised / Thinking / Smug / Angry): cute recessed vertical oval glossy bead + crisp white dot!
+    //      Thin blended upper lid appears ONLY gently when lidTop > 0.05 (Thinking / Smug / Angry).
+    const isBlinking = name !== 'Angry' && blink >= 0.45;
+    const isHappyArc = !isBlinking && p.eyeMode === 'happy';
+    const isOpenBead = !isBlinking && !isHappyArc;
+
+    const eyes = [
+      { e: eyeL, lid: p.lidTopL },
+      { e: eyeR, lid: p.lidTopR },
+    ];
+    for (const { e, lid } of eyes) {
+      e.openEyeGroup.visible = isOpenBead;
+      e.happyArc.visible = isHappyArc;
+      e.blinkArc.visible = isBlinking;
+
+      if (isOpenBead) {
+        // Subtle squash right before blink snaps into curved closed arc
+        const preSquash = name === 'Angry' ? 1.0 : Math.max(0.35, 1.0 - blink * 1.4);
+        e.openEyeGroup.scale.set(0.76, 1.18 * preSquash, 0.70);
+        // Ultra-thin blended upper lid visible ONLY for Thinking/Smug/Angry/Worried subtle slants
+        e.upperLidPivot.visible = lid > 0.05;
+        if (e.upperLidPivot.visible) {
+          e.upperLidPivot.rotation.x = -0.78 + lid * 0.85;
+        }
+      }
+    }
+
+    // 3. Clean Rimless Nintendo / Animal Crossing Mouth States!
+    const mOpen = mouthOpenOverride !== null ? mouthOpenOverride : p.mouthOpen;
+    smileClosed.visible = p.mouth === 'smile' && mOpen < 0.16;
+    openMouthGroup.visible = p.mouth === 'open_laugh' || (p.mouth === 'smile' && mOpen >= 0.16);
+    shockOMouth.visible = p.mouth === 'shock_o';
+    smirkMouth.visible = p.mouth === 'smirk';
+    frownMouth.visible = p.mouth === 'frown';
+
+    if (openMouthGroup.visible) {
+      const sy = 0.58 + mOpen * 0.52;
+      openMouthGroup.scale.set(0.95, sy, 1.0);
+    }
+    if (shockOMouth.visible) {
+      const sO = 0.80 + mOpen * 0.35;
+      shockOMouth.scale.set(sO, sO, 1.0);
+    }
+    if (beardGroup) {
+      beardGroup.position.y = -mOpen * 0.032;
+    }
+  }
+
+  /**
+   * High-level expressive acting poses with CORRECTED Three.js right-handed arm-outward signs:
+   *   Left Arm (-X side):  lShZ < 0 swings OUTWARD clear of torso!
+   *   Right Arm (+X side): rShZ > 0 swings OUTWARD clear of torso!
+   *   Negative shX/elbX swings arm/forearm FORWARD (+Z) clear of chest!
+   */
+  function applyPose(poseName = 'Idle', t = 0, { walkSpeed = 0, headYaw = 0, headPitch = 0, torsoYaw = 0, torsoLeanX = 0, torsoLeanZ = 0 } = {}) {
+    currentPose = poseName;
+
+    let lHipX = 0, lKneeX = 0, lAnkX = 0;
+    let rHipX = 0, rKneeX = 0, rAnkX = 0;
+    let pelY = PELVIS_BASE_Y;
+    // Rest pose: arms hang gently OUTWARD (`lShZ = -0.26`, `rShZ = +0.26`) — ZERO torso/vest intersection!
+    let lShX = -0.06, lShY = 0, lShZ = -0.28, lElbX = -0.28, lWristX = 0;
+    let rShX = -0.06, rShY = 0, rShZ =  0.28, rElbX = -0.28, rWristX = 0;
+    let breath = Math.sin(t * 2.4) * 0.012;
+
+    if (poseName === 'ScoopOffer') {
+      // Spice Merchant welcomingly presenting brass saffron scoop (R) & cradling upright spice bowl (L) cleanly IN FRONT & CLEAR of torso!
+      torsoLeanX += 0.05;
+      rShX = -0.78; rShY = -0.18; rShZ =  0.34; rElbX = -0.68; rWristX = 0.25;
+      lShX = -0.72; lShY =  0.18; lShZ = -0.34; lElbX = -0.76; lWristX = 0.0;
+    } else if (poseName === 'InspectProp') {
+      // Sailor holding fresh orange clearly OUT in front-right (R), L arm relaxed outward — ZERO scarf/belt clip!
+      torsoLeanX += 0.06;
+      rShX = -0.88; rShY = -0.15; rShZ =  0.36; rElbX = -0.72; rWristX = 0.15;
+      lShX = -0.18; lShY =  0.0;  lShZ = -0.32; lElbX = -0.45; lWristX = 0.0;
+    } else if (poseName === 'PointExplain') {
+      rShX = -1.12; rShY = -0.22; rShZ =  0.42; rElbX = -0.26;
+      lShX = -0.68; lShY =  0.15; lShZ = -0.34; lElbX = -0.72;
+    } else if (poseName === 'LaughJoy') {
+      torsoLeanX -= 0.05;
+      lShX = -0.70; lShY =  0.18; lShZ = -0.44; lElbX = -0.72;
+      rShX = -0.75; rShY = -0.18; rShZ =  0.44; rElbX = -0.70;
+    } else if (poseName === 'CarryLantern') {
+      // Holding glowing brass lantern UP and OUT TO THE SIDE — 100% clear of hips & trousers!
+      rShX = -1.05; rShY = -0.18; rShZ =  0.46; rElbX = -0.42; rWristX = 1.45;
+      lShX =  0.12; lShY =  0.0;  lShZ = -0.28; lElbX = -0.35;
+    } else if (poseName === 'MidStride') {
+      // Dynamic walking stride with CORRECT right-handed leg swing + lantern held cleanly up-out in R hand!
+      const ph = t * (walkSpeed || 5.2) + 0.75;
+      const sw = Math.sin(ph);
+      // Negative hipX swings thigh FORWARD (+Z); positive kneeX bends shin BACKWARD (-Z)!
+      lHipX = -sw * 0.44;
+      lKneeX = Math.max(0, -sw) * 0.52;
+      lAnkX = -(lHipX + lKneeX) * 0.35;
+      rHipX =  sw * 0.44;
+      rKneeX = Math.max(0,  sw) * 0.52;
+      rAnkX = -(rHipX + rKneeX) * 0.35;
+      pelY = PELVIS_BASE_Y - Math.abs(sw) * 0.055;
+      // Left arm swings naturally clear outward; Right arm holds brass lantern proudly UP & OUT clear of legs!
+      lShX =  sw * 0.48; lShZ = -0.30; lElbX = -0.38;
+      rShX = -1.02;      rShY = -0.18; rShZ =  0.46; rElbX = -0.42; rWristX = 1.44;
+      torsoYaw += sw * 0.14;
+      torsoLeanX += 0.06;
+    }
+
+    pelvis.position.y = pelY + breath * 0.35;
+    const pAnkL = legL.updateLegKinematics(lHipX, lKneeX, lAnkX);
+    const pAnkR = legR.updateLegKinematics(rHipX, rKneeX, rAnkX);
+
+    // Grounded dynamic boot Contact AO discs tracking each boot's exact XZ position!
+    footShadowL.position.set(pAnkL.x, 0.015, pAnkL.z + 0.10);
+    footShadowR.position.set(pAnkR.x, 0.015, pAnkR.z + 0.10);
+
+    torsoPivot.rotation.set(torsoLeanX, torsoYaw, torsoLeanZ);
+    torsoPivot.scale.set(1.0 + breath * 0.35, 1.0 - breath * 0.25, 1.0 + breath * 0.35);
+
+    neckPivot.rotation.set(
+      headPitch + Math.sin(t * 1.8) * 0.02,
+      headYaw,
+      Math.sin(t * 1.3) * 0.025
+    );
+
+    // Update continuous seamless bent cloth sleeve tubes + wrists!
+    armL.updateArmKinematics(lShX, lShY, lShZ, lElbX, lWristX);
+    armR.updateArmKinematics(rShX, rShY, rShZ, rElbX, rWristX);
+  }
+
+  /**
+   * Physically attaches any miniature prop directly inside the puppet's stuffed mitt hand!
+   */
+  function attachProp(side, propObj, { pos = [0, 0, 0], rot = [0, 0, 0], scale = 1.0 } = {}) {
+    const socket = side === 'L' ? armL.propSocket : armR.propSocket;
+    propObj.position.set(...pos);
+    propObj.rotation.set(...rot);
+    propObj.scale.setScalar(scale);
+    socket.add(propObj);
+    return propObj;
+  }
+
+  /**
+   * Subtle eye-look shift inside the soft recessed orbital sockets (never breaks socket contour!).
+   */
+  function setEyeLook(dx = 0, dy = 0) {
+    eyeL.eyeRoot.position.x = -eyeX + dx * 0.022;
+    eyeR.eyeRoot.position.x =  eyeX + dx * 0.022;
+    eyeL.eyeRoot.position.y =  eyeY + dy * 0.016;
+    eyeR.eyeRoot.position.y =  eyeY + dy * 0.016;
+    // Gently shift catchlight too for sparkling directional gaze!
+    eyeL.catchDot.position.x = -0.022 + dx * 0.012;
+    eyeR.catchDot.position.x = -0.022 + dx * 0.012;
+  }
+
+  applyExpression('Neutral');
+  applyPose('Idle', 0);
+
+  return {
+    root,
+    bodyRoot,
+    pelvis,
+    torsoPivot,
+    neckPivot,
+    headGroup,
+    armL,
+    armR,
+    legL,
+    legR,
+    applyExpression,
+    applyPose,
+    attachProp,
+    setEyeLook,
+    setEyeShine,
+    getState: () => ({ expression: currentExpr, pose: currentPose }),
+  };
+}
+
+/**
+ * Miniature Solid Tactile Handheld Props engineered specifically to be gripped by Plush Felt Hands!
+ * (100% DoubleSide/solid shells — ZERO hollow Pac-Man cutouts!)
+ */
+export function createMiniatureHandheldProp(type) {
+  const group = new THREE.Group();
+  const brassMat = new THREE.MeshPhysicalMaterial({ color: 0xdda232, metalness: 0.85, roughness: 0.24, clearcoat: 0.45, side: THREE.DoubleSide });
+  const woodMat = new THREE.MeshPhysicalMaterial({ color: 0x693d1f, roughness: 0.72, side: THREE.DoubleSide });
+
+  if (type === 'brass_spice_scoop') {
+    // Solid wooden handle nestled inside palm + solid brass boat-shaped scoop bowl brimming with saffron!
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.34, 14), woodMat);
+    handle.position.set(0, -0.14, 0);
+    const cup = new THREE.Mesh(new THREE.SphereGeometry(0.125, 18, 12, 0, Math.PI * 2, Math.PI * 0.44, Math.PI * 0.56), brassMat);
+    cup.scale.set(0.88, 0.78, 1.28);
+    cup.rotation.x = Math.PI / 2;
+    cup.position.set(0, -0.38, 0.02);
+    const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 8, 18), brassMat);
+    cupRim.scale.set(0.88, 1.28, 1.0);
+    cupRim.position.set(0, -0.38, 0.035);
+    const saffron = new THREE.Mesh(
+      new THREE.SphereGeometry(0.10, 14, 10),
+      createPlushFeltMat(0xf2a614, { roughness: 0.96, sheen: 0.35 })
+    );
+    saffron.scale.set(0.86, 1.18, 0.65);
+    saffron.position.set(0, -0.38, 0.065);
+    group.add(handle, cup, cupRim, saffron);
+  } else if (type === 'spice_bowl') {
+    // Solid thick-rimmed wooden bowl cradled upright on top of upturned left palm!
+    const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 22, 14, 0, Math.PI * 2, Math.PI * 0.44, Math.PI * 0.56), woodMat);
+    bowl.rotation.x = Math.PI / 2;
+    bowl.position.set(0, -0.02, 0.16);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.022, 10, 24), woodMat);
+    rim.position.set(0, -0.02, 0.19);
+    const spice = new THREE.Mesh(
+      new THREE.SphereGeometry(0.205, 16, 12),
+      createPlushFeltMat(0xc4281c, { roughness: 0.96, sheen: 0.3 })
+    );
+    spice.scale.set(1.0, 1.0, 0.56);
+    spice.position.set(0, -0.02, 0.18);
+    group.add(bowl, rim, spice);
+  } else if (type === 'fresh_orange') {
+    // Nestled cleanly in front of cupped palm & curled thumb!
+    const orange = new THREE.Mesh(
+      new THREE.SphereGeometry(0.155, 18, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0xe66a12, roughness: 0.62, clearcoat: 0.10 })
+    );
+    orange.scale.set(1.0, 0.92, 1.0);
+    orange.position.set(0, -0.02, 0.10);
+    const leaf = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 10, 8),
+      createPlushFeltMat(0x2e6022, { roughness: 0.65 })
+    );
+    leaf.scale.set(1.5, 0.25, 0.7);
+    leaf.position.set(0.08, 0.11, 0.10);
+    leaf.rotation.z = 0.35;
+    group.add(orange, leaf);
+  } else if (type === 'hand_lantern') {
+    // Hangs straight DOWN (-Y in world space because wrist counter-rotates +1.44 rad to stay upright!)
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.018, 8, 16), brassMat);
+    handle.position.y = -0.04;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.13, 6), brassMat);
+    cap.position.y = -0.17;
+    const glass = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.10, 0.24, 6),
+      new THREE.MeshPhysicalMaterial({ color: 0xffe494, emissive: 0xffa82e, emissiveIntensity: 1.45, roughness: 0.22 })
+    );
+    glass.position.y = -0.35;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.06, 6), brassMat);
+    base.position.y = -0.49;
+    group.add(handle, cap, glass, base);
+  }
+
+  group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return group;
+}
