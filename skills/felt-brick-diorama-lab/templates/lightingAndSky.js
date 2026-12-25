@@ -419,12 +419,13 @@ export function setupLightingAndPost(renderer, scene, camera, brickMaterials, li
     applyFog();
   };
 
-  const setBokeh = (enabled, sliderValue = 42) => {
+  const setBokeh = (enabled, sliderValue = 68) => {
     bokehPass.enabled = enabled;
-    // Map slider 0..100 -> subtle crisp aperture .. creamy miniature tilt-shift
+    // Exact BokehShader.js calibration: dofblur = clamp((focus + viewZ) * aperture, -maxblur, maxblur)
+    // At slider=68: aperture=0.0038, maxblur=0.016 -> tack-sharp hero puppets, silky 3-7px miniature f/2.0 background bokeh!
     const t = Math.max(0, Math.min(1, sliderValue / 100));
-    bokehPass.uniforms.aperture.value = t * t * 0.00072;
-    bokehPass.uniforms.maxblur.value = 0.002 + t * 0.009;
+    bokehPass.uniforms.aperture.value = t * t * 0.0082;
+    bokehPass.uniforms.maxblur.value = 0.004 + t * 0.0175;
     return enabled ? (4.0 - t * 2.9).toFixed(1) : '∞';
   };
 
@@ -463,8 +464,12 @@ export function setupLightingAndPost(renderer, scene, camera, brickMaterials, li
   return {
     composer,
     bokehPass,
+    bloomPass,
     skyDome,
     sunLight,
+    hemiLight,
+    fillLight,
+    rimLight,
     tabletopPlane,
     setLightingPreset,
     setStagingLighting,

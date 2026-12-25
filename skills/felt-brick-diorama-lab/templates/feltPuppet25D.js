@@ -100,34 +100,66 @@ function createContactShadowTexture() {
   c.height = size;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(20, 32, 58, 0.58)');
-  g.addColorStop(0.55, 'rgba(24, 38, 66, 0.28)');
-  g.addColorStop(1, 'rgba(24, 38, 66, 0.0)');
+  // Deep grounded neutral charcoal-umber AO shadow (ZERO purple/blue halo on bright floors, crisp on dark rugs!)
+  g.addColorStop(0, 'rgba(12, 8, 6, 0.94)');
+  g.addColorStop(0.55, 'rgba(16, 12, 10, 0.58)');
+  g.addColorStop(1, 'rgba(16, 12, 10, 0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   _contactShadowTex = new THREE.CanvasTexture(c);
   return _contactShadowTex;
 }
 
-function makeFeltMat(hex) {
+/**
+ * Handcrafted mottled wool-felt PBR material (exported so crowd puppets match hero craft style 1:1!).
+ * Mottled fiber albedo CanvasTexture guarantees macro close-ups NEVER read as smooth matte plastic.
+ */
+export function makeFeltMat(hex) {
   const base = new THREE.Color(hex);
   const sheenCol = new THREE.Color(
-    Math.min(1, base.r * 1.15 + 0.12),
-    Math.min(1, base.g * 1.15 + 0.12),
-    Math.min(1, base.b * 1.15 + 0.12)
+    Math.min(1, base.r * 1.16 + 0.14),
+    Math.min(1, base.g * 1.16 + 0.14),
+    Math.min(1, base.b * 1.16 + 0.14)
   );
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = `#${base.getHexString()}`;
+  ctx.fillRect(0, 0, 128, 128);
+  let s = (Math.round(base.r * 997) + Math.round(base.g * 571) + Math.round(base.b * 313) + 17) | 0;
+  const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  for (let i = 0; i < 650; i++) {
+    const x = rnd() * 128;
+    const y = rnd() * 128;
+    const len = 3 + rnd() * 7;
+    const ang = rnd() * Math.PI * 2;
+    ctx.strokeStyle = rnd() > 0.5 ? 'rgba(255,248,236,0.14)' : 'rgba(20,12,8,0.15)';
+    ctx.lineWidth = 0.8 + rnd() * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+  const albedoTex = new THREE.CanvasTexture(c);
+  albedoTex.colorSpace = THREE.SRGBColorSpace;
+  albedoTex.wrapS = THREE.RepeatWrapping;
+  albedoTex.wrapT = THREE.RepeatWrapping;
+  albedoTex.repeat.set(0.65, 0.65);
+
   return new THREE.MeshPhysicalMaterial({
-    color: base,
-    roughness: 0.90,
+    map: albedoTex,
+    color: 0xffffff,
+    roughness: 0.92,
     metalness: 0.0,
     sheen: 0.72,
-    sheenRoughness: 0.80,
+    sheenRoughness: 0.82,
     sheenColor: sheenCol,
     normalMap: createCylindricalNormalMap(0.68),
     normalScale: new THREE.Vector2(0.85, 0.85),
     bumpMap: createFeltBumpTexture(),
-    bumpScale: 0.022,
-    envMapIntensity: 0.34,
+    bumpScale: 0.048,
+    envMapIntensity: 0.32,
     shadowSide: THREE.DoubleSide,
   });
 }
@@ -176,8 +208,8 @@ function extrudeCutout(shape, depth = 0.22, bevel = 0.045) {
     bevelEnabled: true,
     bevelThickness: bevel,
     bevelSize: bevel,
-    bevelSegments: 2,
-    curveSegments: 16,
+    bevelSegments: 5,
+    curveSegments: 32,
   });
   geo.translate(0, 0, -(depth - bevel * 2) / 2);
   geo.computeVertexNormals();
@@ -186,7 +218,7 @@ function extrudeCutout(shape, depth = 0.22, bevel = 0.045) {
 
 function squircleShape(rx, ry, cheekBulge = 0.06, power = 2.2) {
   const shape = new THREE.Shape();
-  const segs = 36;
+  const segs = 64;
   for (let i = 0; i <= segs; i++) {
     const a = (i / segs) * Math.PI * 2;
     const ca = Math.cos(a);
@@ -345,24 +377,38 @@ export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.4, 0],
   root.userData.planeNormalSpace = 'local';
   root.rotation.y = root.userData.baseYawRad;
 
-  // Grounded radial contact-shadow AO decal hugging the ground at ~0.005 world units (threejs-scene-director §7.3)
-  const shadowDecal = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.2, 1.6),
-    new THREE.MeshBasicMaterial({
-      map: createContactShadowTexture(),
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.72,
-    })
-  );
+  // Tight Grounded Neutral Charcoal-Umber Contact AO Shadows strictly under boot soles (polygonOffset -> never buried by rugs!)
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: createContactShadowTexture(),
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.90,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  });
+  const shadowDecal = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.4), shadowMat);
   shadowDecal.rotation.x = -Math.PI / 2;
-  shadowDecal.position.set(0, 0.015, 0.04);
-  shadowDecal.receiveShadow = false;
+  shadowDecal.position.set(0, 0.018, 0.04);
+  shadowDecal.renderOrder = 12;
   root.add(shadowDecal);
+  for (const side of [-1, 1]) {
+    const bsh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.72), shadowMat);
+    bsh.rotation.x = -Math.PI / 2;
+    bsh.position.set(side * 0.68, 0.024, 0.05);
+    bsh.renderOrder = 13;
+    root.add(bsh);
+  }
 
-  // Squash-and-stretch animated body container
+  // Grounded Waist-Pivot Rig (v4.0): legs remain 100% FLAT & PLANTED on floor/rug while waistPivot leans expressively!
+  const feetBounce = new THREE.Group();
+  root.add(feetBounce);
+  const waistPivot = new THREE.Group();
+  waistPivot.position.set(0, 1.56, 0);
+  feetBounce.add(waistPivot);
   const bodyBounce = new THREE.Group();
-  root.add(bodyBounce);
+  bodyBounce.position.set(0, -1.56, 0);
+  waistPivot.add(bodyBounce);
 
   const castShadow = (obj) => {
     obj.castShadow = true;
@@ -370,21 +416,24 @@ export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.4, 0],
     return obj;
   };
 
-  // --- LEGS & BOOTS (y: 0.0..1.9, z: -0.09) ---
-  for (const side of [-1, 1]) {
+  // --- ARTICULATED HINGED LEGS & BOOTS attached to grounded feetBounce (y: 0.0..1.56, z: -0.09) ---
+  const buildLeg = (side) => {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.68, 1.56, -0.09);
+    feetBounce.add(hip);
     const leg = castShadow(new THREE.Mesh(extrudeCutout(capsuleShape(0.86, 1.38), 0.22, 0.045), pantsMat));
-    leg.position.set(side * 0.68, 0.98, -0.09);
-    bodyBounce.add(leg);
-
+    leg.position.set(0, -0.58, 0);
+    hip.add(leg);
     const shoe = castShadow(new THREE.Mesh(extrudeCutout(roundedRectShape(1.12, 0.56, 0.26), 0.28, 0.05), shoeMat));
-    shoe.position.set(side * 0.72, 0.29, 0.02);
-    bodyBounce.add(shoe);
-
-    // Cream sole stitching line
+    shoe.position.set(side * 0.04, -1.27, 0.11);
+    hip.add(shoe);
     const sole = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.07, 0.24), threadMat);
-    sole.position.set(side * 0.72, 0.08, 0.03);
-    bodyBounce.add(sole);
-  }
+    sole.position.set(side * 0.04, -1.48, 0.12);
+    hip.add(sole);
+    return hip;
+  };
+  const legL = buildLeg(-1);
+  const legR = buildLeg(1);
 
   // --- TORSO CORE (y: 1.55..4.15, z: 0.0) ---
   const torsoShape = roundedRectShape(2.68, 2.52, 0.72);
@@ -732,29 +781,47 @@ export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.4, 0],
   };
   setPoseInstant('Neutral');
 
-  const update = (t, dt, cameraPos, zLockEnabled = true) => {
-    // 1. 2.5D Clamped-Yaw / Partial Cylindrical Tracking (threejs-scene-director §6: NEVER spherical pitch,
-    //    ALWAYS clamp α_edge >= 25° [maxBeta <= 65°], sweet spot >= 45° when zLockEnabled!)
-    if (cameraPos) {
+  // Hand-parented prop helper with gravity-lock + hidden-prop Box3 collapse (prevents Three.js phantom EDGE_CLIPPED!)
+  const handProps = [];
+  const attachHandProp = (side, propObj, { gravityLock = true } = {}) => {
+    const arm = side < 0 ? armL : armR;
+    arm.handGroup.add(propObj);
+    const entry = { side, arm, propObj, gravityLock };
+    handProps.push(entry);
+    return {
+      setVisible(vis) {
+        propObj.visible = Boolean(vis);
+        // CRITICAL: Box3.setFromObject traverses invisible children -> collapse scale to 0.0001 when hidden!
+        propObj.scale.setScalar(vis ? 1 : 0.0001);
+      },
+    };
+  };
+
+  const update = (t, dt, cameraPos, zLockOrOpts = true) => {
+    const opts = typeof zLockOrOpts === 'boolean' ? { zLockEnabled: zLockOrOpts } : (zLockOrOpts || {});
+    const { zLockEnabled = true, strideSpeed = 0, leanZ = 0, forceYawDeg = null } = opts;
+
+    // 1. 2.5D Clamped-Yaw / Partial Cylindrical Tracking (or explicit 3/4 character-to-character forceYawDeg!)
+    if (forceYawDeg !== null) {
+      root.rotation.set(0, degToRad(forceYawDeg), 0);
+    } else if (cameraPos) {
       const dx = cameraPos.x - root.position.x;
       const dz = cameraPos.z - root.position.z;
       const camYaw = Math.atan2(dx, dz);
       const baseYaw = root.userData.baseYawRad;
       let diff = Math.atan2(Math.sin(baseYaw - camYaw), Math.cos(baseYaw - camYaw));
-      const maxBeta = zLockEnabled ? degToRad(38) : degToRad(60); // guarantees α_edge >= 52° (zLock) / >= 30° (fixed)!
-      if (zLockEnabled) {
-        // Gentle partial tracking preserving scripted 3/4 turn while guaranteeing crisp depth readability
-        diff = THREE.MathUtils.clamp(diff * 0.28, -maxBeta, maxBeta);
-      } else {
-        diff = THREE.MathUtils.clamp(diff, -maxBeta, maxBeta);
-      }
+      const maxBeta = zLockEnabled ? degToRad(38) : degToRad(60);
+      diff = zLockEnabled
+        ? THREE.MathUtils.clamp(diff * 0.28, -maxBeta, maxBeta)
+        : THREE.MathUtils.clamp(diff, -maxBeta, maxBeta);
       root.rotation.set(0, camYaw + diff, 0);
     } else {
       root.rotation.set(0, root.userData.baseYawRad, 0);
     }
 
-    // 2. Gentle living breathing motion
+    // 2. Gentle living breathing motion + running stride bounce
     const breathe = Math.sin(t * 2.4 + (recipeKey === 'explorer' ? 0 : 1.7)) * 0.015;
+    const runHop = strideSpeed > 0 ? Math.abs(Math.sin(t * strideSpeed)) * 0.34 : 0;
 
     // 3. 7-frame squash & stretch reaction pop (2f anticipation -> 2f stretch overshoot -> 1f land -> 2f settle)
     let sx = 1.0 - breathe * 0.4;
@@ -784,10 +851,19 @@ export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.4, 0],
       }
     }
 
-    bodyBounce.scale.set(sx, sy, 1);
-    bodyBounce.position.y = hopY;
+    waistPivot.scale.set(sx, sy, 1);
+    waistPivot.rotation.z = degToRad(leanZ + (strideSpeed > 0 ? Math.sin(t * strideSpeed) * 4.5 : 0));
+    feetBounce.position.y = hopY + runHop;
+    if (strideSpeed > 0) {
+      const sw = Math.sin(t * strideSpeed) * 0.42;
+      legL.rotation.x = sw;
+      legR.rotation.x = -sw;
+    } else {
+      legL.rotation.x = 0;
+      legR.rotation.x = 0;
+    }
 
-    // 4. Smoothly interpolate arm poses & head tilt
+    // 4. Smoothly interpolate arm poses & head tilt (armL: + raises UP-OUT, armR: - raises UP-OUT!)
     const damp = Math.min(1, dt * 14);
     curPose.armL += (targetPose.armL - curPose.armL) * damp;
     curPose.foreL += (targetPose.foreL - curPose.foreL) * damp;
@@ -796,15 +872,23 @@ export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.4, 0],
     curPose.headTilt += (targetPose.headTilt - curPose.headTilt) * damp;
 
     const idleSway = Math.sin(t * 1.9 + (recipeKey === 'explorer' ? 0.5 : 2.1)) * 3.0;
-    armL.shoulder.rotation.z = degToRad(-(curPose.armL + idleSway));
+    const runArm = strideSpeed > 0 ? Math.sin(t * strideSpeed) * 32 : 0;
+    armL.shoulder.rotation.z = degToRad(-(curPose.armL + idleSway + runArm));
     armL.elbow.rotation.z = degToRad(-curPose.foreL);
-    armR.shoulder.rotation.z = degToRad(-(curPose.armR - idleSway));
+    armR.shoulder.rotation.z = degToRad(-(curPose.armR - idleSway - runArm));
     armR.elbow.rotation.z = degToRad(-curPose.foreR);
     headPivot.rotation.z = degToRad(curPose.headTilt + idleSway * 0.25);
 
-    // 5. Natural periodic 3-frame blink (when in non-blinkable states skip)
+    // Keep gravity-locked hand props (lanterns, sacks) hanging vertically plumb regardless of waist/arm tilt!
+    for (const hp of handProps) {
+      if (hp.gravityLock && hp.propObj.visible) {
+        hp.propObj.rotation.z = -(waistPivot.rotation.z + hp.arm.shoulder.rotation.z + hp.arm.elbow.rotation.z);
+      }
+    }
+
+    // 5. Natural periodic 3-frame blink (NEVER blink during Angry, Happy, Shocked, or Panic!)
     blinkPhase -= dt;
-    if (blinkPhase <= 0 && desiredExpr !== 'Happy' && desiredExpr !== 'Shocked') {
+    if (blinkPhase <= 0 && desiredExpr !== 'Happy' && desiredExpr !== 'Shocked' && desiredExpr !== 'Angry') {
       if (blinkPhase > -0.11) {
         if (activeExpr !== 'Blink') applyExpr('Blink');
       } else {
@@ -818,10 +902,11 @@ export function createFeltPuppet(recipeKey = 'explorer', worldPos = [0, 0.4, 0],
 
   return {
     group: root,
-    bodyGroup: bodyBounce,
+    bodyGroup: feetBounce,
     setExpression,
     triggerReaction,
     setPoseInstant,
+    attachHandProp,
     update,
   };
 }
