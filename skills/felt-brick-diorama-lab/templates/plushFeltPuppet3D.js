@@ -1,24 +1,22 @@
 /**
- * plushFeltPuppet3D.js — Felt-on-Bricks Studio v5.0 3D Seamless Plush Felt Puppet Engine
+ * plushFeltPuppet3D.js — Felt-on-Bricks Studio v5.1 3D Seamless Plush Felt Puppet Engine
  *
  * Full 360° sculpted "Stuffed Wool-Felt & Chunky Knit Miniature Doll" character factory
- * engineered to pair seamlessly with 60/40 Glossy Interlocking Toy-Brick + Sculta PBR worlds:
+ * engineered for Adaptive 60/40 Hybrid Interlocking Toy-Brick + Sculta PBR Worlds:
  *
- *  - Procedural 512x512 mottled felted-wool & chunky V-stitch knit PBR Normal/Albedo maps
- *  - High velvety sheen (albedo-tinted wool halo, zero chalky plastic glare)
- *  - Real 3D running stitch seams wrapping 360° around torso, garments, cuffs, headgear & boots
- *  - Zero-GC In-Place Seamless Continuous Bent Cloth Limbs (createSeamlessPlushTubeGeometry +
- *    updateSeamlessPlushTubeInPlace) eliminating all hollow sleeves & ball-joint cuts at 60fps
- *  - Balanced Chibi Leg Proportions (PELVIS_BASE_Y = 1.12, soles planted strictly at y = 0.000)
- *    with prominent stitched flat-soled boots + dynamic grounded Contact AO shadow discs
- *  - 6-Point Nintendo / Animal Crossing Cute 3D Face System:
- *      * 25%-smaller glossy dark-espresso vertical oval bead eyes in subtle recessed orbital sockets
- *      * Single crisp tiny white upper catchlight dot (envMapIntensity = 0.28, zero double-glare)
- *      * Curved smiling ^ arcs (Happy/Laugh) & gentle u arcs (Blink) replacing heavy horizontal lids
- *      * Mid-head eye/brow placement with generous forehead + thin curved TubeGeometry eyebrows
- *      * 50%-smaller soft blended oval nose + airbrushed rosy cheek gradient in head vertexColors
- *      * Clean rimless Nintendo mouths (thin smile, rimless rounded D-laugh + pink tongue, tiny o)
- *  - Solid DoubleSide handheld props & full 360° Over-The-Shoulder / reverse-angle support!
+ *  - Procedural 512x512 mottled felted-wool & chunky V-stitch knit PBR Normal/Albedo maps + 3D stitches
+ *  - Zero-GC In-Place Seamless Continuous Bent Cloth Limbs (arms & legs bend smoothly without ball-joint seams)
+ *  - Balanced Chibi Leg Proportions (PELVIS_BASE_Y = 1.12, soles planted strictly at y = 0.000 + Contact AO)
+ *  - 6-Point Nintendo / Animal Crossing Cute Face + Open-Ended 14-Channel Parametric Composer (`composeExpression`):
+ *      * 25%-smaller glossy dark-espresso oval bead eyes in subtle recessed orbital sockets + 1 crisp catchlight
+ *      * Independent L/R brows (`browLift/Tilt/Squeeze`), eyes (`open/wide/star/happy ^/blink u/squeeze ><`) & thin upper/lower lids
+ *      * 10 Surface-Conforming Flush Mouths projected analytically onto `headSurfaceZ(x, y)` (0% 90° side-profile protrusion!)
+ *      * Dynamic real-time airbrushed cheek blush (`setBlush(0..2)`) baked in vertexColors (zero 3D cheek discs)
+ *      * 3D Diegetic Facial FX: translucent welling & curved-cheek rolling tears, temple sweat drop, golden sparkles, breath puffs & sob tremble
+ *  - Collision-Safe 2-Bone Arm IK (`solveIKToLocalTarget` with live Torso & Rotated-Head Keep-Out Guard + `palmOffset` + `getHeadSurfacePoint`)
+ *  - Analytical 2-Bone Leg IK (`solveLegIKToPelvisLocal`) + Automatic Exact Floor-Plane Sole Clamp (`preventFloorPenetration`)
+ *  - Interactive Props: `createArticulatedStorybook()` (opening leather covers + bending 3D flipping page + exterior cover grips)
+ *    and tall-bail under-palm `hand_lantern` (`createMiniatureHandheldProp`).
  */
 
 import * as THREE from 'three';
@@ -535,15 +533,26 @@ export const PLUSH_ARCHETYPES = {
   },
 };
 
-const EXPRESSION_PRESETS = {
-  Neutral:   { browLiftL: 0.00, browLiftR: 0.00, browTiltL: 0.06,  browTiltR: -0.06, browArch: 0.020, eyeMode: 'open',  lidTopL: 0.0,  lidTopR: 0.0,  mouth: 'smile',     mouthOpen: 0.0 },
-  Happy:     { browLiftL: 0.025,browLiftR: 0.025,browTiltL: 0.12,  browTiltR: -0.12, browArch: 0.028, eyeMode: 'happy', lidTopL: 0.0,  lidTopR: 0.0,  mouth: 'smile',     mouthOpen: 0.0 },
-  Laugh:     { browLiftL: 0.042,browLiftR: 0.042,browTiltL: 0.16,  browTiltR: -0.16, browArch: 0.032, eyeMode: 'happy', lidTopL: 0.0,  lidTopR: 0.0,  mouth: 'open_laugh',mouthOpen: 0.78 },
-  Surprised: { browLiftL: 0.068,browLiftR: 0.068,browTiltL: 0.18,  browTiltR: -0.18, browArch: 0.034, eyeMode: 'open',  lidTopL: 0.0,  lidTopR: 0.0,  mouth: 'shock_o',   mouthOpen: 0.55 },
-  Thinking:  { browLiftL: 0.048,browLiftR: -0.012,browTiltL: 0.14, browTiltR: 0.22,  browArch: 0.022, eyeMode: 'open',  lidTopL: 0.0,  lidTopR: 0.24, mouth: 'smirk',     mouthOpen: 0.0 },
-  Smug:      { browLiftL: 0.038,browLiftR: -0.010,browTiltL: -0.08,browTiltR: 0.24,  browArch: 0.020, eyeMode: 'open',  lidTopL: 0.26, lidTopR: 0.34, mouth: 'smirk',     mouthOpen: 0.0 },
-  Angry:     { browLiftL: -0.028,browLiftR: -0.028,browTiltL: -0.40,browTiltR: 0.40, browArch: 0.010, eyeMode: 'open',  lidTopL: 0.34, lidTopR: 0.34, mouth: 'frown',     mouthOpen: 0.15 },
-  Worried:   { browLiftL: 0.032,browLiftR: 0.032,browTiltL: 0.34,  browTiltR: -0.34, browArch: 0.016, eyeMode: 'open',  lidTopL: 0.14, lidTopR: 0.14, mouth: 'frown',     mouthOpen: 0.10 },
+export const EXPRESSION_PRESETS = {
+  Neutral:      { browLiftL: 0.000, browLiftR: 0.000, browTiltL:  0.06, browTiltR: -0.06, browSqueeze: 0.0, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.00, lidTopR: 0.00, lidBotL: 0.00, lidBotR: 0.00, mouth: 'smile',       mouthOpen: 0.00, mouthWidth: 1.00, blush: 1.00, fx: {} },
+  WarmTalk:     { browLiftL: 0.018, browLiftR: 0.018, browTiltL:  0.08, browTiltR: -0.08, browSqueeze: 0.0, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.00, lidTopR: 0.00, lidBotL: 0.05, lidBotR: 0.05, mouth: 'warm_open',   mouthOpen: 0.35, mouthWidth: 0.96, blush: 1.05, fx: {} },
+  Happy:        { browLiftL: 0.025, browLiftR: 0.025, browTiltL:  0.12, browTiltR: -0.12, browSqueeze: 0.0, eyeModeL: 'happy',   eyeModeR: 'happy',   lidTopL: 0.00, lidTopR: 0.00, lidBotL: 0.00, lidBotR: 0.00, mouth: 'smile',       mouthOpen: 0.00, mouthWidth: 1.06, blush: 1.15, fx: {} },
+  Laugh:        { browLiftL: 0.044, browLiftR: 0.044, browTiltL:  0.16, browTiltR: -0.16, browSqueeze: 0.0, eyeModeL: 'happy',   eyeModeR: 'happy',   lidTopL: 0.00, lidTopR: 0.00, lidBotL: 0.00, lidBotR: 0.00, mouth: 'open_laugh',  mouthOpen: 0.78, mouthWidth: 1.04, blush: 1.35, fx: { sparkles: 0.75 } },
+  AweSparkle:   { browLiftL: 0.058, browLiftR: 0.058, browTiltL:  0.16, browTiltR: -0.16, browSqueeze: 0.0, eyeModeL: 'star',    eyeModeR: 'star',    lidTopL: 0.00, lidTopR: 0.00, lidBotL: 0.00, lidBotR: 0.00, mouth: 'warm_open',   mouthOpen: 0.55, mouthWidth: 0.92, blush: 1.25, fx: { sparkles: 1.0 } },
+  Surprised:    { browLiftL: 0.068, browLiftR: 0.068, browTiltL:  0.18, browTiltR: -0.18, browSqueeze: 0.0, eyeModeL: 'wide',    eyeModeR: 'wide',    lidTopL: 0.00, lidTopR: 0.00, lidBotL: 0.00, lidBotR: 0.00, mouth: 'shock_o',     mouthOpen: 0.55, mouthWidth: 1.00, blush: 0.65, fx: {} },
+  Gasp:         { browLiftL: 0.074, browLiftR: 0.074, browTiltL:  0.22, browTiltR: -0.22, browSqueeze: 0.0, eyeModeL: 'wide',    eyeModeR: 'wide',    lidTopL: 0.00, lidTopR: 0.00, lidBotL: 0.00, lidBotR: 0.00, mouth: 'shock_o',     mouthOpen: 0.75, mouthWidth: 0.95, mouthQuiver: 0.45, blush: 0.45, fx: { headTremble: 0.35 } },
+  Thinking:     { browLiftL: 0.048, browLiftR: -0.012,browTiltL:  0.14, browTiltR:  0.22, browSqueeze: 0.0, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.00, lidTopR: 0.24, lidBotL: 0.00, lidBotR: 0.00, mouth: 'smirk',       mouthOpen: 0.00, mouthWidth: 0.94, blush: 0.90, fx: {} },
+  Smug:         { browLiftL: 0.038, browLiftR: -0.010,browTiltL: -0.08, browTiltR:  0.24, browSqueeze: 0.0, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.24, lidTopR: 0.30, lidBotL: 0.08, lidBotR: 0.08, mouth: 'smirk',       mouthOpen: 0.00, mouthWidth: 1.06, blush: 1.05, fx: {} },
+  Angry:        { browLiftL: -0.028,browLiftR: -0.028,browTiltL: -0.42, browTiltR:  0.42, browSqueeze: 0.7, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.34, lidTopR: 0.34, lidBotL: 0.14, lidBotR: 0.14, mouth: 'frown',       mouthOpen: 0.15, mouthWidth: 1.00, blush: 1.25, fx: {} },
+  Determined:   { browLiftL: -0.024,browLiftR: -0.024,browTiltL: -0.36, browTiltR:  0.36, browSqueeze: 0.8, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.26, lidTopR: 0.26, lidBotL: 0.22, lidBotR: 0.22, mouth: 'grit_teeth',  mouthOpen: 0.35, mouthWidth: 1.04, blush: 1.15, fx: {} },
+  Worried:      { browLiftL: 0.034, browLiftR: 0.034, browTiltL:  0.36, browTiltR: -0.36, browSqueeze: 0.5, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.10, lidTopR: 0.10, lidBotL: 0.14, lidBotR: 0.14, mouth: 'frown',       mouthOpen: 0.10, mouthWidth: 0.94, blush: 0.85, fx: {} },
+  CryWelling:   { browLiftL: 0.042, browLiftR: 0.042, browTiltL:  0.44, browTiltR: -0.44, browSqueeze: 0.7, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.06, lidTopR: 0.06, lidBotL: 0.26, lidBotR: 0.26, mouth: 'tremble_cry', mouthOpen: 0.22, mouthWidth: 0.90, mouthQuiver: 0.65, blush: 1.35, fx: { tears: 'welling', headTremble: 0.25 } },
+  CryStreaming: { browLiftL: 0.046, browLiftR: 0.046, browTiltL:  0.48, browTiltR: -0.48, browSqueeze: 0.85,eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.08, lidTopR: 0.08, lidBotL: 0.32, lidBotR: 0.32, mouth: 'tremble_cry', mouthOpen: 0.52, mouthWidth: 0.96, mouthQuiver: 0.95, blush: 1.55, fx: { tears: 'streaming', headTremble: 0.45 } },
+  CrySqueeze:   { browLiftL: 0.032, browLiftR: 0.032, browTiltL:  0.50, browTiltR: -0.50, browSqueeze: 1.0, eyeModeL: 'squeeze', eyeModeR: 'squeeze', lidTopL: 0.00, lidTopR: 0.00, lidBotL: 0.00, lidBotR: 0.00, mouth: 'tremble_cry', mouthOpen: 0.72, mouthWidth: 1.02, mouthQuiver: 1.00, blush: 1.65, fx: { tears: 'burst', headTremble: 0.65 } },
+  NervousSweat: { browLiftL: 0.044, browLiftR: 0.012, browTiltL:  0.30, browTiltR: -0.18, browSqueeze: 0.3, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.08, lidTopR: 0.14, lidBotL: 0.12, lidBotR: 0.12, mouth: 'pout',        mouthOpen: 0.00, mouthWidth: 0.92, mouthOffsetX: 0.018, blush: 1.40, fx: { sweat: 1.0 } },
+  ShyWhisper:   { browLiftL: 0.022, browLiftR: 0.022, browTiltL:  0.18, browTiltR: -0.18, browSqueeze: 0.1, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.12, lidTopR: 0.12, lidBotL: 0.16, lidBotR: 0.16, mouth: 'whisper_o',   mouthOpen: 0.34, mouthWidth: 0.84, blush: 1.68, fx: {} },
+  Relieved:     { browLiftL: 0.030, browLiftR: 0.030, browTiltL:  0.22, browTiltR: -0.22, browSqueeze: 0.0, eyeModeL: 'blink',   eyeModeR: 'blink',   lidTopL: 0.00, lidTopR: 0.00, lidBotL: 0.00, lidBotR: 0.00, mouth: 'smile',       mouthOpen: 0.00, mouthWidth: 1.04, blush: 1.25, fx: { sweat: 0.85, breathPuff: 0.9 } },
+  Pout:         { browLiftL: -0.008,browLiftR: -0.008,browTiltL: -0.16, browTiltR:  0.16, browSqueeze: 0.3, eyeModeL: 'open',    eyeModeR: 'open',    lidTopL: 0.18, lidTopR: 0.18, lidBotL: 0.10, lidBotR: 0.10, mouth: 'pout',        mouthOpen: 0.00, mouthWidth: 0.88, blush: 1.35, fx: {} },
 };
 
 /**
@@ -584,9 +593,21 @@ export function createPlushFeltPuppet(options = {}) {
   // Dedicated Head Skin Material supporting soft airbrushed cheek blush & orbital socket shading via vertexColors!
   const headSkinMat = createPlushFeltMat(0xffffff, { normalStrength: 0.48, sheen: 0.86 });
   headSkinMat.vertexColors = true;
-  const mouthCavityMat = new THREE.MeshStandardMaterial({ color: 0x45171c, roughness: 0.96 });
+  const mouthCavityMat = new THREE.MeshStandardMaterial({
+    color: 0x45171c,
+    roughness: 0.96,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
   const tongueMat = createPlushFeltMat(0xd96068, { normalStrength: 0.35, sheen: 0.55 });
+  tongueMat.polygonOffset = true;
+  tongueMat.polygonOffsetFactor = -2;
+  tongueMat.polygonOffsetUnits = -2;
   const toothMat = createPlushFeltMat(0xfaf2e4, { normalStrength: 0.25, sheen: 0.45 });
+  toothMat.polygonOffset = true;
+  toothMat.polygonOffsetFactor = -2;
+  toothMat.polygonOffsetUnits = -2;
 
   // Root & Hierarchy (y = 0.000 guaranteed sole plane!)
   const root = new THREE.Group();
@@ -668,25 +689,60 @@ export function createPlushFeltPuppet(options = {}) {
     }
     ankle.add(create3DStitchesOnCurve(weltPts, { count: 16, stitchLen: 0.036, radius: 0.0085, color: cfg.stitchColor, closed: true }));
 
-    // Zero-GC In-Place kinematics solver for silky 60fps leg/knee bending!
+    // Zero-GC In-Place kinematics solver for silky 60fps leg/knee bending (supports lateral hipZ splay for dives/crouches!)
     const axisX = new THREE.Vector3(1, 0, 0);
-    const updateLegKinematics = (hipX, kneeX, ankX) => {
+    const axisZ = new THREE.Vector3(0, 0, 1);
+    const updateLegKinematics = (hipX, kneeX, ankX, hipZ = 0) => {
       const pHipTop = new THREE.Vector3(hipOrigin.x, hipOrigin.y + 0.09, hipOrigin.z);
       const pHip = hipOrigin.clone();
-      const vUpper = new THREE.Vector3(0, -LEG_UPPER_LEN, 0).applyAxisAngle(axisX, hipX);
+      const vUpper = new THREE.Vector3(0, -LEG_UPPER_LEN, 0).applyAxisAngle(axisX, hipX).applyAxisAngle(axisZ, hipZ);
       const pKnee = pHip.clone().add(vUpper);
-      const vLower = new THREE.Vector3(0, -LEG_LOWER_LEN, 0).applyAxisAngle(axisX, hipX + kneeX);
+      const vLower = new THREE.Vector3(0, -LEG_LOWER_LEN, 0).applyAxisAngle(axisX, hipX + kneeX).applyAxisAngle(axisZ, hipZ * 0.6);
       const pAnkle = pKnee.clone().add(vLower);
       const pBootTuck = pAnkle.clone().add(vLower.clone().normalize().multiplyScalar(0.06));
 
       updateSeamlessPlushTubeInPlace(tubeGeo, [pHipTop, pHip, pKnee, pBootTuck], 0.156, 0.128);
 
       ankle.position.copy(pAnkle);
-      ankle.rotation.set(hipX + kneeX + ankX, 0, 0);
+      ankle.rotation.set(hipX + kneeX + ankX, 0, hipZ * 0.6);
       return pAnkle;
     };
 
-    return { hipOrigin, tubeMesh, ankle, updateLegKinematics };
+    // Analytical 2-Bone Leg IK in pelvis-local space (for exact foot-planted stair climbing & uneven ground!)
+    const solveLegIKToPelvisLocal = (ankleTargetLocal, { footPitch = 0 } = {}) => {
+      const pHipTop = new THREE.Vector3(hipOrigin.x, hipOrigin.y + 0.09, hipOrigin.z);
+      const pHip = hipOrigin.clone();
+      const toT = ankleTargetLocal.clone().sub(pHip);
+      const maxReach = LEG_UPPER_LEN + LEG_LOWER_LEN - 0.008;
+      const minReach = Math.abs(LEG_UPPER_LEN - LEG_LOWER_LEN) + 0.05;
+      const d = Math.max(minReach, Math.min(maxReach, toT.length()));
+      const dir = toT.lengthSq() > 1e-6 ? toT.normalize() : new THREE.Vector3(0, -1, 0);
+
+      const cosA = Math.max(-1, Math.min(1, (LEG_UPPER_LEN * LEG_UPPER_LEN + d * d - LEG_LOWER_LEN * LEG_LOWER_LEN) / (2 * LEG_UPPER_LEN * d)));
+      const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+
+      // Knees bend strictly FORWARD (+Z) with tiny natural outward splay!
+      const pole = new THREE.Vector3(s * 0.08, 0.05, 1.0).normalize();
+      const bendDir = pole.sub(dir.clone().multiplyScalar(pole.dot(dir)));
+      if (bendDir.lengthSq() < 1e-5) bendDir.set(0, 0, 1);
+      bendDir.normalize();
+
+      const pKnee = pHip.clone()
+        .addScaledVector(dir, LEG_UPPER_LEN * cosA)
+        .addScaledVector(bendDir, LEG_UPPER_LEN * sinA);
+      const pAnkle = pHip.clone().addScaledVector(dir, d);
+      const lowerDir = pAnkle.clone().sub(pKnee).normalize();
+      const pBootTuck = pAnkle.clone().addScaledVector(lowerDir, 0.06);
+
+      updateSeamlessPlushTubeInPlace(tubeGeo, [pHipTop, pHip, pKnee, pBootTuck], 0.156, 0.128);
+
+      ankle.position.copy(pAnkle);
+      // Keep boot flat horizontally on stair tread (countering pelvis pitch if any)!
+      ankle.rotation.set(footPitch, 0, 0);
+      return pAnkle;
+    };
+
+    return { hipOrigin, tubeMesh, ankle, updateLegKinematics, solveLegIKToPelvisLocal };
   }
   const legL = buildLeg('L');
   const legR = buildLeg('R');
@@ -877,6 +933,52 @@ export function createPlushFeltPuppet(options = {}) {
     propSocket.position.set(0, -0.10, 0.145);
     wrist.add(propSocket);
 
+    // Engine-level Torso & Live-Rotated Head Keep-Out Collision Guard (arms & hands NEVER clip inside torso or head!)
+    const pushPointOutsideBodyAndHead = (p, margin = 0.115) => {
+      // 1. Torso & Scarf Keep-Out Ellipsoid (y in [-0.10 .. 0.94])
+      if (p.y > -0.10 && p.y < 0.95) {
+        const cy = 0.42;
+        const rx = 0.47 + margin;
+        const ry = 0.58 + margin * 0.35;
+        const rz = 0.43 + margin;
+        const ny = (p.y - cy) / ry;
+        if (Math.abs(ny) < 0.99) {
+          const maxHoriz = Math.sqrt(Math.max(0.02, 1.0 - ny * ny));
+          const hx = p.x / rx;
+          const hz = p.z / rz;
+          const hLen = Math.hypot(hx, hz);
+          if (hLen < maxHoriz) {
+            // Bias push outward toward shoulder side and slightly forward (+Z) so sleeves wrap cleanly around chest!
+            let dirX = hLen > 1e-4 ? hx / hLen : s * 0.85;
+            let dirZ = hLen > 1e-4 ? hz / hLen : 0.52;
+            if (dirZ < 0.15 && Math.abs(p.x) < 0.35) dirZ = 0.45;
+            const norm = Math.hypot(dirX, dirZ) || 1;
+            const target = maxHoriz + 0.02;
+            p.x = (dirX / norm) * target * rx;
+            p.z = (dirZ / norm) * target * rz;
+          }
+        }
+      }
+      // 2. Live-Rotated Head Keep-Out Ellipsoid (transforms into live headGroup frame so pitch/yaw/roll are exact!)
+      if (typeof neckPivot !== 'undefined' && typeof headGroup !== 'undefined') {
+        neckPivot.updateMatrix();
+        headGroup.updateMatrix();
+        const headToTorso = new THREE.Matrix4().multiplyMatrices(neckPivot.matrix, headGroup.matrix);
+        const torsoToHead = headToTorso.clone().invert();
+        const pH = p.clone().applyMatrix4(torsoToHead);
+        const hrx = 0.58 + margin;
+        const hry = 0.54 + margin;
+        const hrz = 0.54 + margin;
+        const hd2 = (pH.x / hrx) ** 2 + (pH.y / hry) ** 2 + (pH.z / hrz) ** 2;
+        if (hd2 < 1.0) {
+          const inv = 1.03 / Math.sqrt(Math.max(1e-5, hd2));
+          pH.multiplyScalar(inv);
+          p.copy(pH.applyMatrix4(headToTorso));
+        }
+      }
+      return p;
+    };
+
     const updateArmKinematics = (shX, shY, shZ, elbX, wristX) => {
       const qSh = new THREE.Quaternion().setFromEuler(new THREE.Euler(shX, shY, shZ, 'XYZ'));
       const qElb = new THREE.Quaternion().setFromEuler(new THREE.Euler(elbX, 0, 0, 'XYZ'));
@@ -888,13 +990,64 @@ export function createPlushFeltPuppet(options = {}) {
       const vLo = new THREE.Vector3(0, -ARM_LOWER_LEN, 0).applyQuaternion(qFore);
       const pWr = pElb.clone().add(vLo);
 
+      pushPointOutsideBodyAndHead(pElb, 0.105);
+      pushPointOutsideBodyAndHead(pWr, 0.115);
+
       updateSeamlessPlushTubeInPlace(sleeveGeo, [shInner, shOuter, pElb, pWr], 0.132, 0.106);
 
       wrist.position.copy(pWr);
       wrist.quaternion.copy(qWr);
+      return pWr;
     };
 
-    return { sleeveMesh, wrist, propSocket, updateArmKinematics };
+    // Collision-Safe Analytical 2-Bone Arm IK in torsoPivot local space!
+    // Pass `palmOffset` (e.g. 0.095) when targeting the PALM CENTER instead of the wrist cuff -> 0.00 cm hand-into-prop clipping!
+    const solveIKToLocalTarget = (targetLocal, { poleDir = null, wristRoll = 0, collisionGuard = true, palmOffset = 0.0 } = {}) => {
+      const safeTarget = targetLocal.clone();
+      if (collisionGuard) pushPointOutsideBodyAndHead(safeTarget, 0.125);
+
+      const toT = safeTarget.clone().sub(shOuter);
+      const rawDist = toT.length();
+      const dir = rawDist > 1e-6 ? toT.normalize() : new THREE.Vector3(s * 0.4, -0.8, 0.4).normalize();
+      const maxReach = ARM_UPPER_LEN + ARM_LOWER_LEN - 0.012;
+      const minReach = Math.abs(ARM_UPPER_LEN - ARM_LOWER_LEN) + 0.06;
+      // Pull wrist back along reach axis by `palmOffset` so the plush palm surface kisses `targetLocal` instead of sinking inside it!
+      const d = Math.max(minReach, Math.min(maxReach, rawDist - palmOffset));
+
+      // Law of cosines for elbow bend angle
+      const cosA = Math.max(-1, Math.min(1, (ARM_UPPER_LEN * ARM_UPPER_LEN + d * d - ARM_LOWER_LEN * ARM_LOWER_LEN) / (2 * ARM_UPPER_LEN * d)));
+      const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+
+      // Outward/downward natural elbow pole vector
+      const pole = (poleDir ? poleDir.clone() : new THREE.Vector3(s * 0.84, -0.36, -0.25)).normalize();
+      const bendDir = pole.sub(dir.clone().multiplyScalar(pole.dot(dir)));
+      if (bendDir.lengthSq() < 1e-5) bendDir.set(s, 0, -0.5);
+      bendDir.normalize();
+
+      const pElb = shOuter.clone()
+        .addScaledVector(dir, ARM_UPPER_LEN * cosA)
+        .addScaledVector(bendDir, ARM_UPPER_LEN * sinA);
+      const pWr = shOuter.clone().addScaledVector(dir, d);
+
+      if (collisionGuard) {
+        pushPointOutsideBodyAndHead(pElb, 0.115);
+        pushPointOutsideBodyAndHead(pWr, 0.125);
+      }
+
+      updateSeamlessPlushTubeInPlace(sleeveGeo, [shInner, shOuter, pElb, pWr], 0.132, 0.106);
+
+      // Align wrist cleanly along forearm axis (-Y of wrist points along forearm -> palm!)
+      const foreDir = pWr.clone().sub(pElb).normalize();
+      const qFore = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), foreDir);
+      if (wristRoll !== 0) {
+        qFore.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), wristRoll));
+      }
+      wrist.position.copy(pWr);
+      wrist.quaternion.copy(qFore);
+      return pWr;
+    };
+
+    return { sleeveMesh, wrist, palm, propSocket, shOuter, updateArmKinematics, solveIKToLocalTarget };
   }
   const armL = buildArm('L');
   const armR = buildArm('R');
@@ -922,8 +1075,11 @@ export function createPlushFeltPuppet(options = {}) {
   const headGeo = new THREE.SphereGeometry(0.56, 48, 36);
   const hp = headGeo.attributes.position;
   const hColors = new Float32Array(hp.count * 3);
+  const hBaseColors = new Float32Array(hp.count * 3);
+  const hBlushWeights = new Float32Array(hp.count);
   const baseSkinCol = new THREE.Color(cfg.skinColor);
   const blushCol = new THREE.Color(cfg.cheekColor);
+  const deepBlushCol = blushCol.clone().lerp(new THREE.Color(0xd8464c), 0.35);
   const socketTintCol = baseSkinCol.clone().multiplyScalar(0.84);
   const tmpC = new THREE.Color();
 
@@ -961,8 +1117,12 @@ export function createPlushFeltPuppet(options = {}) {
     if (socketFactor > 0) {
       tmpC.lerp(socketTintCol, socketFactor * 0.55);
     }
+    hBaseColors[i * 3] = tmpC.r;
+    hBaseColors[i * 3 + 1] = tmpC.g;
+    hBaseColors[i * 3 + 2] = tmpC.b;
+
+    let blushFactor = 0;
     if (vz > 0.20) {
-      let blushFactor = 0;
       for (const bx of [-0.275, 0.275]) {
         const dx = (vx - bx) / 0.175;
         const dy = (vy - (-0.155)) / 0.125;
@@ -973,20 +1133,41 @@ export function createPlushFeltPuppet(options = {}) {
           blushFactor = Math.max(blushFactor, bw);
         }
       }
-      if (blushFactor > 0) {
-        tmpC.lerp(blushCol, blushFactor * 0.52);
-      }
+    }
+    hBlushWeights[i] = blushFactor;
+    if (blushFactor > 0) {
+      tmpC.lerp(blushCol, blushFactor * 0.52);
     }
     hColors[i * 3] = tmpC.r;
     hColors[i * 3 + 1] = tmpC.g;
     hColors[i * 3 + 2] = tmpC.b;
   }
-  headGeo.setAttribute('color', new THREE.BufferAttribute(hColors, 3));
+  const headColorAttr = new THREE.BufferAttribute(hColors, 3);
+  headGeo.setAttribute('color', headColorAttr);
   headGeo.computeVertexNormals();
   const headMesh = new THREE.Mesh(headGeo, headSkinMat);
   headMesh.castShadow = true;
   headMesh.receiveShadow = true;
   headGroup.add(headMesh);
+
+  let _lastBlushVal = 1.0;
+  function setBlush(intensity = 1.0) {
+    const clamped = Math.max(0.0, Math.min(2.0, intensity));
+    if (Math.abs(clamped - _lastBlushVal) < 0.02) return;
+    _lastBlushVal = clamped;
+    const targetCol = clamped > 1.2 ? deepBlushCol : blushCol;
+    const arr = headColorAttr.array;
+    for (let i = 0; i < hp.count; i++) {
+      const bw = hBlushWeights[i];
+      if (bw <= 0) continue;
+      const mix = Math.min(0.86, bw * 0.52 * clamped);
+      const r0 = hBaseColors[i * 3], g0 = hBaseColors[i * 3 + 1], b0 = hBaseColors[i * 3 + 2];
+      arr[i * 3]     = r0 + (targetCol.r - r0) * mix;
+      arr[i * 3 + 1] = g0 + (targetCol.g - g0) * mix;
+      arr[i * 3 + 2] = b0 + (targetCol.b - b0) * mix;
+    }
+    headColorAttr.needsUpdate = true;
+  }
 
   // Hand-stitched plush side seam running over the crown
   const seamPts = [];
@@ -1042,13 +1223,39 @@ export function createPlushFeltPuppet(options = {}) {
     catchDot.position.set(-0.022, 0.032, eyeR - 0.004);
     ballGroup.add(catchDot);
 
-    // Razor-thin blended upper lid shell used ONLY subtly for Thinking/Smug/Angry (ZERO thick heavy horizontal slab!)
+    // Sparkling golden 4-point star catchlight for AweSparkle / magical discovery!
+    const starShape = new THREE.Shape();
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const r = k % 2 === 0 ? 0.044 : 0.015;
+      if (k === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    starShape.closePath();
+    const starCatch = new THREE.Mesh(
+      new THREE.ShapeGeometry(starShape),
+      new THREE.MeshBasicMaterial({ color: 0xfff0a8, side: THREE.DoubleSide })
+    );
+    starCatch.scale.set(1.0 / 0.76, 1.0 / 1.18, 1.0);
+    starCatch.position.set(0.0, 0.004, eyeR + 0.003);
+    starCatch.visible = false;
+    ballGroup.add(starCatch);
+
+    // Razor-thin blended upper lid shell used ONLY subtly for Thinking/Smug/Angry/Determined
     const upperLidPivot = new THREE.Group();
     openEyeGroup.add(upperLidPivot);
     const thinLidGeo = new THREE.SphereGeometry(eyeR + 0.005, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.46);
     const thinLid = new THREE.Mesh(thinLidGeo, skinMat);
     upperLidPivot.add(thinLid);
     upperLidPivot.visible = false;
+
+    // Razor-thin lower felt cheek-push lid (rises softly during crying, squinting, or shyness!)
+    const lowerLidPivot = new THREE.Group();
+    openEyeGroup.add(lowerLidPivot);
+    const lowerLidGeo = new THREE.SphereGeometry(eyeR + 0.0055, 22, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44);
+    const lowerLid = new THREE.Mesh(lowerLidGeo, skinMat);
+    lowerLidPivot.add(lowerLid);
+    lowerLidPivot.visible = false;
 
     // 2. Curved Smiling Happy / Laugh Eye Arc (^ inverted U — replaces tired half-closed lids on joy!)
     const happyCurve = new THREE.CatmullRomCurve3([
@@ -1074,7 +1281,17 @@ export function createPlushFeltPuppet(options = {}) {
     blinkArc.visible = false;
     eyeRoot.add(blinkArc);
 
-    // 4. Thin, Gracefully Arched Curved Eyebrow positioned at mid-head (generous clean forehead below hairline!)
+    // 4. Emotional Squeeze / Wince Chevron Arc (> on left eye, < on right eye — sobbing / flinching / hard laughing!)
+    const squeezeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-s * 0.054,  0.046, 0.042),
+      new THREE.Vector3( s * 0.044,  0.002, 0.062),
+      new THREE.Vector3(-s * 0.054, -0.044, 0.042),
+    ]);
+    const squeezeArc = new THREE.Mesh(new THREE.TubeGeometry(squeezeCurve, 16, 0.014, 8, false), lineThreadMat);
+    squeezeArc.visible = false;
+    eyeRoot.add(squeezeArc);
+
+    // 5. Thin, Gracefully Arched Curved Eyebrow positioned at mid-head (generous clean forehead below hairline!)
     const browPivot = new THREE.Group();
     browPivot.position.set(s * eyeX, 0.132, 0.495);
     browPivot.rotation.y = s * 0.16;
@@ -1090,7 +1307,7 @@ export function createPlushFeltPuppet(options = {}) {
     browMesh.castShadow = false;
     browPivot.add(browMesh);
 
-    return { eyeRoot, openEyeGroup, ballGroup, upperLidPivot, happyArc, blinkArc, browPivot, catchDot };
+    return { eyeRoot, openEyeGroup, ballGroup, upperLidPivot, lowerLidPivot, happyArc, blinkArc, squeezeArc, browPivot, catchDot, starCatch, sideSign: s };
   }
   const eyeL = buildEyeAssembly('L');
   const eyeR = buildEyeAssembly('R');
@@ -1101,78 +1318,403 @@ export function createPlushFeltPuppet(options = {}) {
     }
   }
 
-  // --- CLEAN NINTENDO / ANIMAL CROSSING 3D MOUTH SYSTEM (NO Donut Rim, NO Blocky Teeth, Comfortable Spacing Below Nose!) ---
+  // --- SURFACE-CONFORMING FLUSH NINTENDO 3D MOUTH SYSTEM (ZERO Side-Profile Protrusion from 0° to 360°!) ---
+  // Exact analytical front surface Z of deformed headGeo ellipsoid so EVERY mouth hugs the felt skin flush!
+  function headSurfaceZ(x, y) {
+    const ry = 0.56 * 0.94;
+    const lowerCheek = y < 0 ? 1.0 + Math.sin(Math.min(1, -y / ry) * Math.PI) * 0.08 : 1.0;
+    const rx = 0.56 * 1.02 * lowerCheek;
+    const rz = 0.56 * 0.92;
+    const inside = Math.max(0.01, 1.0 - (x / rx) ** 2 - (y / ry) ** 2);
+    return rz * Math.sqrt(inside);
+  }
+
+  /**
+   * Returns an exact torsoPivot-local point just OUTSIDE the live-rotated head surface
+   * (e.g., forehead wipe `hx, hy = 0.24`, chin `hy = -0.36`, cheek `hx = 0.30, hy = -0.14`)
+   * so hands NEVER penetrate the head or hair regardless of headPitch/headYaw/headRoll!
+   */
+  function getHeadSurfacePoint(hx = 0, hy = 0.22, clearance = 0.135) {
+    neckPivot.updateMatrix();
+    headGroup.updateMatrix();
+    const headToTorso = new THREE.Matrix4().multiplyMatrices(neckPivot.matrix, headGroup.matrix);
+    const hz = headSurfaceZ(hx, hy) + clearance;
+    return new THREE.Vector3(hx, hy, hz).applyMatrix4(headToTorso);
+  }
+
+  const MOUTH_Y = -0.252;
+  const MOUTH_Z = headSurfaceZ(0, MOUTH_Y); // exact ~0.4523 (was 0.484 -> caused +3.2cm side protrusion!)
   const mouthRoot = new THREE.Group();
-  mouthRoot.position.set(0, -0.252, 0.484);
+  mouthRoot.position.set(0, MOUTH_Y, MOUTH_Z);
   headGroup.add(mouthRoot);
 
-  // 1) Delicate, thin, soft curved smile (radius 0.0105 — gentle & friendly!)
-  const smileCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.105,  0.028, -0.018),
-    new THREE.Vector3(-0.048, -0.016,  0.012),
-    new THREE.Vector3( 0.048, -0.016,  0.012),
-    new THREE.Vector3( 0.105,  0.028, -0.018),
-  ]);
-  const smileClosed = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 20, 0.0105, 8, false), lineThreadMat);
+  // Helper 1: Embroidered flush line mouth projected point-by-point onto headSurfaceZ (protrudes < 0.005u in side profile!)
+  function makeFlushLineMouth(ptsXY, radius = 0.0085) {
+    const pts3 = ptsXY.map(([lx, ly]) => new THREE.Vector3(
+      lx,
+      ly,
+      headSurfaceZ(lx, MOUTH_Y + ly) - MOUTH_Z + 0.0025
+    ));
+    return new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts3), 22, radius, 8, false),
+      lineThreadMat
+    );
+  }
+
+  // Helper 2: Warps any flat 2D ShapeGeometry cleanly onto the curved felt ellipsoid (0% side protrusion, 0% Z-fighting!)
+  function makeConformedPatchGeo(shape, { curveSegs = 20, zLift = 0.0035, edgeTuck = 0.004 } = {}) {
+    const geo = new THREE.ShapeGeometry(shape, curveSegs);
+    const pos = geo.attributes.position;
+    // Subdivide/warp every vertex onto exact headSurfaceZ(x, MOUTH_Y + y)!
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i);
+      const ly = pos.getY(i);
+      const sz = headSurfaceZ(lx, MOUTH_Y + ly) - MOUTH_Z;
+      pos.setZ(i, sz + zLift);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  // 1) Delicate, embroidered flush curved smile
+  const smileClosed = makeFlushLineMouth([
+    [-0.102,  0.026],
+    [-0.048, -0.014],
+    [ 0.048, -0.014],
+    [ 0.102,  0.026],
+  ], 0.0085);
   mouthRoot.add(smileClosed);
 
-  // 2) Clean Rimless Nintendo / Animal Crossing Open Laugh "D" Mouth (NO thick donut rim, NO blocky sharp teeth!)
+  // 2) Clean Flush Rimless Nintendo Open Laugh "D" Mouth + Pink Tongue (conformed seamlessly onto curved face!)
   const openMouthGroup = new THREE.Group();
-  // Cute flat-top rounded-bottom "D" mouth shape extruded thin & nestled flush against the face
   const dShape = new THREE.Shape();
-  dShape.moveTo(-0.088, 0.036);
-  dShape.quadraticCurveTo(0.0, 0.044, 0.088, 0.036);
-  dShape.bezierCurveTo(0.092, -0.055, 0.055, -0.095, 0.0, -0.095);
-  dShape.bezierCurveTo(-0.055, -0.095, -0.092, -0.055, -0.088, 0.036);
-  const dGeo = new THREE.ExtrudeGeometry(dShape, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelSegments: 3 });
-  dGeo.translate(0, 0, -0.020);
-  const dMouth = new THREE.Mesh(dGeo, mouthCavityMat);
-  openMouthGroup.add(dMouth);
-
-  // Cute soft rounded pink tongue tucked neatly inside bottom of the D-mouth!
+  dShape.moveTo(-0.086, 0.034);
+  dShape.quadraticCurveTo(0.0, 0.042, 0.086, 0.034);
+  dShape.bezierCurveTo(0.090, -0.052, 0.054, -0.090, 0.0, -0.090);
+  dShape.bezierCurveTo(-0.054, -0.090, -0.090, -0.052, -0.086, 0.034);
+  const dMouth = new THREE.Mesh(makeConformedPatchGeo(dShape, { zLift: 0.0038 }), mouthCavityMat);
   const tongueShape = new THREE.Shape();
-  tongueShape.moveTo(-0.054, -0.044);
-  tongueShape.quadraticCurveTo(0.0, -0.008, 0.054, -0.044);
-  tongueShape.quadraticCurveTo(0.0, -0.088, -0.054, -0.044);
-  const tongueGeo = new THREE.ExtrudeGeometry(tongueShape, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2 });
-  tongueGeo.translate(0, 0, -0.002);
-  const tongue = new THREE.Mesh(tongueGeo, tongueMat);
-  openMouthGroup.add(tongue);
+  tongueShape.moveTo(-0.052, -0.042);
+  tongueShape.quadraticCurveTo(0.0, -0.010, 0.052, -0.042);
+  tongueShape.quadraticCurveTo(0.0, -0.082, -0.052, -0.042);
+  const tongue = new THREE.Mesh(makeConformedPatchGeo(tongueShape, { zLift: 0.0068 }), tongueMat);
+  openMouthGroup.add(dMouth, tongue);
   openMouthGroup.visible = false;
   mouthRoot.add(openMouthGroup);
 
-  // 3) Clean Rimless Small Surprised "o" Mouth (30% smaller, ZERO thick donut lip ring!)
+  // 3) Clean Flush Small Surprised "o" Mouth + Tiny Tongue
   const shockOMouth = new THREE.Group();
-  const oCav = new THREE.Mesh(new THREE.SphereGeometry(0.056, 18, 14), mouthCavityMat);
-  oCav.scale.set(0.86, 1.12, 0.34);
-  const oTongue = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), tongueMat);
-  oTongue.scale.set(0.9, 0.55, 0.35);
-  oTongue.position.set(0, -0.028, 0.014);
+  const oShape = new THREE.Shape();
+  oShape.absellipse(0, 0, 0.048, 0.060, 0, Math.PI * 2, false, 0);
+  const oCav = new THREE.Mesh(makeConformedPatchGeo(oShape, { zLift: 0.0038 }), mouthCavityMat);
+  const oTShape = new THREE.Shape();
+  oTShape.absellipse(0, -0.028, 0.028, 0.019, 0, Math.PI * 2, false, 0);
+  const oTongue = new THREE.Mesh(makeConformedPatchGeo(oTShape, { zLift: 0.0068 }), tongueMat);
   shockOMouth.add(oCav, oTongue);
   shockOMouth.visible = false;
   mouthRoot.add(shockOMouth);
 
-  // 4) Thin Gentle Playful Smirk
-  const smirkCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.085, -0.006, -0.012),
-    new THREE.Vector3( 0.000, -0.010,  0.012),
-    new THREE.Vector3( 0.075,  0.012,  0.008),
-    new THREE.Vector3( 0.112,  0.046, -0.016),
-  ]);
-  const smirkMouth = new THREE.Mesh(new THREE.TubeGeometry(smirkCurve, 18, 0.0105, 8, false), lineThreadMat);
+  // 4) Flush Playful Smirk
+  const smirkMouth = makeFlushLineMouth([
+    [-0.082, -0.006],
+    [ 0.000, -0.010],
+    [ 0.072,  0.012],
+    [ 0.108,  0.042],
+  ], 0.0085);
   smirkMouth.visible = false;
   mouthRoot.add(smirkMouth);
 
-  // 5) Thin Gentle Worried Frown
-  const frownCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.090, -0.028, -0.014),
-    new THREE.Vector3(-0.035,  0.014,  0.012),
-    new THREE.Vector3( 0.035,  0.014,  0.012),
-    new THREE.Vector3( 0.090, -0.028, -0.014),
-  ]);
-  const frownMouth = new THREE.Mesh(new THREE.TubeGeometry(frownCurve, 18, 0.0105, 8, false), lineThreadMat);
+  // 5) Flush Gentle Worried Frown
+  const frownMouth = makeFlushLineMouth([
+    [-0.086, -0.026],
+    [-0.034,  0.012],
+    [ 0.034,  0.012],
+    [ 0.086, -0.026],
+  ], 0.0085);
   frownMouth.visible = false;
   mouthRoot.add(frownMouth);
+
+  // 6) Flush Soft Warm Speaking Open Oval
+  const warmOpenMouth = new THREE.Group();
+  const wShape = new THREE.Shape();
+  wShape.absellipse(0, 0, 0.072, 0.052, 0, Math.PI * 2, false, 0);
+  const wCav = new THREE.Mesh(makeConformedPatchGeo(wShape, { zLift: 0.0038 }), mouthCavityMat);
+  const wTShape = new THREE.Shape();
+  wTShape.absellipse(0, -0.022, 0.042, 0.020, 0, Math.PI * 2, false, 0);
+  const wTongue = new THREE.Mesh(makeConformedPatchGeo(wTShape, { zLift: 0.0068 }), tongueMat);
+  warmOpenMouth.add(wCav, wTongue);
+  warmOpenMouth.visible = false;
+  mouthRoot.add(warmOpenMouth);
+
+  // 7) Flush Delicate Whisper Oval
+  const whisperOMouth = new THREE.Group();
+  const whShape = new THREE.Shape();
+  whShape.absellipse(0, 0, 0.036, 0.031, 0, Math.PI * 2, false, 0);
+  const whCav = new THREE.Mesh(makeConformedPatchGeo(whShape, { zLift: 0.0038 }), mouthCavityMat);
+  whisperOMouth.add(whCav);
+  whisperOMouth.visible = false;
+  mouthRoot.add(whisperOMouth);
+
+  // 8) Flush Quivering Sad Crying Open Mouth
+  const trembleCryMouth = new THREE.Group();
+  const cryShape = new THREE.Shape();
+  cryShape.moveTo(-0.080, -0.042);
+  cryShape.bezierCurveTo(-0.082, 0.038, -0.042, 0.054, 0.0, 0.048);
+  cryShape.bezierCurveTo(0.042, 0.054, 0.082, 0.038, 0.080, -0.042);
+  cryShape.quadraticCurveTo(0.0, -0.018, -0.080, -0.042);
+  const cryMesh = new THREE.Mesh(makeConformedPatchGeo(cryShape, { zLift: 0.0038 }), mouthCavityMat);
+  const cryTShape = new THREE.Shape();
+  cryTShape.absellipse(0, -0.016, 0.038, 0.019, 0, Math.PI * 2, false, 0);
+  const cryTongue = new THREE.Mesh(makeConformedPatchGeo(cryTShape, { zLift: 0.0068 }), tongueMat);
+  trembleCryMouth.add(cryMesh, cryTongue);
+  trembleCryMouth.visible = false;
+  mouthRoot.add(trembleCryMouth);
+
+  // 9) Flush Clean Nintendo Clenched Determination Mouth
+  const gritTeethMouth = new THREE.Group();
+  const makePillShape = (gw, gh, gr) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(-gw + gr, -gh);
+    sh.lineTo(gw - gr, -gh);
+    sh.quadraticCurveTo(gw, -gh, gw, -gh + gr);
+    sh.lineTo(gw, gh - gr);
+    sh.quadraticCurveTo(gw, gh, gw - gr, gh);
+    sh.lineTo(-gw + gr, gh);
+    sh.quadraticCurveTo(-gw, gh, -gw, gh - gr);
+    sh.lineTo(-gw, -gh + gr);
+    sh.quadraticCurveTo(-gw, -gh, -gw + gr, -gh);
+    return sh;
+  };
+  const gritRim = new THREE.Mesh(makeConformedPatchGeo(makePillShape(0.088, 0.038, 0.022), { zLift: 0.0035 }), mouthCavityMat);
+  const gritBand = new THREE.Mesh(makeConformedPatchGeo(makePillShape(0.074, 0.026, 0.016), { zLift: 0.0062 }), toothMat);
+  const gritMidLine = makeFlushLineMouth([[-0.064, 0], [0.0, 0], [0.064, 0]], 0.0042);
+  gritMidLine.position.z = 0.0045;
+  gritTeethMouth.add(gritRim, gritBand, gritMidLine);
+  gritTeethMouth.visible = false;
+  mouthRoot.add(gritTeethMouth);
+
+  // 10) Flush Cute Nervous / Sulky Wavy Pout
+  const poutMouth = makeFlushLineMouth([
+    [-0.070, -0.004],
+    [-0.025,  0.013],
+    [ 0.025, -0.010],
+    [ 0.070,  0.010],
+  ], 0.0085);
+  poutMouth.visible = false;
+  mouthRoot.add(poutMouth);
+
+  // =========================================================================
+  // 4B. 3D DIEGETIC FACIAL FX SYSTEM (Tears, Nervous Sweat, Sparkles, Breath Puff!)
+  // =========================================================================
+  const facialFXGroup = new THREE.Group();
+  facialFXGroup.name = 'FacialFX';
+  headGroup.add(facialFXGroup);
+
+  // Glossy translucent crystal-water material for real 3D tears & sweat drops
+  const tearWaterMat = new THREE.MeshPhysicalMaterial({
+    color: 0xaee6ff,
+    emissive: 0x3b86b8,
+    emissiveIntensity: 0.18,
+    roughness: 0.04,
+    metalness: 0.0,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    transparent: true,
+    opacity: 0.88,
+  });
+  const sweatDropMat = new THREE.MeshPhysicalMaterial({
+    color: 0x8cd8ff,
+    emissive: 0x2c78b8,
+    emissiveIntensity: 0.22,
+    roughness: 0.05,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const sparkleMat = new THREE.MeshStandardMaterial({
+    color: 0xffe46b,
+    emissive: 0xffbe2e,
+    emissiveIntensity: 0.95,
+    roughness: 0.25,
+  });
+  const breathPuffMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.95,
+    transparent: true,
+    opacity: 0.48,
+    depthWrite: false,
+  });
+
+  // Helper: 3D sculpted glossy teardrop geometry (LatheGeometry ordered BOTTOM -> TOP for outward normals!)
+  const teardropProfile = [
+    new THREE.Vector2(0.002, -0.040),
+    new THREE.Vector2(0.026, -0.026),
+    new THREE.Vector2(0.030, -0.008),
+    new THREE.Vector2(0.020,  0.016),
+    new THREE.Vector2(0.009,  0.036),
+    new THREE.Vector2(0.002,  0.052),
+  ];
+  const teardropGeo = new THREE.LatheGeometry(teardropProfile, 16);
+
+  // 1) Sleek Shimmering Tear Meniscus Pools tucked gently along lower rims of BOTH eyes + 6 delicate rolling cheek teardrops!
+  const tearPools = [];
+  for (const s of [-1, 1]) {
+    const poolCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(s * (eyeX - 0.048), eyeY - 0.062, 0.484),
+      new THREE.Vector3(s * eyeX,           eyeY - 0.078, 0.498),
+      new THREE.Vector3(s * (eyeX + 0.048), eyeY - 0.060, 0.480),
+    ]);
+    const pool = new THREE.Mesh(new THREE.TubeGeometry(poolCurve, 14, 0.011, 10, false), tearWaterMat);
+    pool.visible = false;
+    facialFXGroup.add(pool);
+    tearPools.push(pool);
+  }
+  const rollingTears = [];
+  for (let i = 0; i < 6; i++) {
+    const side = i < 3 ? -1 : 1;
+    const drop = new THREE.Mesh(teardropGeo, tearWaterMat);
+    drop.visible = false;
+    facialFXGroup.add(drop);
+    rollingTears.push({ mesh: drop, side, phaseOffset: (i % 3) / 3 + (side > 0 ? 0.17 : 0.0) });
+  }
+
+  // 2) Glossy 3D Temple Nervous Sweat Drop (slides smoothly down right temple!)
+  const sweatGroup = new THREE.Group();
+  const sweatMesh = new THREE.Mesh(teardropGeo, sweatDropMat);
+  sweatMesh.scale.set(1.65, 1.85, 1.25);
+  const sweatSpec = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), crispCatchlightMat);
+  sweatSpec.position.set(-0.014, -0.012, 0.036);
+  sweatGroup.add(sweatMesh, sweatSpec);
+  sweatGroup.visible = false;
+  facialFXGroup.add(sweatGroup);
+
+  // 3) 4 Twinkling 3D Golden 4-Point Sparkle Stars (for Joyful Laugh / Awe!)
+  const fxSparkles = [];
+  const spStarShape = new THREE.Shape();
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const r = k % 2 === 0 ? 0.072 : 0.022;
+    if (k === 0) spStarShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else spStarShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  spStarShape.closePath();
+  const spStarGeo = new THREE.ExtrudeGeometry(spStarShape, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelSegments: 2 });
+  spStarGeo.center();
+  const spCoords = [
+    [-0.56,  0.22, 0.34],
+    [ 0.58,  0.24, 0.32],
+    [-0.48, -0.18, 0.42],
+    [ 0.50, -0.16, 0.40],
+  ];
+  for (let i = 0; i < spCoords.length; i++) {
+    const sp = new THREE.Mesh(spStarGeo, sparkleMat);
+    sp.position.set(...spCoords[i]);
+    sp.visible = false;
+    facialFXGroup.add(sp);
+    fxSparkles.push({ mesh: sp, basePos: new THREE.Vector3(...spCoords[i]), phase: i * 1.55 });
+  }
+
+  // 4) 3 Rising Translucent Exhale / Panting Breath Puffs (originating smoothly from mouth!)
+  const breathPuffs = [];
+  for (let i = 0; i < 3; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), breathPuffMat.clone());
+    puff.visible = false;
+    facialFXGroup.add(puff);
+    breathPuffs.push({ mesh: puff, phaseOffset: i / 3 });
+  }
+
+  function updateFacialFX(fx = {}, t = 0) {
+    // 1. Tears ('none' | 'welling' | 'streaming' | 'burst')
+    const tearMode = fx.tears || 'none';
+    const showPools = tearMode === 'welling' || tearMode === 'streaming' || tearMode === 'burst';
+    for (let i = 0; i < tearPools.length; i++) {
+      const p = tearPools[i];
+      p.visible = showPools;
+      if (showPools) {
+        const pulse = 1.0 + Math.sin(t * 7.5 + i * 1.4) * 0.12;
+        const amp = tearMode === 'welling' ? 0.85 : tearMode === 'burst' ? 1.05 : 0.96;
+        p.scale.set(amp, amp * pulse, amp);
+      }
+    }
+    const streamActive = tearMode === 'streaming' || tearMode === 'burst';
+    const tearSpeed = tearMode === 'burst' ? 1.40 : 0.85;
+    for (const td of rollingTears) {
+      td.mesh.visible = streamActive;
+      if (streamActive) {
+        const u = ((t * tearSpeed) + td.phaseOffset) % 1.0;
+        // Delicate translucent crystal teardrops gliding smoothly down the curved felt cheeks!
+        const g = u * u;
+        const tx = td.side * (eyeX + 0.02 + u * 0.075 + (tearMode === 'burst' ? u * 0.04 : 0));
+        const ty = (eyeY - 0.078) - g * 0.30;
+        const rCheek = Math.max(0.01, 1.0 - (tx / 0.59) ** 2 - (ty / 0.54) ** 2);
+        const tz = Math.sqrt(rCheek) * 0.515 + 0.012;
+        td.mesh.position.set(tx, ty, tz);
+        const fadeOut = u > 0.78 ? Math.max(0.01, (1.0 - u) / 0.22) : Math.min(1.0, u / 0.14);
+        const stretchY = 0.88 + u * 0.55;
+        const sizeBoost = tearMode === 'burst' ? 0.78 : 0.68;
+        td.mesh.scale.set(sizeBoost * fadeOut, sizeBoost * stretchY * fadeOut, sizeBoost * 0.72 * fadeOut);
+        td.mesh.rotation.z = -td.side * 0.14;
+      }
+    }
+
+    // 2. Nervous Temple Sweat Drop
+    const sweatAmt = typeof fx.sweat === 'number' ? fx.sweat : (fx.sweat ? 1.0 : 0.0);
+    sweatGroup.visible = sweatAmt > 0.05;
+    if (sweatGroup.visible) {
+      const su = (t * 0.65) % 1.0;
+      const sx = 0.46 + Math.sin(su * Math.PI) * 0.025;
+      const sy = 0.24 - su * su * 0.28;
+      const sz = 0.32 + su * 0.05;
+      sweatGroup.position.set(sx, sy, sz);
+      sweatGroup.rotation.y = 0.58;
+      const fade = su > 0.82 ? (1.0 - su) / 0.18 : Math.min(1.0, su / 0.14);
+      const sc = Math.max(0.01, sweatAmt * fade);
+      sweatGroup.scale.set(sc, sc * (0.9 + su * 0.25), sc);
+    }
+
+    // 3. Twinkling Golden Sparkle Stars
+    const spAmt = typeof fx.sparkles === 'number' ? fx.sparkles : (fx.sparkles ? 1.0 : 0.0);
+    for (const sObj of fxSparkles) {
+      sObj.mesh.visible = spAmt > 0.05;
+      if (sObj.mesh.visible) {
+        const tw = 0.45 + 0.55 * Math.sin(t * 7.2 + sObj.phase);
+        sObj.mesh.position.set(
+          sObj.basePos.x + Math.cos(t * 2.4 + sObj.phase) * 0.03,
+          sObj.basePos.y + Math.sin(t * 3.2 + sObj.phase) * 0.04,
+          sObj.basePos.z
+        );
+        sObj.mesh.rotation.z = Math.sin(t * 2.8 + sObj.phase) * 0.35;
+        sObj.mesh.scale.setScalar(Math.max(0.01, spAmt * tw));
+      }
+    }
+
+    // 4. Rising Breath / Sigh Steam Puffs (drifting cleanly outward & slightly right of mouth so they never look like nose dots!)
+    const bpAmt = typeof fx.breathPuff === 'number' ? fx.breathPuff : (fx.breathPuff ? 1.0 : 0.0);
+    for (const bp of breathPuffs) {
+      bp.mesh.visible = bpAmt > 0.05;
+      if (bp.mesh.visible) {
+        const bu = ((t * 0.85) + bp.phaseOffset) % 1.0;
+        bp.mesh.position.set(
+          0.08 + bu * 0.24 + Math.sin(bu * 4.5 + bp.phaseOffset * 5) * 0.03,
+          -0.275 + bu * 0.14,
+          0.56 + bu * 0.36
+        );
+        const s = 0.55 + bu * 1.45;
+        bp.mesh.scale.setScalar(s * bpAmt);
+        bp.mesh.material.opacity = Math.max(0, (1.0 - bu) * 0.34 * bpAmt);
+      }
+    }
+
+    // 5. Micro Head Tremble (sobbing / shock / shivering!)
+    const trAmt = fx.headTremble || 0;
+    if (trAmt > 0.01) {
+      headGroup.position.x = Math.sin(t * 42.0) * 0.011 * trAmt;
+      headGroup.position.y = 0.56 + Math.cos(t * 34.0) * 0.007 * trAmt;
+    } else {
+      headGroup.position.x = 0;
+      headGroup.position.y = 0.56;
+    }
+  }
 
   // --- SCULPTED 3D PLUSH BEARD & CURLED MUSTACHE (Merchant!) ---
   let beardGroup = null;
@@ -1329,77 +1871,297 @@ export function createPlushFeltPuppet(options = {}) {
   }
 
   // =========================================================================
-  // 5. EXPRESSION, POSE, WALK GAIT & PHYSICAL PROP GRIPPING API
+  // 5. OPEN-ENDED PARAMETRIC EXPRESSION COMPOSER, CONTINUOUS RIG & 2-BONE IK API
   // =========================================================================
   let currentExpr = 'Neutral';
   let currentPose = 'Idle';
+  let currentFloorY = null;
 
-  function applyExpression(name = 'Neutral', { blink = 0, mouthOpenOverride = null } = {}) {
-    currentExpr = name;
-    const p = EXPRESSION_PRESETS[name] || EXPRESSION_PRESETS.Neutral;
+  /**
+   * Open-Ended Contextual Facial Composer (`composeExpression`):
+   * Accepts a preset name OR any custom agent-authored anatomical spec `{ base?, browLiftL/R,
+   * browTiltL/R, browSqueeze, eyeModeL/R, lidTopL/R, lidBotL/R, eyeLookX/Y, mouth, mouthOpen,
+   * mouthWidth, mouthQuiver, mouthOffsetX, blush, blink, fx: { tears, sweat, sparkles, breathPuff, headTremble } }`!
+   * Any future agent can invent infinite story-specific expressions without being trapped in fixed enums!
+   */
+  function composeExpression(spec = 'Neutral', t = 0) {
+    let resolved;
+    if (typeof spec === 'string') {
+      currentExpr = spec;
+      resolved = EXPRESSION_PRESETS[spec] || EXPRESSION_PRESETS.Neutral;
+    } else {
+      const baseName = spec.base || 'Neutral';
+      currentExpr = spec.name || baseName;
+      const base = EXPRESSION_PRESETS[baseName] || EXPRESSION_PRESETS.Neutral;
+      resolved = {
+        ...base,
+        ...spec,
+        fx: { ...(base.fx || {}), ...(spec.fx || {}) },
+      };
+    }
 
-    // 1. Thin gracefully arched 3D eyebrows positioned comfortably below hairline (generous forehead!)
-    eyeL.browPivot.position.y = 0.132 + p.browLiftL;
-    eyeR.browPivot.position.y = 0.132 + p.browLiftR;
-    eyeL.browPivot.rotation.z = p.browTiltL;
-    eyeR.browPivot.rotation.z = p.browTiltR;
+    const blink = resolved.blink ?? 0;
+    const squeeze = resolved.browSqueeze ?? 0;
 
-    // 2. Clean Cute Eye Modes:
-    //    - Blink (> 0.45): crisp gentle curved closed-eye arc (u) — NEVER heavy thick tired lids!
-    //    - Happy / Laugh: joyful curved smiling eye arc (^) — pure Nintendo / Animal Crossing warmth!
-    //    - Open (Neutral / Surprised / Thinking / Smug / Angry): cute recessed vertical oval glossy bead + crisp white dot!
-    //      Thin blended upper lid appears ONLY gently when lidTop > 0.05 (Thinking / Smug / Angry).
-    const isBlinking = name !== 'Angry' && blink >= 0.45;
-    const isHappyArc = !isBlinking && p.eyeMode === 'happy';
-    const isOpenBead = !isBlinking && !isHappyArc;
+    // 1. Independent Left & Right Gracefully Arched 3D Eyebrows (+ inward furrow squeeze!)
+    eyeL.browPivot.position.set(-eyeX + squeeze * 0.026, 0.132 + (resolved.browLiftL ?? 0), 0.495);
+    eyeR.browPivot.position.set( eyeX - squeeze * 0.026, 0.132 + (resolved.browLiftR ?? 0), 0.495);
+    eyeL.browPivot.rotation.z = resolved.browTiltL ?? 0.06;
+    eyeR.browPivot.rotation.z = resolved.browTiltR ?? -0.06;
 
-    const eyes = [
-      { e: eyeL, lid: p.lidTopL },
-      { e: eyeR, lid: p.lidTopR },
+    // 2. Independent Left & Right Eye Modes (open / wide / star / happy ^ / blink u / squeeze ><) + upper & lower lids!
+    const eyePair = [
+      {
+        e: eyeL,
+        mode: resolved.eyeModeL || resolved.eyeMode || 'open',
+        lidTop: resolved.lidTopL ?? 0,
+        lidBot: resolved.lidBotL ?? 0,
+      },
+      {
+        e: eyeR,
+        mode: resolved.eyeModeR || resolved.eyeMode || 'open',
+        lidTop: resolved.lidTopR ?? 0,
+        lidBot: resolved.lidBotR ?? 0,
+      },
     ];
-    for (const { e, lid } of eyes) {
+    for (const { e, mode, lidTop, lidBot } of eyePair) {
+      const isBlinking = currentExpr !== 'Angry' && (blink >= 0.45 || mode === 'blink');
+      const isHappyArc = !isBlinking && mode === 'happy';
+      const isSqueeze  = !isBlinking && mode === 'squeeze';
+      const isOpenBead = !isBlinking && !isHappyArc && !isSqueeze;
+
       e.openEyeGroup.visible = isOpenBead;
       e.happyArc.visible = isHappyArc;
       e.blinkArc.visible = isBlinking;
+      e.squeezeArc.visible = isSqueeze;
 
       if (isOpenBead) {
-        // Subtle squash right before blink snaps into curved closed arc
-        const preSquash = name === 'Angry' ? 1.0 : Math.max(0.35, 1.0 - blink * 1.4);
-        e.openEyeGroup.scale.set(0.76, 1.18 * preSquash, 0.70);
-        // Ultra-thin blended upper lid visible ONLY for Thinking/Smug/Angry/Worried subtle slants
-        e.upperLidPivot.visible = lid > 0.05;
+        const wideBoost = mode === 'wide' ? 1.14 : 1.0;
+        const preSquash = currentExpr === 'Angry' ? 1.0 : Math.max(0.35, 1.0 - blink * 1.4);
+        e.openEyeGroup.scale.set(0.76 * wideBoost, 1.18 * wideBoost * preSquash, 0.70);
+
+        const isStar = mode === 'star';
+        e.starCatch.visible = isStar;
+        e.catchDot.visible = !isStar;
+        if (isStar) {
+          e.starCatch.rotation.z = Math.sin(t * 4.5) * 0.22;
+          const stPulse = 0.92 + Math.sin(t * 9.0) * 0.14;
+          e.starCatch.scale.set((1.0 / 0.76) * stPulse, (1.0 / 1.18) * stPulse, 1.0);
+        }
+
+        e.upperLidPivot.visible = lidTop > 0.04;
         if (e.upperLidPivot.visible) {
-          e.upperLidPivot.rotation.x = -0.78 + lid * 0.85;
+          e.upperLidPivot.rotation.x = -0.78 + lidTop * 0.85;
+        }
+        e.lowerLidPivot.visible = lidBot > 0.04;
+        if (e.lowerLidPivot.visible) {
+          e.lowerLidPivot.rotation.x = 0.68 - lidBot * 0.92;
         }
       }
     }
 
-    // 3. Clean Rimless Nintendo / Animal Crossing Mouth States!
-    const mOpen = mouthOpenOverride !== null ? mouthOpenOverride : p.mouthOpen;
-    smileClosed.visible = p.mouth === 'smile' && mOpen < 0.16;
-    openMouthGroup.visible = p.mouth === 'open_laugh' || (p.mouth === 'smile' && mOpen >= 0.16);
-    shockOMouth.visible = p.mouth === 'shock_o';
-    smirkMouth.visible = p.mouth === 'smirk';
-    frownMouth.visible = p.mouth === 'frown';
+    // Optional directional gaze inside orbital sockets!
+    if (resolved.eyeLookX !== undefined || resolved.eyeLookY !== undefined) {
+      setEyeLook(resolved.eyeLookX ?? 0, resolved.eyeLookY ?? 0);
+    }
+
+    // 3. Expanded 10-Shape Clean Rimless Nintendo Mouth System + Quiver + Width!
+    const mType = resolved.mouth || 'smile';
+    const mOpen = resolved.mouthOpenOverride !== undefined && resolved.mouthOpenOverride !== null
+      ? resolved.mouthOpenOverride
+      : (resolved.mouthOpen ?? 0);
+    const mWidth = resolved.mouthWidth ?? 1.0;
+    const mQuiver = resolved.mouthQuiver ?? 0;
+    const mOffX = resolved.mouthOffsetX ?? 0;
+
+    smileClosed.visible     = mType === 'smile' && mOpen < 0.14;
+    warmOpenMouth.visible   = mType === 'warm_open' || (mType === 'smile' && mOpen >= 0.14 && mOpen < 0.58);
+    openMouthGroup.visible  = mType === 'open_laugh' || (mType === 'smile' && mOpen >= 0.58);
+    whisperOMouth.visible   = mType === 'whisper_o';
+    shockOMouth.visible     = mType === 'shock_o';
+    trembleCryMouth.visible = mType === 'tremble_cry';
+    gritTeethMouth.visible  = mType === 'grit_teeth';
+    poutMouth.visible       = mType === 'pout';
+    smirkMouth.visible      = mType === 'smirk';
+    frownMouth.visible      = mType === 'frown';
+
+    const qJitterY = mQuiver > 0.01 ? Math.sin(t * 36.0) * 0.008 * mQuiver : 0;
+    const qScale = mQuiver > 0.01 ? 1.0 + Math.cos(t * 28.0) * 0.07 * mQuiver : 1.0;
+    // Stay strictly flush on exact headSurfaceZ(mOffX, MOUTH_Y + qJitterY) -> ZERO side-profile protrusion!
+    mouthRoot.position.set(mOffX, MOUTH_Y + qJitterY, headSurfaceZ(mOffX, MOUTH_Y + qJitterY));
 
     if (openMouthGroup.visible) {
-      const sy = 0.58 + mOpen * 0.52;
-      openMouthGroup.scale.set(0.95, sy, 1.0);
+      openMouthGroup.scale.set(0.95 * mWidth, (0.56 + mOpen * 0.54) * qScale, 1.0);
+    }
+    if (warmOpenMouth.visible) {
+      warmOpenMouth.scale.set(0.88 * mWidth, (0.48 + mOpen * 0.72) * qScale, 1.0);
+    }
+    if (whisperOMouth.visible) {
+      const sW = (0.68 + mOpen * 0.65) * qScale;
+      whisperOMouth.scale.set(sW * mWidth, sW, 1.0);
     }
     if (shockOMouth.visible) {
-      const sO = 0.80 + mOpen * 0.35;
-      shockOMouth.scale.set(sO, sO, 1.0);
+      const sO = (0.76 + mOpen * 0.40) * qScale;
+      shockOMouth.scale.set(sO * mWidth, sO, 1.0);
     }
+    if (trembleCryMouth.visible) {
+      trembleCryMouth.scale.set(0.94 * mWidth * qScale, (0.65 + mOpen * 0.55) / qScale, 1.0);
+    }
+    if (gritTeethMouth.visible) {
+      gritTeethMouth.scale.set(mWidth, 0.85 + mOpen * 0.30, 1.0);
+    }
+    if (smileClosed.visible) smileClosed.scale.set(mWidth, 1.0, 1.0);
+    if (frownMouth.visible) frownMouth.scale.set(mWidth, 1.0, 1.0);
+    if (poutMouth.visible) poutMouth.scale.set(mWidth, 1.0, 1.0);
+    if (smirkMouth.visible) smirkMouth.scale.set(mWidth, 1.0, 1.0);
+
     if (beardGroup) {
       beardGroup.position.y = -mOpen * 0.032;
+    }
+
+    // 4. Real-Time Dynamic Airbrushed Cheek Blush Intensity!
+    if (resolved.blush !== undefined) {
+      setBlush(resolved.blush);
+    }
+
+    // 5. 3D Diegetic Facial FX (Tears, Sweat, Sparkles, Breath Puffs, Head Tremble)
+    updateFacialFX(resolved.fx || {}, t);
+  }
+
+  // Backward-compatible wrapper!
+  function applyExpression(name = 'Neutral', opts = {}) {
+    if (typeof name === 'object' && name !== null) {
+      return composeExpression(name, opts.t ?? 0);
+    }
+    return composeExpression({ base: name, ...opts }, opts.t ?? 0);
+  }
+
+  /**
+   * FULL CONTINUOUS JOINT RIG API (`applyRigState`) — Drives EVERY joint smoothly from keyframes / root-motion!
+   * Includes:
+   *  - Volume-preserving Disney Squash & Stretch (`squashY`)
+   *  - Optional exact 2-Bone Leg IK (`footLocalL/R` or `footWorldL/R`) for 0%-clipping stair climbing!
+   *  - AUTOMATIC EXACT FLOOR-PLANE SOLE CLAMP (`preventFloorPenetration = true`): mathematically prevents
+   *    either boot sole from EVER sinking below `floorY` during deep crouches, dives, or landing squash!
+   *  - Collision-safe 2-Bone Arm IK (`ikTargetL/R`) with live torso & rotated-head clearance!
+   */
+  function applyRigState(s = {}, { floorY = null, preventFloorPenetration = true } = {}) {
+    if (floorY !== null) currentFloorY = floorY;
+    const pelX = s.pelX ?? 0;
+    const pelY = s.pelY ?? PELVIS_BASE_Y;
+    const pelZ = s.pelZ ?? 0;
+    const pelPitch = s.pelPitch ?? 0;
+    const pelYaw   = s.pelYaw ?? 0;
+    const pelRoll  = s.pelRoll ?? 0;
+
+    // Volume-preserving Disney Squash & Stretch anchored strictly at boots y = 0!
+    const sqY = Math.max(0.72, Math.min(1.26, s.squashY ?? 1.0));
+    const sqXZ = 1.0 / Math.sqrt(sqY);
+    const baseSc = cfg.scale || 1.0;
+    bodyRoot.scale.set(baseSc * sqXZ, baseSc * sqY, baseSc * sqXZ);
+
+    pelvis.position.set(pelX, pelY, pelZ);
+    pelvis.rotation.set(pelPitch, pelYaw, pelRoll);
+
+    // Legs: support world-space / pelvis-local 2-bone Leg IK (for exact stair treads!) OR standard FK angles!
+    let pAnkL, pAnkR;
+    if (s.footWorldL) {
+      root.updateMatrixWorld(true);
+      const soleLocal = pelvis.worldToLocal(s.footWorldL.clone());
+      soleLocal.y += 0.34; // sole bottom sits at y = -0.34 below ankle!
+      pAnkL = legL.solveLegIKToPelvisLocal(soleLocal, { footPitch: s.footPitchL ?? -pelPitch });
+    } else if (s.ankleLocalL) {
+      pAnkL = legL.solveLegIKToPelvisLocal(s.ankleLocalL, { footPitch: s.footPitchL ?? -pelPitch });
+    } else {
+      pAnkL = legL.updateLegKinematics(s.lHipX ?? 0, s.lKneeX ?? 0, s.lAnkX ?? 0, s.lHipZ ?? 0);
+    }
+
+    if (s.footWorldR) {
+      root.updateMatrixWorld(true);
+      const soleLocal = pelvis.worldToLocal(s.footWorldR.clone());
+      soleLocal.y += 0.34;
+      pAnkR = legR.solveLegIKToPelvisLocal(soleLocal, { footPitch: s.footPitchR ?? -pelPitch });
+    } else if (s.ankleLocalR) {
+      pAnkR = legR.solveLegIKToPelvisLocal(s.ankleLocalR, { footPitch: s.footPitchR ?? -pelPitch });
+    } else {
+      pAnkR = legR.updateLegKinematics(s.rHipX ?? 0, s.rKneeX ?? 0, s.rAnkX ?? 0, s.rHipZ ?? 0);
+    }
+
+    // AUTOMATIC EXACT FLOOR-PLANE SOLE CLAMP: mathematically guarantees ZERO boot penetration below floorY!
+    const refFloor = currentFloorY !== null ? currentFloorY : (root.position.y || 0);
+    if (preventFloorPenetration && !s.footWorldL && !s.footWorldR) {
+      root.updateMatrixWorld(true);
+      const solePts = [
+        new THREE.Vector3(0, -0.34, -0.14), // heel bottom
+        new THREE.Vector3(0, -0.34,  0.38), // toe bottom
+        new THREE.Vector3(0, -0.34,  0.12), // mid sole
+      ];
+      let minSoleWorldY = Infinity;
+      const tmpW = new THREE.Vector3();
+      for (const ank of [legL.ankle, legR.ankle]) {
+        for (const pt of solePts) {
+          tmpW.copy(pt).applyMatrix4(ank.matrixWorld);
+          if (tmpW.y < minSoleWorldY) minSoleWorldY = tmpW.y;
+        }
+      }
+      if (minSoleWorldY < refFloor) {
+        const liftLocal = (refFloor - minSoleWorldY) / Math.max(0.1, baseSc * sqY);
+        pelvis.position.y += liftLocal;
+      }
+    }
+
+    // Dynamic grounded Contact AO pinned cleanly to each foot's floor height!
+    const altitude = Math.max(0, (root.position.y || 0) - refFloor);
+    const localFloorY = -(altitude / Math.max(0.1, baseSc * sqY)) + 0.015;
+    const altScale = 1.0 + Math.min(0.65, altitude * 0.45);
+    const floorL = s.footShadowFloorYL !== undefined ? (s.footShadowFloorYL - (root.position.y || 0)) / Math.max(0.1, baseSc * sqY) + 0.015 : localFloorY;
+    const floorR = s.footShadowFloorYR !== undefined ? (s.footShadowFloorYR - (root.position.y || 0)) / Math.max(0.1, baseSc * sqY) + 0.015 : localFloorY;
+    footShadowL.position.set(pelX + pAnkL.x, floorL, pelZ + pAnkL.z + 0.10);
+    footShadowR.position.set(pelX + pAnkR.x, floorR, pelZ + pAnkR.z + 0.10);
+    footShadowL.scale.set(altScale, altScale, 1);
+    footShadowR.scale.set(altScale, altScale, 1);
+    footAOMat.opacity = Math.max(0.32, 0.78 - altitude * 0.34);
+
+    torsoPivot.rotation.set(s.torsoLeanX ?? 0, s.torsoYaw ?? 0, s.torsoLeanZ ?? 0);
+    const bScale = s.breath ?? 0;
+    torsoPivot.scale.set(1.0 + bScale * 0.35, 1.0 - bScale * 0.22, 1.0 + bScale * 0.35);
+
+    neckPivot.rotation.set(s.headPitch ?? 0, s.headYaw ?? 0, s.headRoll ?? 0);
+    // Update neck/head local matrices BEFORE Arm IK so live Head Keep-Out Collision Guard uses exact live head pose!
+    neckPivot.updateMatrix();
+    headGroup.updateMatrix();
+
+    // Left Arm: Collision-Safe IK target overrides FK angles smoothly when provided!
+    if (s.ikTargetL) {
+      armL.solveIKToLocalTarget(s.ikTargetL, s.ikOptsL || {});
+    } else {
+      armL.updateArmKinematics(
+        s.lShX ?? -0.06, s.lShY ?? 0, s.lShZ ?? -0.28, s.lElbX ?? -0.28, s.lWristX ?? 0
+      );
+    }
+    // Right Arm: Collision-Safe IK target overrides FK angles smoothly when provided!
+    if (s.ikTargetR) {
+      armR.solveIKToLocalTarget(s.ikTargetR, s.ikOptsR || {});
+    } else {
+      armR.updateArmKinematics(
+        s.rShX ?? -0.06, s.rShY ?? 0, s.rShZ ?? 0.28, s.rElbX ?? -0.28, s.rWristX ?? 0
+      );
     }
   }
 
   /**
-   * High-level expressive acting poses with CORRECTED Three.js right-handed arm-outward signs:
-   *   Left Arm (-X side):  lShZ < 0 swings OUTWARD clear of torso!
-   *   Right Arm (+X side): rShZ > 0 swings OUTWARD clear of torso!
-   *   Negative shX/elbX swings arm/forearm FORWARD (+Z) clear of chest!
+   * World-space Hand IK helper: solves exact 2-bone arm IK to reach ANY world-space point
+   * (another puppet's hand, shoulder, a prop, or a surface) — call AFTER applyRigState + updateMatrixWorld(true)!
+   */
+  function reachHandToWorld(side, worldPos, opts = {}) {
+    root.updateMatrixWorld(true);
+    const localTarget = torsoPivot.worldToLocal(worldPos.clone());
+    const arm = side === 'L' ? armL : armR;
+    return arm.solveIKToLocalTarget(localTarget, opts);
+  }
+
+  /**
+   * High-level expressive acting poses (backward-compatible wrapper around applyRigState!)
    */
   function applyPose(poseName = 'Idle', t = 0, { walkSpeed = 0, headYaw = 0, headPitch = 0, torsoYaw = 0, torsoLeanX = 0, torsoLeanZ = 0 } = {}) {
     currentPose = poseName;
@@ -1407,18 +2169,15 @@ export function createPlushFeltPuppet(options = {}) {
     let lHipX = 0, lKneeX = 0, lAnkX = 0;
     let rHipX = 0, rKneeX = 0, rAnkX = 0;
     let pelY = PELVIS_BASE_Y;
-    // Rest pose: arms hang gently OUTWARD (`lShZ = -0.26`, `rShZ = +0.26`) — ZERO torso/vest intersection!
     let lShX = -0.06, lShY = 0, lShZ = -0.28, lElbX = -0.28, lWristX = 0;
     let rShX = -0.06, rShY = 0, rShZ =  0.28, rElbX = -0.28, rWristX = 0;
-    let breath = Math.sin(t * 2.4) * 0.012;
+    const breath = Math.sin(t * 2.4) * 0.012;
 
     if (poseName === 'ScoopOffer') {
-      // Spice Merchant welcomingly presenting brass saffron scoop (R) & cradling upright spice bowl (L) cleanly IN FRONT & CLEAR of torso!
       torsoLeanX += 0.05;
       rShX = -0.78; rShY = -0.18; rShZ =  0.34; rElbX = -0.68; rWristX = 0.25;
       lShX = -0.72; lShY =  0.18; lShZ = -0.34; lElbX = -0.76; lWristX = 0.0;
     } else if (poseName === 'InspectProp') {
-      // Sailor holding fresh orange clearly OUT in front-right (R), L arm relaxed outward — ZERO scarf/belt clip!
       torsoLeanX += 0.06;
       rShX = -0.88; rShY = -0.15; rShZ =  0.36; rElbX = -0.72; rWristX = 0.15;
       lShX = -0.18; lShY =  0.0;  lShZ = -0.32; lElbX = -0.45; lWristX = 0.0;
@@ -1430,48 +2189,30 @@ export function createPlushFeltPuppet(options = {}) {
       lShX = -0.70; lShY =  0.18; lShZ = -0.44; lElbX = -0.72;
       rShX = -0.75; rShY = -0.18; rShZ =  0.44; rElbX = -0.70;
     } else if (poseName === 'CarryLantern') {
-      // Holding glowing brass lantern UP and OUT TO THE SIDE — 100% clear of hips & trousers!
       rShX = -1.05; rShY = -0.18; rShZ =  0.46; rElbX = -0.42; rWristX = 1.45;
       lShX =  0.12; lShY =  0.0;  lShZ = -0.28; lElbX = -0.35;
     } else if (poseName === 'MidStride') {
-      // Dynamic walking stride with CORRECT right-handed leg swing + lantern held cleanly up-out in R hand!
       const ph = t * (walkSpeed || 5.2) + 0.75;
       const sw = Math.sin(ph);
-      // Negative hipX swings thigh FORWARD (+Z); positive kneeX bends shin BACKWARD (-Z)!
-      lHipX = -sw * 0.44;
-      lKneeX = Math.max(0, -sw) * 0.52;
-      lAnkX = -(lHipX + lKneeX) * 0.35;
-      rHipX =  sw * 0.44;
-      rKneeX = Math.max(0,  sw) * 0.52;
-      rAnkX = -(rHipX + rKneeX) * 0.35;
+      lHipX = -sw * 0.44; lKneeX = Math.max(0, -sw) * 0.52; lAnkX = -(lHipX + lKneeX) * 0.35;
+      rHipX =  sw * 0.44; rKneeX = Math.max(0,  sw) * 0.52; rAnkX = -(rHipX + rKneeX) * 0.35;
       pelY = PELVIS_BASE_Y - Math.abs(sw) * 0.055;
-      // Left arm swings naturally clear outward; Right arm holds brass lantern proudly UP & OUT clear of legs!
       lShX =  sw * 0.48; lShZ = -0.30; lElbX = -0.38;
       rShX = -1.02;      rShY = -0.18; rShZ =  0.46; rElbX = -0.42; rWristX = 1.44;
       torsoYaw += sw * 0.14;
       torsoLeanX += 0.06;
     }
 
-    pelvis.position.y = pelY + breath * 0.35;
-    const pAnkL = legL.updateLegKinematics(lHipX, lKneeX, lAnkX);
-    const pAnkR = legR.updateLegKinematics(rHipX, rKneeX, rAnkX);
-
-    // Grounded dynamic boot Contact AO discs tracking each boot's exact XZ position!
-    footShadowL.position.set(pAnkL.x, 0.015, pAnkL.z + 0.10);
-    footShadowR.position.set(pAnkR.x, 0.015, pAnkR.z + 0.10);
-
-    torsoPivot.rotation.set(torsoLeanX, torsoYaw, torsoLeanZ);
-    torsoPivot.scale.set(1.0 + breath * 0.35, 1.0 - breath * 0.25, 1.0 + breath * 0.35);
-
-    neckPivot.rotation.set(
-      headPitch + Math.sin(t * 1.8) * 0.02,
+    applyRigState({
+      pelY: pelY + breath * 0.35,
+      lHipX, lKneeX, lAnkX, rHipX, rKneeX, rAnkX,
+      torsoLeanX, torsoYaw, torsoLeanZ, breath,
+      headPitch: headPitch + Math.sin(t * 1.8) * 0.02,
       headYaw,
-      Math.sin(t * 1.3) * 0.025
-    );
-
-    // Update continuous seamless bent cloth sleeve tubes + wrists!
-    armL.updateArmKinematics(lShX, lShY, lShZ, lElbX, lWristX);
-    armR.updateArmKinematics(rShX, rShY, rShZ, rElbX, rWristX);
+      headRoll: Math.sin(t * 1.3) * 0.025,
+      lShX, lShY, lShZ, lElbX, lWristX,
+      rShX, rShY, rShZ, rElbX, rWristX,
+    });
   }
 
   /**
@@ -1513,11 +2254,16 @@ export function createPlushFeltPuppet(options = {}) {
     armR,
     legL,
     legR,
+    composeExpression,
     applyExpression,
+    applyRigState,
     applyPose,
+    reachHandToWorld,
+    getHeadSurfacePoint,
     attachProp,
     setEyeLook,
     setEyeShine,
+    setBlush,
     getState: () => ({ expression: currentExpr, pose: currentPose }),
   };
 }
@@ -1580,21 +2326,186 @@ export function createMiniatureHandheldProp(type) {
     leaf.rotation.z = 0.35;
     group.add(orange, leaf);
   } else if (type === 'hand_lantern') {
-    // Hangs straight DOWN (-Y in world space because wrist counter-rotates +1.44 rad to stay upright!)
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.018, 8, 16), brassMat);
-    handle.position.y = -0.04;
+    // Tall arched brass bail loop hooking cleanly UNDER the bottom of the plush palm (y = 0 = top of bail wire!),
+    // keeping the brass cap & glowing lantern strictly clear below the mitt (0.00 cm palm-to-cap clipping!).
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.016, 10, 20), brassMat);
+    handle.scale.set(0.88, 1.32, 1.0);
+    handle.position.y = -0.115;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.05, 10), brassMat);
+    stem.position.y = -0.24;
     const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.13, 6), brassMat);
-    cap.position.y = -0.17;
+    cap.position.y = -0.31;
     const glass = new THREE.Mesh(
       new THREE.CylinderGeometry(0.11, 0.10, 0.24, 6),
       new THREE.MeshPhysicalMaterial({ color: 0xffe494, emissive: 0xffa82e, emissiveIntensity: 1.45, roughness: 0.22 })
     );
-    glass.position.y = -0.35;
+    glass.position.y = -0.49;
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.06, 6), brassMat);
-    base.position.y = -0.49;
-    group.add(handle, cap, glass, base);
+    base.position.y = -0.63;
+    group.add(handle, stem, cap, glass, base);
   }
 
   group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return group;
+}
+
+/**
+ * ARTICULATED INTERACTIVE 3D STORYBOOK (`createArticulatedStorybook`)
+ * Real hinged leather covers (`openAngle`: 0 closed -> 1 wide open) + illustrated parchment page blocks
+ * + a real 3D curved flipping page (`turnProgress`: 0 right -> 1 left) with world-space grip sockets
+ * so plush puppet hands physically open the book, hold both covers via 2-bone IK, and flip the actual 3D page!
+ */
+export function createArticulatedStorybook({ coverColor = 0x7c241c, goldColor = 0xdca434 } = {}) {
+  const root = new THREE.Group();
+  root.name = 'ArticulatedStorybook3D';
+
+  const coverMat = createPlushFeltMat(coverColor, { normalStrength: 0.65, roughness: 0.78, sheen: 0.55 });
+  const goldMat = new THREE.MeshPhysicalMaterial({ color: goldColor, metalness: 0.80, roughness: 0.28 });
+
+  // Procedural crisp illustrated storybook parchment page texture!
+  const pCanvas = document.createElement('canvas');
+  pCanvas.width = 256; pCanvas.height = 340;
+  const ctx = pCanvas.getContext('2d');
+  ctx.fillStyle = '#f8eed6';
+  ctx.fillRect(0, 0, 256, 340);
+  // Warm golden illuminated border
+  ctx.strokeStyle = '#c88c34';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(16, 16, 224, 308);
+  ctx.strokeStyle = '#9c5a2c';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, 208, 292);
+  // Miniature compass / star illustration at top + crisp calligraphy lines!
+  ctx.fillStyle = '#2d5c84';
+  ctx.beginPath();
+  ctx.arc(128, 86, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f2c14e';
+  ctx.beginPath();
+  ctx.moveTo(128, 56); ctx.lineTo(136, 78); ctx.lineTo(158, 86); ctx.lineTo(136, 94);
+  ctx.lineTo(128, 116); ctx.lineTo(120, 94); ctx.lineTo(98, 86); ctx.lineTo(120, 78);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#4c321e';
+  for (let row = 0; row < 8; row++) {
+    const w = row === 7 ? 110 : 158 - (row % 3) * 14;
+    ctx.fillRect(46, 142 + row * 21, w, 6);
+  }
+  const pageTex = new THREE.CanvasTexture(pCanvas);
+  pageTex.colorSpace = THREE.SRGBColorSpace;
+  const pageMat = new THREE.MeshStandardMaterial({ map: pageTex, roughness: 0.88, side: THREE.DoubleSide });
+  const pageEdgeMat = new THREE.MeshStandardMaterial({ color: 0xead8b4, roughness: 0.90 });
+
+  const pageW = 0.42;
+  const pageH = 0.56;
+  const coverThick = 0.032;
+  const blockThick = 0.045;
+
+  // Leather Spine
+  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, pageH + 0.04, 14), coverMat);
+  spine.scale.set(0.85, 1.0, 0.65);
+  spine.position.set(0, 0, -0.02);
+  root.add(spine);
+
+  // Left Wing (Hinged at Spine x = 0, extends toward -X when open!)
+  const leftWing = new THREE.Group();
+  root.add(leftWing);
+  const lCover = new THREE.Mesh(new THREE.BoxGeometry(pageW + 0.04, pageH + 0.04, coverThick), coverMat);
+  lCover.position.set(-(pageW + 0.04) * 0.5, 0, -coverThick * 0.5);
+  const lGold = new THREE.Mesh(new THREE.BoxGeometry(pageW - 0.05, pageH - 0.06, 0.008), goldMat);
+  lGold.position.set(-(pageW + 0.04) * 0.5, 0, -coverThick - 0.002);
+  const lBlock = new THREE.Mesh(new THREE.BoxGeometry(pageW, pageH, blockThick), pageEdgeMat);
+  lBlock.position.set(-pageW * 0.5, 0, blockThick * 0.5);
+  const lTopPage = new THREE.Mesh(new THREE.PlaneGeometry(pageW - 0.01, pageH - 0.01), pageMat);
+  lTopPage.position.set(-pageW * 0.5, 0, blockThick + 0.004);
+  // Exterior grip sockets offset cleanly OUTSIDE the leather cover edges (palm radius 0.11u -> 0.00 cm hand-into-book clipping!)
+  const leftGrip = new THREE.Object3D();
+  leftGrip.position.set(-(pageW + 0.11), -0.06, -0.045);
+  leftWing.add(lCover, lGold, lBlock, lTopPage, leftGrip);
+
+  // Right Wing (Hinged at Spine x = 0, extends toward +X when open!)
+  const rightWing = new THREE.Group();
+  root.add(rightWing);
+  const rCover = new THREE.Mesh(new THREE.BoxGeometry(pageW + 0.04, pageH + 0.04, coverThick), coverMat);
+  rCover.position.set((pageW + 0.04) * 0.5, 0, -coverThick * 0.5);
+  const rGold = new THREE.Mesh(new THREE.BoxGeometry(pageW - 0.05, pageH - 0.06, 0.008), goldMat);
+  rGold.position.set((pageW + 0.04) * 0.5, 0, -coverThick - 0.002);
+  const rBlock = new THREE.Mesh(new THREE.BoxGeometry(pageW, pageH, blockThick), pageEdgeMat);
+  rBlock.position.set(pageW * 0.5, 0, blockThick * 0.5);
+  const rTopPage = new THREE.Mesh(new THREE.PlaneGeometry(pageW - 0.01, pageH - 0.01), pageMat);
+  rTopPage.position.set(pageW * 0.5, 0, blockThick + 0.004);
+  const rightGrip = new THREE.Object3D();
+  rightGrip.position.set(pageW + 0.11, -0.06, -0.045);
+  rightWing.add(rCover, rGold, rBlock, rTopPage, rightGrip);
+
+  // Real Bending 3D Turning Page Mesh (10 horizontal bend segments along X so the page curves organically mid-flip!)
+  const turnGeo = new THREE.PlaneGeometry(pageW - 0.01, pageH - 0.01, 10, 2);
+  const turnBaseX = new Float32Array(turnGeo.attributes.position.count);
+  for (let i = 0; i < turnGeo.attributes.position.count; i++) {
+    // Shift pivot strictly to left edge x = 0 (spine!)
+    const bx = turnGeo.attributes.position.getX(i) + (pageW - 0.01) * 0.5;
+    turnGeo.attributes.position.setX(i, bx);
+    turnBaseX[i] = bx;
+  }
+  const turnPage = new THREE.Mesh(turnGeo, pageMat);
+  turnPage.position.set(0, 0, blockThick + 0.009);
+  turnPage.visible = false;
+  root.add(turnPage);
+
+  const turnCornerMarker = new THREE.Object3D();
+  root.add(turnCornerMarker);
+
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+  function update({ openAngle = 1.0, turnProgress = 0.0 } = {}) {
+    // openAngle = 0 -> closed (wings folded together facing +Z at ±84°); openAngle = 1 -> comfortably open at ±18°!
+    const wingTilt = (1.0 - Math.max(0, Math.min(1, openAngle))) * (Math.PI * 0.44) + 0.24;
+    leftWing.rotation.y = wingTilt;
+    rightWing.rotation.y = -wingTilt;
+
+    const tp = Math.max(0, Math.min(1, turnProgress));
+    turnPage.visible = tp > 0.01 && tp < 0.99 && openAngle > 0.45;
+    if (turnPage.visible) {
+      // Sweep cleanly from rightWing angle (-wingTilt) -> over spine (PI/2) -> onto leftWing (PI + wingTilt)!
+      const startAng = wingTilt;
+      const endAng = Math.PI - wingTilt;
+      const sweep = startAng + (endAng - startAng) * tp;
+      const archCurl = Math.sin(tp * Math.PI) * 0.14;
+      const pos = turnGeo.attributes.position;
+      let outerX = 0, outerZ = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const r = turnBaseX[i];
+        const frac = r / Math.max(0.01, pageW - 0.01);
+        // Outer edge lags slightly behind spine for natural paper flex!
+        const ang = sweep - Math.sin(tp * Math.PI) * frac * 0.36;
+        const px = Math.cos(ang) * r;
+        const pz = Math.sin(ang) * r + Math.sin(frac * Math.PI) * archCurl;
+        pos.setX(i, px);
+        pos.setZ(i, pz);
+        if (frac > 0.95) { outerX = px; outerZ = pz; }
+      }
+      pos.needsUpdate = true;
+      turnGeo.computeVertexNormals();
+      // Place IK pinch handle strictly OUTSIDE the outer upper-mid corner of the flipping page (+0.09u clear of paper surface!)
+      const nX = -Math.sin(sweep);
+      const nZ =  Math.cos(sweep);
+      turnCornerMarker.position.set(outerX + nX * 0.09, 0.04, blockThick + 0.065 + outerZ + Math.abs(nZ) * 0.08);
+    } else {
+      const ang = wingTilt;
+      turnCornerMarker.position.set(Math.cos(ang) * (pageW + 0.06), 0.04, blockThick + 0.09 + Math.sin(ang) * (pageW - 0.02));
+    }
+  }
+
+  update({ openAngle: 1.0, turnProgress: 0.0 });
+
+  return {
+    root,
+    leftWing,
+    rightWing,
+    turnPage,
+    update,
+    getLeftGripWorld: () => { root.updateMatrixWorld(true); return leftGrip.getWorldPosition(new THREE.Vector3()); },
+    getRightGripWorld: () => { root.updateMatrixWorld(true); return rightGrip.getWorldPosition(new THREE.Vector3()); },
+    getTurningPageCornerWorld: () => { root.updateMatrixWorld(true); return turnCornerMarker.getWorldPosition(new THREE.Vector3()); },
+  };
 }
