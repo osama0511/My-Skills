@@ -530,10 +530,10 @@ export function evaluateStairWalk(stairs, t, {
   const dirLen = Math.hypot(stairs.dirX, stairs.dirZ) || 1;
   const dx = stairs.dirX / dirLen;
   const dz = stairs.dirZ / dirLen;
-  // Right perpendicular vector in XZ for Left (-1) and Right (+1) boot lanes
-  const rx = -dz;
-  const rz = dx;
   const climbYaw = Math.atan2(dx, dz);
+  // Exact Three.js local +X lateral basis after rotation.y = climbYaw (ERR-33: prevents X-legs!)
+  const rx = Math.cos(climbYaw);
+  const rz = -Math.sin(climbYaw);
   const footSpan = stairs.footSpacing ?? 0.22;
 
   // Build discrete sequence of exact footfall stations (s = horizontal distance along climb axis, y = exact tread top!)
