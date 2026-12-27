@@ -1,14 +1,14 @@
 # Project Status & Checkpoint — Felt-on-Bricks Diorama Studio (`My-Skills`)
 
-> **Last Updated:** 2026-12-26
-> **Current Phase:** **`v5.2` Complete Visual + Character Animation + Open-Ended Non-Character Object Physics Engine Locked & Approved** (60/40 Hybrid Worlds + 3D Seamless Plush Puppets + v5.1 Disney Character Animation & Open-Ended Facial Composer + v5.2 Open-Ended Object, Vehicle, Destruction, Architectural Mechanism & Smart-Weather Physics Engine + `/toon-video-studio` CLI Guide) → **Ready for First Full `v5.2` Production Short (`Target: 75+/80 SHIP`)**
-> **GitHub Repo:** `https://github.com/osama0511/My-Skills` (`felt-brick-diorama-lab` v`5.2.0`, plugin `2.8.0`)
+> **Last Updated:** 2026-12-27
+> **Current Phase:** **`v5.3` Smart World Topology, Reference-Conditioned Nano Banana Look-Dev & Complete 24-Entry Error Registry Locked** (60/40 Hybrid Worlds + 3D Seamless Plush Puppets + v5.1 Disney Character Animation + v5.2 Open-Ended Object/Destruction/Weather Physics + v5.3 `WORLD_TOPOLOGY.json`, 2 Locked Nano Banana Templates & `error-registry-and-anti-regression.md` + `/toon-video-studio` CLI Guide) → **Ready for Live `v5.3` Testing & First Full `v5.3` Production Short (`Target: 75+/80 SHIP`)**
+> **GitHub Repo:** `https://github.com/osama0511/My-Skills` (`felt-brick-diorama-lab` v`5.3.0`, plugin `2.9.0`)
 
 ---
 
 ## 1. Where We Stand Right Now (Current Checkpoint)
 
-`/felt-brick-diorama-lab` has completed **ALL FOUR visual, character & object animation foundation upgrades (`v5.0` → `v5.2`)**, each rigorously verified with 1080×1920 @ 30fps rendered proof videos and user approval:
+`/felt-brick-diorama-lab` has completed **ALL FIVE studio foundation upgrades (`v5.0` → `v5.3`)**:
 
 1. **v5.0 Phase 1 — Adaptive 60/40 Hybrid Environment (`APPROVED & PROMOTED`):**
    - `templates/hybridAssetKit.js` + `templates/sculpt-assets.mjs` (`3,590` brick parts • `37` draws • `gridOverlaps: 0` • `8/8` watertight Sculta `.glb` hero props • `6,210` botanical olive leaves • rippled physical water over submerged studs • draped awnings • painted cloud skybox • volumetric sun shafts • Contact AO).
@@ -27,6 +27,9 @@
      - **Demo `Obj-1` (`Articulated Cart, Axle Snap & Real Crate Crash`, `5.0s`):** Zero-Treadmill spoked wheels (`Δθ = Δs / R`), translucent puddle splash crown, real FR wheel detachment (0 duplicate wheels) + wood splinters + chassis corner drop + gyroscopic wheel topple flat onto stone, physical crate/barrel collision (`48ms` Hit-Stop), 24 planks + 6 sideboards + spilled oranges/bricks/sacks + rolling coopered barrels + dust cloud.
      - **Demo `Obj-2` (`Boiling Pot & Hearth, Hinged Knocking Door & Time-Lapse Clock`, `4.8s`):** Open brick firebox with roaring 3D flames & embers + hammered copper pot + hinged rattling lid + clearance-safe wooden ladle + swirling steam; 3-knock vibrating oak door + dust puffs + turning brass handle + inward hinge swing + golden doorway light spill; Roman-numeral Town Clock racing in Time-Lapse (`3:30 → 8:08`) with dawn sunrise shift.
      - **Demo `Obj-3` (`3D Shattering Counter, Camera-Safe Rain, Anti-Z-Fight Puddle & Wind Sign`, `4.2s`):** Upright `1` medallion → live progressive glowing cracks → 14 real 3D faceted ceramic shards bouncing & cooling onto a single Z-fight-free rippling puddle + smoke + charred `0` → golden dawn `1000` reassembly, flanked by a clearance-safe storm-swaying hanging sign (`0.00 cm` iron clip) and camera-safe smart rain (`>1.85u` near-lens exclusion).
+5. **v5.3 Phase 5 — Smart World Topology, Reference-Conditioned Nano Banana Look-Dev & 24-Entry Error & Anti-Regression Registry (`NEW — LOCKED & PROMOTED`):**
+   - **`references/v53-nano-banana-world-topology.md`:** Stage 0 `WORLD_TOPOLOGY.json` classifying every location into `connected_campus` (unified Master Zone Blueprint + compass adjacency rules + Overhead City Hook readiness), `standalone_location` (distant geography sharing only Style DNA — zero forced adjacency), and `linked_interior` (exterior window/door sightlines + strict 60% glossy brick walls inside rooms); 2 Locked 60/40 Hybrid Nano Banana Prompt Templates (banning `matte clay-like` realism drift & per-prop asset sparsity, using Reference-Conditioned In-World `9:16` eye-level shots with explicit action/gaze blocking); lean 3–5 image budget; `SCENE_BLUEPRINT.json` extraction & `Ref vs Three.js` Match Gate.
+   - **`references/error-registry-and-anti-regression.md`:** Complete structured bilingual registry (`ERR-01` → `ERR-24`) documenting every real fault encountered across Nano Banana, Spatial Continuity, Camera/Blocking, Character Rig/Face, v5.1 Animation, v5.2 Object Physics/Weather, and Three.js Core — each with `المرحلة`, `التكرار`, `الخطأ`, `البديل الإلزامي (Do Instead)`, `مثال مرفوض`, `مثال مقبول`, and `فحص قبل التسليم`.
 
 ---
 
@@ -42,12 +45,13 @@
 | **6. `v5.0` Phase 2: 3D Seamless Plush Cast & Cute Face (`plushFeltPuppet3D.js`)** | **DONE & APPROVED** | Full 360° stuffed wool-felt & chunky knit dolls • Zero-GC continuous bent cloth limbs • balanced chibi legs (`PELVIS_BASE_Y = 1.12`) • 6-Point Nintendo Cute Face • `/toon-video-studio` CLI guide. |
 | **7. `v5.1` Phase 3: Disney Character Animation & Open-Ended Expressions (`plushAnimator.js` + `plushFeltPuppet3D.js`)** | **DONE & APPROVED** | Verified across **5 1080×1920 @ 30fps MP4 demos + 90° flush mouth check (`consoleErrors: 0`)**: 14-channel open-ended expressions + 3D tears/sweat/sparkles/breath, 0% side-profile mouth protrusion, Zero-Treadmill walking, Collision-Safe Arm IK (`palmOffset` + `getHeadSurfacePoint`), Exact Floor-Plane Sole Clamp, Pythagorean Zero-Clipping Stair Climbing + Pivot Turn, Logical Book Opening & 3D Page Flip, and Under-Palm Pendulum Lantern. |
 | **8. `v5.2` Phase 4: Open-Ended Non-Character Object, Destruction & Smart-Weather Engine (`objectPhysics.js` + `interactivePropsV52.js`)** | **DONE & APPROVED** | Verified across **3 1080×1920 @ 30fps MP4 demos (`18/18` tiles inspected, `consoleErrors: 0`)**: Principles-first Anti-Monolith decomposition, Zero-Treadmill rolling wheels (`Δθ=Δs/R`), real axle snap + gyroscopic flat-landing wheel, `48ms` Hit-Stop physical crate/barrel destruction, floor-clamped bouncing debris/shards, roaring 3D hearth flames + rattling copper pot, hinged knocking/opening door + light spill, Time-Lapse Town Clock, upright 3D shattering counter, clearance-safe wind sign (`0.00 cm` iron clip), camera-safe smart rain (`>1.85u`), and Z-fight-free rippling puddles + splash crowns. |
+| **9. `v5.3` Phase 5: Smart World Topology, Reference-Conditioned Nano Banana Look-Dev & 24-Entry Error Registry** | **DONE & LOCKED** | Stage 0 `WORLD_TOPOLOGY.json` (`connected_campus` / `standalone_location` / `linked_interior`), 2 Locked 60/40 Hybrid Nano Banana Templates (Master Cutaway + Reference-Conditioned In-World `9:16` Eye-Level Shot), lean 3–5 image budget, `SCENE_BLUEPRINT.json`, and complete 24-error `error-registry-and-anti-regression.md` (`ERR-01` → `ERR-24`). |
 
 ---
 
 ## 3. Next Production Milestones
 
-- [ ] **Milestone 9 — First Full 60-Second `v5.2` Production Short (`Target: 75+/80 SHIP`):**
-  - Combine ALL four verified v5.2 pillars (60/40 Hybrid Worlds + 3D Seamless Plush Cast + v5.1 Disney Character Animation & Open-Ended Expressions + v5.2 Open-Ended Object/Vehicle/Destruction/Weather Physics) with `10/10` 0% BGM Foley audio and `9/10` orphan-free `70%` captions, passing `flaw_scan: 0 PASS` and targeting `>= 75/80` on the Blind 8-Row Quality Rater.
+- [ ] **Milestone 10 — Live `v5.3` Field Trial & First Full 60-Second Production Short (`Target: 75+/80 SHIP`):**
+  - Apply `v5.3` end-to-end (`WORLD_TOPOLOGY.json` → Linked Nano Banana Look-Dev → 60/40 Hybrid World + 3D Plush Cast + v5.1 Character Animation + v5.2 Object Physics + 24-Entry Anti-Regression Audit + `10/10` 0% BGM Foley + `9/10` Captions), refining any real-world edge cases discovered during production!
 - [ ] **Milestone 9 — Expanded Multi-Biome Sculta & Interactive Prop Library:**
   - Add turnkey 60/40 Sculta prop kits + articulated props (opening treasure chests, pouring teapots/soup ladles, writing quills, doors with handles) and reusable plush wardrobe archetypes.
