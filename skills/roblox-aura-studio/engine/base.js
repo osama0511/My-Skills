@@ -1,0 +1,17 @@
+// small math helpers and the light moods (MD.DAY, BACK, FIRE, STAR, TITAN, SUNSET). mood(old,{...}) makes a new one
+import{THREE,V3,G,mat,M,grp,geo,rnd,reseed,instGeo,SIM}from"./gl.js";import{key,keyQ,nz,handQ}from"./rig.js";import{emit}from"./fx.js";import * as Wd from"./world.js";
+export const{sin,cos,PI,abs,min,max,exp,pow,hypot,sqrt,atan2,floor}=Math;export const mix=(a,b,t)=>a+(b-a)*t,cl=x=>min(1,max(0,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},eo=x=>1-pow(1-cl(x),3),ei=x=>pow(cl(x),2.4),io=x=>{x=cl(x);return x*x*x*(x*(6*x-15)+10)};
+export const v=(a,b,t)=>V3(mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)),hs=(i,n)=>{const x=sin(i*12.9898+n*78.233)*43758.5453;return x-floor(x)};
+export const pulse=(s,t,d=.09)=>{const x=(s-t)/d;return x<0?0:x*exp(1-x)},bl=(s,...L)=>1-L.reduce((r,t)=>max(r,exp(-pow((s-t)/.055,2))),0),shk=(t,a,f=9)=>[a*(sin(t*f*1.7)+.6*sin(t*f*2.9+1)),a*(sin(t*f*2.1+2)+.6*sin(t*f*3.3)),a*.5*sin(t*f*1.3)];
+export const tk=(s,ts,L,amp=.6,f=11)=>L.reduce((r,[a,b])=>r+ss(a,a+.06,s)*(1-ss(b-.08,b,s)),0)*amp*(.4+.6*abs(sin(ts*f)));
+export{THREE,V3,G,mat,M,grp,geo,rnd,reseed,instGeo,SIM,key,keyQ,nz,handQ,emit,Wd};
+const day={kTop:[.045,.075,.23],kMid:[.17,.15,.27],kHor:[.6,.42,.33],kCl:[.5,.4,.42],kSunC:[1,.8,.55],kIn:[1,.8,.45],kD1:[.07,.05,.055],kD2:[.3,.22,.15],kHole:[0,0,0,0],kVor:[0,0,0,0],kDisc:[0,0,0,0],kSun:[.2,.4,1,0],kP:[.6,1,0]};
+const DAY={sun:[.55,.78,.75],sc:[2.15,1.5,.8],hor:[.3,.22,.18],zen:[.13,.14,.21],gnd:[.2,.11,.035],bnc:[.15,.085,.025],fog:[.5,.38,.32],fd:.0007,rim:[.55,.4,.22],rimD:[0,.4,-1],sky:day,mt:[[.36,.28,.25],[.5,.4,.36],[.1,.07,.07],[.26,.2,.19]],look:{vig:.82,sat:1.05,con:.45,bloom:.4,th:1.3,exp:1}};
+export const mood=(b,o)=>({...b,...o,sky:{...b.sky,...(o.sky??{})},look:{...b.look,...(o.look??{})}});
+// looking away from the castle, sun in front
+const BACK=mood(DAY,{sun:[.55,.62,.9],rim:[.7,.55,.4],rimD:[.3,.5,1],sky:{kTop:[.29,.2,.36],kMid:[.55,.37,.42],kHor:[.86,.6,.42],kCl:[.92,.69,.62],kSun:[.33,.3,1,.7],kP:[.9,1,0]},mt:[[.5,.35,.24],[.56,.42,.34],[.25,.17,.115],[.38,.27,.2]]});
+export const MD={DAY,BACK,
+ FIRE:mood(BACK,{sun:[.1,.9,.8],sc:[2.6,1.0,.3],hor:[.24,.13,.1],zen:[.13,.09,.13],gnd:[.2,.08,.03],bnc:[.16,.06,.02],rim:[1.3,.5,.15],sky:{kTop:[.05,.06,.17],kMid:[.2,.13,.22],kHor:[.6,.3,.2],kCl:[.4,.24,.26],kSun:[0,1,0,0]},mt:[[.35,.19,.15],[.52,.3,.24],[.11,.05,.04],[.28,.14,.11]]}),
+ STAR:mood(BACK,{sc:[1.0,.85,.6],hor:[.26,.23,.25],zen:[.16,.16,.24],rim:[.6,.6,.8],sky:{kTop:[.05,.05,.13],kMid:[.18,.14,.22],kHor:[.42,.32,.33],kSun:[0,1,0,0]},mt:[[.12,.115,.16],[.23,.2,.25],[.035,.035,.05],[.12,.11,.15]]}),
+ TITAN:mood(BACK,{sun:[.35,.6,-.8],sc:[.5,.33,.2],hor:[.11,.075,.09],zen:[.05,.04,.075],gnd:[.045,.025,.015],bnc:[.03,.018,.01],fog:[.07,.045,.06],rim:[.5,.34,.2],rimD:[0,.3,1],sky:{kTop:[.07,.035,.085],kMid:[.18,.08,.15],kHor:[.3,.15,.2],kCl:[.2,.1,.15],kSun:[0,1,0,0],kD1:[.055,.028,.045],kD2:[.34,.18,.1],kIn:[.95,.58,.26],kP:[.3,1,0]},mt:[[.075,.058,.08],[.13,.1,.13],[.022,.017,.028],[.075,.058,.08]],look:{sat:1.0}}),
+ SUNSET:mood(BACK,{sun:[0,.42,1],sc:[2.9,1.6,.65],hor:[.32,.2,.22],zen:[.16,.11,.2],rim:[1.2,.75,.35],rimD:[0,.3,1],sky:{kTop:[.13,.08,.24],kMid:[.42,.24,.4],kHor:[.85,.52,.42],kCl:[.7,.42,.45],kSun:[0,.4,1,1],kSunC:[1,.72,.42],kD1:[.2,.12,.13],kD2:[.6,.38,.3],kIn:[1.1,.9,.68],kP:[.35,0,0]},mt:[[.5,.36,.3],[.78,.62,.5],[.16,.09,.07],[.42,.29,.23]]})};

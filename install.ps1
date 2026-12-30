@@ -41,6 +41,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SkillsSrc = Join-Path $RepoRoot "skills"
 $SkillNames = @(
+    "roblox-aura-studio",
     "rea-video",
     "style-short",
     "toon-video-studio",

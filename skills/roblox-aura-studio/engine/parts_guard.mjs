@@ -1,0 +1,14 @@
+// shapes of the night guard. Every file parts_<name>.mjs is baked by itself: node bake.mjs (new ones), node bake.mjs uBody (this one again)
+import {abs,min,max,sqrt,sin,cos,hypot,PI,pow,atan2,cl,mix,ss,U,S,I,sph,ell,box,cap,tor,cyl,pn,rot,noise} from "./sdf.mjs";
+export default function(P,T){const{part,multi}=T;const GO=[.86,.5,.09,2];
+const bodyN=(x,y,z)=>{x/=1.15;z/=1.04;const w=mix(1.86,2.05,ss(1.6,4.6,y))-.08*Math.exp(-pow((y-1.6)/1.1,2)),dp=mix(1.12,1.18,ss(0,4,y));const p=pow(pow(abs(x)/w,4.2)+pow(abs(z)/dp,4.2),1/4.2);return I((p-1)*mix(dp,w,.35),y-(4.95-.1*x*x),.7)*.85};
+// ---------- NIGHT GUARD: burgundy uniform, gold buttons, peaked cap
+const UC=[.170,.024,.036,1],UD=[.090,.014,.024,1],UK=[.030,.022,.022,3];
+multi("uBody",.034,[-2.7,-1.2,-1.9],[2.7,5.7,2.1],(x,y,z)=>{const ax=abs(x),b0=bodyN(x,y,z),b=max(b0-.10-.02*sin(y*4+x*2)*sin(z*3-y),-.95-y),r=pn(x,z*1.03,2.6);const L=[[b,UC],[max(abs(r-1.34)-.09,abs(y-5.03)-.32)-.03,UD],[hypot(r-1.36,y-5.38)-.055,GO],[max(abs(b0-.17)-.06,abs(y-.30)-.20)-.02,UK]];
+ if(z>0){const w=mix(.74,1.10,ss(.6,4.4,y));L.push([max(max(abs(b0-.15)-.05,ax-w),max(.60-y,y-4.72))-.02,UD],[hypot(max(abs(b0-.19)-.01,0),max(abs(ax-w),max(.62-y,y-4.70)))-.035,GO]);for(const v of[1.25,2.1,2.95,3.8])L.push([ell(ax-mix(.48,.74,(v-1.25)/2.55),y-v,b0-.24,.155,.155,.10),GO]);
+  L.push([box(x-1.52,y-3.45,b0-.16,.32,.13,.05,.04),[.80,.76,.66,4]],[max(abs(b0-.15)-.05,max(abs(x+1.52)-.34,abs(y-3.40-.10*abs(x+1.52))-.13))-.02,UD],[max(max(abs(b0-.27)-.04,max(ax-.34,abs(y-.30)-.28)),-max(ax-.20,abs(y-.30)-.15))-.02,GO])}return L});
+multi("uUpper",.036,[-1.5,-3.1,-1.6],[2.0,1.5,1.6],(x,y,z)=>{const w=.03*sin(y*4.2+z*2.4+x)*ss(.2,-1,y);return[[U(ell(x-.1,y+.28,z,1.10,1.2,1.12),ell(x-.36,y+1.6,z-.02,.94,1.16,.96),.5)-w,UC],[max(abs(ell(x-.1,y+.28,z,1.17,1.27,1.19))-.06,max(abs(z)-.46,.34-y))-.02,GO]]});
+multi("uFore",.03,[-1.4,-2.7,-1.4],[1.4,1.05,1.4],(x,y,z)=>{const r=hypot(x+.04,z),w=.026*sin(y*6+z*2),R=mix(.80,.92,ss(-1.65,-1.0,y));return[[U(ell(x,y+.05,z,.82,.86,.84),cap(x,y,z,0,-.45,0,-.05,-1.35,0,.80,.74),.3)-w,UC],[max(abs(r-R)-.085,abs(y+1.25)-.38)-.035,UD],[hypot(r-R-.10,y+1.05)-.055,GO],[hypot(r-R-.10,y+1.30)-.055,GO],[max(r-.68,abs(y+1.72)-.16)-.03,[.62,.56,.47,1]]]});
+multi("uCap",.028,[-2.4,1.6,-2.3],[2.4,4.1,2.9],(x,y,z)=>{const r=pn(x,z,2.7),q=y-.12*z,R=mix(1.46,2.02,ss(2.42,3.0,q));const cr=max(I((r-R)*.8,q-3.10-.06*cos(r*1.4),.35),2.40-y)-.02,bd=max(abs(r-1.40)-.09,abs(y-2.26)-.24)-.02,vy=y-(2.12-.26*max(0,z-1.1)-.05*x*x);const vi=max(max(abs(vy)-.045,(hypot(x/1.46,(z-.95)/1.18)-1)*1.1),1.30-r-.9*ss(.9,.3,z))-.02;
+ return[[cr,UC],[bd,UD],[z>.3?vi:9,[.022,.020,.024,4]],[z>.2?hypot(r-1.53,y-2.13)-.05:9,GO],[hypot(r-1.51,y-2.50)-.04,GO],[hypot(r-R-.01,q-2.99)-.035,GO],[ell(x,y-2.68,z-1.70,.30-.10*abs(sin(atan2(x,y-2.68)*2.5)),.30-.10*abs(sin(atan2(x,y-2.68)*2.5)),.12),GO]]});
+}

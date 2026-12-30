@@ -1,0 +1,12 @@
+// character sheet. Character number k = place in the list A (0 hero, 1 girl, 2 king, 3 giant, 4 guard, 5 your new one ...). Time = k*10 + view
+// view: 0 front, 1 three-quarter, 2 side, 3 back, 4 face, 4.7 face with expression, 5 face from three-quarter
+// S=.6 Q=1.2 M=./look.js node render.mjs still out/look 40 41 42 43 44 44.7    (= number 4, the guard). New character: import it and add it to the list A
+import{THREE,V3,G,mat,M}from"./gl.js";import*as C from"./cast.js";import{guard}from"./guard.js";import{Sim}from"./nphys.js";
+export async function build(F){const W=new THREE.Scene(),A=[C.nox(),C.girl(),C.king(),C.giant(),guard()];A.forEach(c=>W.add(c.root));const S=new Sim();
+ M(new THREE.PlaneGeometry(400,400),mat(9,{cA:[.36,.24,.13],kA:.95}),[0,0,0],W,{r:[-Math.PI/2,0,0]});const bg=M(new THREE.SphereGeometry(180,32,24),mat(21,{code:`{vec3 d=normalize(vO);oC=vec4(mix(vec3(.42,.27,.17),vec3(.10,.09,.15),smoothstep(-.05,.6,d.y)),1);return;}`}),null,W,{noCast:1});
+ const EX=[{eye:1.8,brow:.1,slant:.2,mouth:0},{eye:1,mouth:.6,smile:.5},{m:.8},{glow:.8,m:.8}],shots=[];
+ A.forEach((c,k)=>{c.root.updateMatrixWorld(true);const hd=new THREE.Box3().setFromObject(c.head),H=[13.6,11,14.6,22.5][k]??hd.max.y+.2,HY=[11.9,9.4,13,18][k]??c.head.getWorldPosition(V3()).y+1.2,D=[17,14,19,28][k]??17,still=c.idle?ts=>{c.idle(ts);c.expr({eye:k===0?.34:1,smile:k===1?.8:0})}:ts=>{c.pose({hp:[0,-.03+.03*Math.sin(ts*2),0]});c.expr(k===3?{glow:.8}:{})};
+  const mk=(v,len,a,cam,R,focus,ex)=>{const t0=k*10+v,sh={t0,t1:t0+len,scene:W,N:40,R,skyR:R*1.05,sunSize:.12,cast:[c],wind:[7,0,3],look:{vig:.45,sat:1.05,con:.42,bloom:.35,th:1.3},raw:ts=>{A.forEach(q=>q.root.visible=q===c);G.uFogD.value=0;G.uSunCol.value.set(2.2,1.62,1.02);G.uHor.value.set(.40,.33,.32);G.uZen.value.set(.20,.20,.28);G.uGnd.value.set(.2,.12,.05);G.uBnc.value.set(.15,.09,.04);G.uRim.value.set(.7,.5,.35);G.uRimD.value.set(-.5,.4,-1);c.root.rotation.y=a;still(ts);if(ex&&ts-t0>.6)c.expr(EX[k]??{eye:1.3,mouth:.6,brow:.08});return{cam,focus,sun:V3(.75,.8,1)}}};sh.pose=ts=>{const r=sh.raw(ts);S.apply(sh,ts);return r};shots.push(sh)};
+  const body={p:V3(0,H*.56,H*3),t:V3(0,H*.485,0),fov:24,ap:0},face={p:V3(0,HY-.4,D),t:V3(0,HY-1,0),fov:24,ap:0};
+  [0,.62,1.5708,3.1416].forEach((a,i)=>mk(i,1,a,body,H*.75,V3(0,H*.5,0)));mk(4,1,.12,face,H*.5,V3(0,HY,0),1);mk(5,1,.75,face,H*.5,V3(0,HY,0))});
+ return{shots,enter(){},overlay:null}}

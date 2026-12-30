@@ -1,0 +1,3 @@
+// node finish.mjs out/film.mp4 out/sound.wav ../my-reel_v1.mp4    picture + sound, ready for upload. Never overwrites
+import fs from"fs";import{execFileSync}from"child_process";import{ffmpeg}from"./tools.mjs";const[,,v,a,o]=process.argv;if(fs.existsSync(o)){console.log("exists already, use the next number:",o);process.exit(1)}
+execFileSync(ffmpeg(),["-v","error","-i",v,"-i",a,"-map","0:v","-map","1:a","-c:v","libx264","-preset","slow","-crf","17","-profile:v","high","-pix_fmt","yuv420p","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-c:a","aac","-b:a","256k","-shortest","-movflags","+faststart",o],{stdio:"inherit"});console.log(o,(fs.statSync(o).size/1e6).toFixed(1)+" MB");

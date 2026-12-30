@@ -1,8 +1,8 @@
 {
   "name": "osama-video-skills",
   "displayName": "Osama's Viral Video Studio, Motion Engineering & Planning Skills",
-  "version": "3.0.0",
-  "description": "Fifteen integrated Antigravity skills for viral video research, engineering, and studio production: /ytb-research, /youtube-agent, /rea-video, /style-short, /toon-video-studio (Studio v2 Hybrid), /felt-chibi-characters (Story-adaptive 2.5D Felt & Cardstock Chibi Character factory), /felt-brick-diorama-lab (v7.1 Universal Studio Engine — Three.js-first 9:16 Draft 1080p30 -> Final Master 2K 1440x2560 @ 60fps vertical shorts studio featuring 4 biome-agnostic pillars [studioShell.js lighting/Gobo/GTAO/Bokeh/FilmicWhip, universalBiomeKit.js getGroundY & obstacles Sightline Guard, cameraDirectorUniversal.js fast 1.2-1.8s viral beats & auto-Whoosh markers, actingDirectorUniversal.js C2 cross-faded poised Pixar acting & gravity-aligned pendulum props], sculptedTrees3D.js true 3D botanical trees, V6.4 3D Seamless Plush Puppets [43 expressions, 17 ERR-54 flush mouths, zero separate fingers], V6.5 hollow-cabin cars & zero-clip GLSL ocean, 59 bundled ElevenLabs SFX [0% BGM, -14.0 LUFS], 64-entry Error Registry [ERR-01..ERR-64], and hard-exit CLI compliance gates [preflightGate.mjs + verifyFinalVideo.mjs running ffprobe + flaw_scan + /rea-video]), /threejs-scene-director (Quantitative Katz blocking, 180-degree camera continuity, 3-point & 2.5D cylindrical lighting separation, and mandatory audit-overlap.js pre-render gate), /3d-scene-life, /camera-choreography, /hyperframes, /gsap-skills, /openmontage, /plan-critique, and /my-past-experiments.",
+  "version": "3.1.0",
+  "description": "Sixteen integrated Antigravity skills for viral video research, engineering, and studio production: /roblox-aura-studio (V7.2 Windows-native Roblox 3D & Aura Monte-Carlo WebGL2 Cinema Short Studio uniting soft area shadows, dual sky GI, optical DOF, cloth/hair physics, Aura-Sculpt style-unified NAAG 21 Creatures & 846 animations, 5,000 pure-3D intelfy-vfx HDR flipbooks, felt-brick-diorama-lab V7.1/V7.2 6-beat 360-degree camera director, Zero-Treadmill path locomotion & 3D flight splines, Grand Living Village world builder, 3D volumetric Blue Lightning & Pure Golden Aura shockwaves, 48ms Hit-Stop, Zero-GPU Preflight Audit, Arabic RTL captions, Beat-Drop + studio Foley audio at -14 LUFS with _no-song export, and dedicated errors/ Error Registry ERR-01..ERR-18), /ytb-research, /youtube-agent, /rea-video, /style-short, /toon-video-studio (Studio v2 Hybrid), /felt-chibi-characters, /felt-brick-diorama-lab (v7.1 Universal Studio Engine), /threejs-scene-director, /3d-scene-life, /camera-choreography, /hyperframes, /gsap-skills, /openmontage, /plan-critique, and /my-past-experiments.",
   "author": {
     "name": "osama0511",
     "url": "https://github.com/osama0511"
@@ -12,6 +12,7 @@
     "url": "https://github.com/osama0511/My-Skills"
   },
   "suggestedPrompts": [
+    "/roblox-aura-studio create a 10-second 360-degree 3D Roblox Aura cinema short with our living village, colossal dragon blue lightning, and golden shockwave",
     "/ytb-research scan this YouTube channel for outlier winners and build a Hook Machine rubric",
     "/youtube-agent score 5 hooks with hookscore.py and lint my title + thumbnail pairing",
     "/style-short analyze these videos and recreate the style with my own story and brand",

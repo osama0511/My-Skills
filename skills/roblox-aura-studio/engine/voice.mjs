@@ -1,0 +1,4 @@
+// node voice.mjs a.mp3 b.mp3    where somebody speaks in a file (seconds), to fill from/to in sound.json and the mouth times in the shots
+import{spawnSync}from"child_process";import{ffmpeg}from"./tools.mjs";
+for(const f of process.argv.slice(2)){const r=spawnSync(ffmpeg(),["-v","error","-i",f,"-ac","1","-ar","16000","-f","f32le","-"],{maxBuffer:512*1024*1024}).stdout,x=new Float32Array(r.buffer,r.byteOffset,r.length>>2),e=[];for(let i=0;i+320<=x.length;i+=320){let s=0;for(let k=0;k<320;k++)s+=x[i+k]**2;e.push(Math.sqrt(s/320))}
+ const m=Math.max(...e)*.03,R=[];let s=-1;for(let i=0;i<=e.length;i++){const on=i<e.length&&e[i]>m;if(on&&s<0)s=i;if(!on&&s>=0){if(R.length&&s-R.at(-1)[1]<8)R.at(-1)[1]=i;else R.push([s,i]);s=-1}}console.log(f,"length",(x.length/16000).toFixed(2),"speech",R.map(([a,b])=>`${(a*.02).toFixed(2)}-${(b*.02).toFixed(2)}`).join("  "))}
