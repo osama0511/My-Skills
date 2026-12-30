@@ -724,26 +724,36 @@ export function createAftermathPierDebris(mats = null) {
     return sg;
   }
 
-  // Heavy splintered timber planks & fallen 500KG cast-iron slab framing the dramatic aftermath cleanly!
+  // Heavy splintered timber planks & fallen 500KG cast-iron slab grounded flush on deck!
+  // Note: `createChamferedBlockGeo(w, h, d)` is bottom-origin (`y in [0, h]`), so y=0 rests flush on deck!
+  const plankWoodMat = woodMat.clone();
+  plankWoodMat.vertexColors = true;
   const piledGroup = new THREE.Group();
   const plankSpecs = [
-    [ 0.15, 0.24,  0.58, 0.08,  0.34,  0.10, 1.44, 0.08, 0.26],
-    [-0.22, 0.26,  0.74, -0.06, -0.48, -0.08, 1.28, 0.08, 0.24],
-    [ 1.18, 0.08,  0.08, 0.04,  0.88,  0.02, 1.28, 0.08, 0.24],
-    [-1.24, 0.09,  0.22, 0.02, -0.45,  0.05, 1.30, 0.08, 0.24],
-    [ 0.92, 0.09, -0.92, 0.04,  0.25, -0.04, 1.16, 0.08, 0.22],
-    [-1.02, 0.08, -0.82, 0.04,  1.20,  0.03, 1.08, 0.08, 0.22],
+    [ 0.15, 0.10,  0.58,  0.08,  0.34,  0.10, 1.44, 0.08, 0.26],
+    [-0.22, 0.12,  0.74, -0.06, -0.48, -0.08, 1.28, 0.08, 0.24],
+    [ 1.18, 0.01,  0.08,  0.04,  0.88,  0.02, 1.28, 0.08, 0.24],
+    [-1.24, 0.01,  0.22,  0.02, -0.45,  0.05, 1.30, 0.08, 0.24],
+    [ 0.92, 0.01, -0.92,  0.04,  0.25, -0.04, 1.16, 0.08, 0.22],
+    [-1.02, 0.01, -0.82,  0.04,  1.20,  0.03, 1.08, 0.08, 0.22],
   ];
   for (const [x, y, z, rx, ry, rz, w, h, d] of plankSpecs) {
     const pGeo = createChamferedBlockGeo(w, h, d, 0.015);
-    applyVerticalAOGradient(pGeo, 0.0, h, 0.72);
-    const p = new THREE.Mesh(pGeo, woodMat);
+    applyVerticalAOGradient(pGeo, {
+      baseColor: 0xffffff,
+      bottomColor: 0x7c644e,
+      topColor: 0xffffff,
+      minY: 0.0,
+      maxY: h,
+      bottomPower: 0.72,
+    });
+    const p = new THREE.Mesh(pGeo, plankWoodMat);
     p.position.set(x, y, z); p.rotation.set(rx, ry, rz);
     p.castShadow = true; p.receiveShadow = true;
     piledGroup.add(p);
   }
   const fallenSlab = new THREE.Mesh(createChamferedBlockGeo(1.18, 0.36, 1.18, 0.05), ironMat);
-  fallenSlab.position.set(-1.35, 0.18, 0.48);
+  fallenSlab.position.set(-1.35, 0.015, 0.48); // Bottom-origin geo grounded flush on pier deck (not floating +0.18!)
   fallenSlab.rotation.set(0.08, 0.42, -0.12);
   fallenSlab.castShadow = true; fallenSlab.receiveShadow = true;
   piledGroup.add(fallenSlab);

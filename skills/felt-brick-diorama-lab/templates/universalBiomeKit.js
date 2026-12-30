@@ -16,15 +16,80 @@
 import * as THREE from 'three';
 import { sculptOrganicGeo, seededRand } from './tactileDioramaKit.js';
 
+export const BIOME_TERRAIN_PRESETS = {
+  courtyard: {
+    baseHex: 0xbda98e,
+    deepHex: 0x8f7d67,
+    pathHex: 0xcab89d,
+    edgeHex: 0xa29078,
+    roughness: 0.78,
+    bumpScale: 0.022,
+    envMapIntensity: 0.62,
+    pattern: 'flagstone',
+  },
+  village: {
+    baseHex: 0x6f624e,
+    deepHex: 0x4f4536,
+    pathHex: 0x8a7964,
+    edgeHex: 0x5c6848,
+    roughness: 0.84,
+    bumpScale: 0.026,
+    envMapIntensity: 0.58,
+    pattern: 'cobble',
+  },
+  forest: {
+    baseHex: 0x203b2a,
+    deepHex: 0x152b20,
+    pathHex: 0x4b4137,
+    edgeHex: 0x2d4a33,
+    roughness: 0.88,
+    bumpScale: 0.028,
+    envMapIntensity: 0.56,
+    pattern: 'moss',
+  },
+  interior: {
+    baseHex: 0x5c402c,
+    deepHex: 0x3e2a1c,
+    pathHex: 0x705038,
+    edgeHex: 0x4a3424,
+    roughness: 0.72,
+    bumpScale: 0.016,
+    envMapIntensity: 0.42,
+    pattern: 'planks',
+  },
+  coastal: {
+    baseHex: 0xcbb68d,
+    deepHex: 0xa8926a,
+    pathHex: 0x9b8e7a,
+    edgeHex: 0x8b9478,
+    roughness: 0.86,
+    bumpScale: 0.024,
+    envMapIntensity: 0.60,
+    pattern: 'sand',
+  },
+  desert: {
+    baseHex: 0xc88d56,
+    deepHex: 0x9e673a,
+    pathHex: 0xd9a874,
+    edgeHex: 0xb27a48,
+    roughness: 0.90,
+    bumpScale: 0.030,
+    envMapIntensity: 0.55,
+    pattern: 'dunes',
+  },
+};
+
 // =========================================================================
-// 1. UNIVERSAL WORLD CONTEXT (Grounding + Obstacle & Sightline Guard!)
+// 1. UNIVERSAL WORLD CONTEXT (Grounding + Obstacle/Sightline & Solid Mesh Registry!)
 // =========================================================================
 export function createBiomeWorld({
+  biome = 'forest',
   groundFn = () => 0.0,
   pathCenterXFn = () => 0.0,
   pathHalfWidth = 2.0,
 } = {}) {
   const obstacles = [];
+  const solidMeshes = [];
   const sceneObjectsForAudit = [];
 
   function getGroundY(x, z) {
@@ -35,9 +100,28 @@ export function createBiomeWorld({
     return Math.abs(x - pathCenterXFn(z));
   }
 
+  /**
+   * Registers any solid obstacle/wall/building/prop mesh or group so runtime auditors
+   * (`auditSceneRuntime.js`) can perform multi-ray sightline & interpenetration checks automatically!
+   */
+  function registerSolidMesh(mesh, meta = null) {
+    if (!mesh) return mesh;
+    if (!solidMeshes.includes(mesh)) {
+      solidMeshes.push(mesh);
+      if (meta && mesh.userData) {
+        mesh.userData._solidMeta = meta;
+      }
+      sceneObjectsForAudit.push({
+        id: meta?.id || mesh.name || `solid_${solidMeshes.length}`,
+        object: mesh,
+      });
+    }
+    return mesh;
+  }
+
   function registerObstacle({ id, x, z, radius = 0.45, yMin = -1, yMax = 8.0, object = null }) {
     obstacles.push({ id, x, z, radius, yMin, yMax });
-    if (object) sceneObjectsForAudit.push({ id, object });
+    if (object) registerSolidMesh(object, { id, x, z, radius, yMin, yMax });
   }
 
   /**
@@ -82,40 +166,135 @@ export function createBiomeWorld({
   }
 
   return {
+    biome,
     obstacles,
+    solidMeshes,
     sceneObjectsForAudit,
     getGroundY,
     distanceToPath,
     pathCenterX: pathCenterXFn,
     pathHalfWidth,
     registerObstacle,
+    registerSolidMesh,
     checkCameraSightline,
   };
 }
 
 // =========================================================================
-// 2. PROCEDURAL TACTILE TERRAIN MESH (Baked Forest Moss/Path Vertex Color + Relief!)
+// 2. PROCEDURAL BIOME-ADAPTIVE TACTILE TERRAIN MESH (Zero Forest Lock-In!)
 // =========================================================================
+function buildBiomeRoughnessCanvas(pattern, seed) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  const rng = seededRand(seed + 19);
+
+  if (pattern === 'flagstone' || pattern === 'cobble') {
+    ctx.fillStyle = '#686868';
+    ctx.fillRect(0, 0, 512, 512);
+    const cols = pattern === 'flagstone' ? 6 : 10;
+    const rows = pattern === 'flagstone' ? 6 : 10;
+    const cw = 512 / cols, ch = 512 / rows;
+    for (let r = 0; r < rows; r++) {
+      const rowOff = (r % 2) * cw * 0.45;
+      for (let col = -1; col <= cols; col++) {
+        const v = 135 + Math.floor(rng() * 65);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        const x = col * cw + rowOff + 3;
+        const y = r * ch + 3;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(x, y, cw - 6, ch - 6, 8) : ctx.rect(x, y, cw - 6, ch - 6);
+        ctx.fill();
+      }
+    }
+  } else if (pattern === 'planks') {
+    ctx.fillStyle = '#707070';
+    ctx.fillRect(0, 0, 512, 512);
+    const plankCount = 8;
+    const ph = 512 / plankCount;
+    for (let i = 0; i < plankCount; i++) {
+      const v = 128 + Math.floor(rng() * 48);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(0, i * ph + 2, 512, ph - 4);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      for (let g = 0; g < 5; g++) {
+        const gy = i * ph + 6 + rng() * (ph - 12);
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.quadraticCurveTo(256, gy + (rng() - 0.5) * 8, 512, gy);
+        ctx.stroke();
+      }
+    }
+  } else if (pattern === 'dunes' || pattern === 'sand') {
+    ctx.fillStyle = '#9e9e9e';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 8) {
+      const ripple = 128 + Math.round(Math.sin((y / 512) * Math.PI * 12) * 32);
+      ctx.fillStyle = `rgba(${ripple},${ripple},${ripple},0.42)`;
+      ctx.fillRect(0, y, 512, 6);
+    }
+    for (let i = 0; i < 650; i++) {
+      const x = rng() * 512, y = rng() * 512, r = 3 + rng() * 9;
+      const v = 110 + Math.floor(rng() * 90);
+      ctx.fillStyle = `rgba(${v},${v},${v},0.22)`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Organic mossy soil radial dabs (zero blocky square pixels up close!)
+    ctx.fillStyle = '#9a9a9a';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 900; i++) {
+      const x = rng() * 512, y = rng() * 512, r = 6 + rng() * 22;
+      const v = 90 + Math.floor(rng() * 100);
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(${v},${v},${v},0.32)`);
+      gr.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  return c;
+}
+
 export function createGroundedTerrainMesh(world, {
+  biome = undefined,
   width = 120,
   depth = 120,
   segsX = 110,
   segsZ = 110,
   seed = 7101,
-  mossHex = 0x203b2a,
-  deepMossHex = 0x152b20,
-  pathHex = 0x4b4137,
-  edgeHex = 0x2d4a33,
+  baseHex = undefined,
+  deepHex = undefined,
+  mossHex = undefined,
+  deepMossHex = undefined,
+  pathHex = undefined,
+  edgeHex = undefined,
+  clearingCenter = null,
+  clearingRadius = 9.0,
+  clearingBoost = 0.14,
 } = {}) {
+  const biomeKey = biome || world?.biome || 'forest';
+  const preset = BIOME_TERRAIN_PRESETS[biomeKey] || BIOME_TERRAIN_PRESETS.forest;
+
+  const effBaseHex = baseHex ?? mossHex ?? preset.baseHex;
+  const effDeepHex = deepHex ?? deepMossHex ?? preset.deepHex;
+  const effPathHex = pathHex ?? preset.pathHex;
+  const effEdgeHex = edgeHex ?? preset.edgeHex;
+
   const geo = new THREE.PlaneGeometry(width, depth, segsX, segsZ);
   geo.rotateX(-Math.PI / 2);
 
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const cMoss = new THREE.Color(mossHex);
-  const cDeep = new THREE.Color(deepMossHex);
-  const cPath = new THREE.Color(pathHex);
-  const cEdge = new THREE.Color(edgeHex);
+  const cBase = new THREE.Color(effBaseHex);
+  const cDeep = new THREE.Color(effDeepHex);
+  const cPath = new THREE.Color(effPathHex);
+  const cEdge = new THREE.Color(effEdgeHex);
   const cTmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -128,14 +307,19 @@ export function createGroundedTerrainMesh(world, {
     const noise = Math.sin(x * 0.42 + seed) * Math.cos(z * 0.37) * 0.5 + 0.5;
     const pathBlend = Math.max(0, Math.min(1, 1.0 - (dPath - (world.pathHalfWidth - 0.55)) / 1.35));
 
-    cTmp.copy(cDeep).lerp(cMoss, 0.35 + noise * 0.65);
+    cTmp.copy(cDeep).lerp(cBase, 0.35 + noise * 0.65);
     if (dPath < world.pathHalfWidth + 1.8) {
       cTmp.lerp(cEdge, 0.25);
     }
     cTmp.lerp(cPath, pathBlend * 0.90);
-    // Subtle clearing warm-moss highlight near z = -12
-    const dClear = Math.hypot(x - world.pathCenterX(-12), z + 12);
-    if (dClear < 9.0) cTmp.multiplyScalar(1.0 + (1 - dClear / 9.0) * 0.14);
+
+    // Optional caller-specified clearing highlight (zero hardcoded z=-12 lock-in!)
+    if (Array.isArray(clearingCenter) && clearingCenter.length >= 2) {
+      const dClear = Math.hypot(x - clearingCenter[0], z - clearingCenter[1]);
+      if (dClear < clearingRadius) {
+        cTmp.multiplyScalar(1.0 + (1 - dClear / clearingRadius) * clearingBoost);
+      }
+    }
 
     colors[i * 3] = cTmp.r;
     colors[i * 3 + 1] = cTmp.g;
@@ -144,24 +328,7 @@ export function createGroundedTerrainMesh(world, {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
 
-  // Soft organic mossy soil radial dabs (zero blocky square pixels up close!)
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  const rng = seededRand(seed + 19);
-  ctx.fillStyle = '#9a9a9a';
-  ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 900; i++) {
-    const x = rng() * 512, y = rng() * 512, r = 6 + rng() * 22;
-    const v = 90 + Math.floor(rng() * 100);
-    const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, `rgba(${v},${v},${v},0.32)`);
-    gr.addColorStop(1, `rgba(${v},${v},${v},0)`);
-    ctx.fillStyle = gr;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  const c = buildBiomeRoughnessCanvas(preset.pattern, seed);
   const roughTex = new THREE.CanvasTexture(c);
   roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
   roughTex.repeat.set(8, 8);
@@ -170,15 +337,15 @@ export function createGroundedTerrainMesh(world, {
     vertexColors: true,
     roughnessMap: roughTex,
     bumpMap: roughTex,
-    bumpScale: 0.028,
-    roughness: 0.88,
+    bumpScale: preset.bumpScale,
+    roughness: preset.roughness,
     metalness: 0.02,
-    envMapIntensity: 0.56,
+    envMapIntensity: preset.envMapIntensity,
   });
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
-  mesh.name = 'GroundedBiomeTerrain';
+  mesh.name = `GroundedBiomeTerrain_${biomeKey}`;
   return mesh;
 }
 

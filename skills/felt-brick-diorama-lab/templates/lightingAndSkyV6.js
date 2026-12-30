@@ -23,152 +23,205 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 export const V6_LIGHTING_MOODS = {
   golden_village: {
+    interiorMode: false,
     zenith: 0x3b6ea5,
     midSky: 0x99b8d4,
     horizon: 0xffc684,
     lowerHaze: 0xe6ad7c,
     deepBelow: 0x3d333c,
     sunColor: 0xffcf88,       // 3300K Rich Golden Dawn Key (never #FFFFFF!)
-    sunPos: [20, 17, 13],     // 3/4 raking key carving stone & plaster relief
-    sunIntensity: 1.18,       // Balanced so dappled canopy Gobo SpotLight carves vivid Laika sun pools!
-    hemiSky: 0x98bdf2,        // 8500K Cool sky fill
-    hemiGround: 0x7c5c3e,     // Warm terracotta & sandstone bounce
-    hemiIntensity: 0.42,      // Strictly <= 0.50 Natural/Dramatic cap
-    fillColor: 0x82a8e2,      // Cool opposite fill
+    sunPos: [20, 15, 13],     // ~32° 3/4 raking key carving stone & plaster relief
+    sunIntensity: 1.95,       // Sculptural warm key (Key/(Fill+Hemi) = 16.25:1!)
+    hemiSky: 0x7a9fd0,        // #7A9FD0 Cool sky shadow bounce
+    hemiGround: 0x5c422c,     // Warm terracotta & sandstone bounce
+    hemiIntensity: 0.06,      // Tightly restrained ambient lift (Fill+Hemi = 0.12)
+    fillColor: 0x7a9fd0,      // #7A9FD0 Cool opposite shadow fill
     fillPos: [-22, 11, 14],
-    fillIntensity: 0.46,
+    fillIntensity: 0.06,
     rimColor: 0xffe4ae,       // Warm golden back-rim separating plush silhouette
     rimPos: [-16, 15, -20],
     rimIntensity: 1.45,
-    goboIntensity: 4.15,      // Crisp dappled sunlit olive canopy projector!
+    goboIntensity: 2.35,      // Lush dappled olive canopy without ACES beige blowout
     goboColor: 0xffd28a,
     fogColor: 0xe8c4a0,
     fogNear: 22,              // 0% hero haze (d <= 20), 35-55% warm aerial lift on BG!
     fogFar: 74,
-    exposure: 0.96,
-    bloomStrength: 0.14,
-    bloomThreshold: 0.88,
-    gradeWarmth: 0.055,
-    gradeShadowCool: 0.045,
+    exposure: 0.94,
+    envIntensity: 0.48,
+    puppetEmissiveScale: 0.28,
+    bloomStrength: 0.13,
+    bloomThreshold: 0.90,
+    gradeWarmth: 0.045,
+    gradeShadowCool: 0.055,
     vignetteStrength: 0.22,
-    grainStrength: 0.014,
-    envWarm: [2.8, 2.15, 1.45],
-    envCool: [1.0, 1.32, 1.82],
+    grainStrength: 0.004,
+    grade: {
+      shadowTint: [0.88, 0.94, 1.06],
+      highlightTint: [1.06, 1.01, 0.93],
+      contrast: 1.08,
+      saturation: 1.06,
+      exposure: 0.94,
+      vignette: 0.22,
+      grain: 0.004,
+    },
+    envWarm: [2.4, 1.88, 1.28],
+    envCool: [0.85, 1.15, 1.68],
   },
   morning_sunlit: {
+    interiorMode: false,
     zenith: 0x4c8cc8,
     midSky: 0x96c8ed,
     horizon: 0xf7ecd7,
     lowerHaze: 0xd9e3ea,
     deepBelow: 0x4c6882,
-    sunColor: 0xffecd2,
-    sunPos: [24, 26, 18],
-    sunIntensity: 1.75,
-    hemiSky: 0x9dc7f7,
-    hemiGround: 0x7b6750,
-    hemiIntensity: 0.46,
-    fillColor: 0x8ab5f0,
+    sunColor: 0xffe8be,       // #FFE8BE Warm morning sun split
+    sunPos: [24, 14.6, 18],   // ~26.0° raking elevation (zero harsh hat/bangs forehead shadows!)
+    sunIntensity: 2.05,       // Crisp sculptural key (Key/(Fill+Hemi) = 10.25:1!)
+    hemiSky: 0x7ca4d8,        // #7CA4D8 Cool sky shadow fill
+    hemiGround: 0x6b5844,
+    hemiIntensity: 0.11,      // Ambient lift cut >70% vs flat daylight wash
+    fillColor: 0x7ca4d8,      // #7CA4D8 Cool opposite shadow bounce
     fillPos: [-24, 13, 18],
-    fillIntensity: 0.44,
+    fillIntensity: 0.09,
     rimColor: 0xfff3de,
-    rimPos: [-18, 20, -22],
-    rimIntensity: 1.25,
-    goboIntensity: 2.65,
-    goboColor: 0xfff0d4,
+    rimPos: [-18, 16, -22],
+    rimIntensity: 1.30,
+    goboIntensity: 2.10,
+    goboColor: 0xffefd0,
     fogColor: 0xe6edf2,
     fogNear: 25,
     fogFar: 82,
-    exposure: 0.92,
+    exposure: 0.90,
+    envIntensity: 0.45,
+    puppetEmissiveScale: 0.25,
     bloomStrength: 0.09,
     bloomThreshold: 0.92,
-    gradeWarmth: 0.03,
-    gradeShadowCool: 0.035,
-    vignetteStrength: 0.18,
-    grainStrength: 0.012,
-    envWarm: [2.4, 2.2, 1.88],
-    envCool: [1.1, 1.4, 1.78],
+    gradeWarmth: 0.028,
+    gradeShadowCool: 0.048,
+    vignetteStrength: 0.19,
+    grainStrength: 0.004,
+    grade: {
+      shadowTint: [0.89, 0.95, 1.07],
+      highlightTint: [1.04, 1.01, 0.95],
+      contrast: 1.07,
+      saturation: 1.05,
+      exposure: 0.90,
+      vignette: 0.19,
+      grain: 0.004,
+    },
+    envWarm: [2.1, 1.92, 1.62],
+    envCool: [0.92, 1.24, 1.68],
   },
   cozy_hearth_interior: {
-    zenith: 0x26212a,
-    midSky: 0x3b2f2e,
-    horizon: 0x6b452e,
-    lowerHaze: 0x4a3022,
-    deepBelow: 0x1c1412,
-    sunColor: 0xffb86a,
-    sunPos: [14, 12, 10],
-    sunIntensity: 1.25,
-    hemiSky: 0x788eb8,
-    hemiGround: 0x6a4024,
-    hemiIntensity: 0.24,
-    fillColor: 0x6b84b8,
-    fillPos: [-16, 10, 14],
-    fillIntensity: 0.34,
-    rimColor: 0xffc67c,
-    rimPos: [-12, 13, -14],
-    rimIntensity: 1.35,
-    goboIntensity: 2.9,
+    interiorMode: true,       // True shadow-sealed interior mode: zero outdoor sky/gobo/PMREM ceiling leak!
+    zenith: 0x16121a,
+    midSky: 0x241c20,
+    horizon: 0x452b1d,
+    lowerHaze: 0x2b1b14,
+    deepBelow: 0x120d0c,
+    sunColor: 0xffaa52,       // Outdoor sun disabled in interiorMode (interiorKeyLight drives hero shadows!)
+    sunPos: [9, 7.5, 6],
+    sunIntensity: 0.0,
+    interiorKeyColor: 0xffaa52,     // 2600K Warm amber hearth/lamp shadow-casting key
+    interiorKeyPos: [2.4, 3.4, 2.2], // Inside enclosed room ceiling bounds (avoid roof self-occlusion!)
+    interiorKeyTarget: [0, 1.0, 0],
+    interiorKeyIntensity: 2.55,     // Key/(Fill+Hemi) = 7.97:1 — rich contrast while keeping opposite-facing dialogue readable!
+    hemiSky: 0x425285,        // Subtle cool-indigo ceiling bounce (prevents pitch-black opposite faces)
+    hemiGround: 0x6b3d20,     // Warm timber floor bounce
+    hemiIntensity: 0.14,
+    fillColor: 0x5c73ad,      // Soft interior opposite shadow fill
+    fillPos: [-8, 5.5, 8],
+    fillIntensity: 0.18,
+    rimColor: 0xffc070,
+    rimPos: [-10, 10, -12],
+    rimIntensity: 1.15,
+    goboIntensity: 0.0,       // Suppressed outdoor canopy gobo in sealed interior
     goboColor: 0xffbf74,
-    fogColor: 0x3d2c24,
-    fogNear: 22,
-    fogFar: 65,
-    exposure: 0.98,
+    fogColor: 0x2a1e18,
+    fogNear: 20,
+    fogFar: 58,
+    exposure: 1.02,
+    envIntensity: 0.28,       // Controlled interior reflection without ceiling leak!
+    puppetEmissiveScale: 0.52,
     bloomStrength: 0.20,
     bloomThreshold: 0.82,
-    gradeWarmth: 0.07,
-    gradeShadowCool: 0.035,
-    vignetteStrength: 0.28,
-    grainStrength: 0.016,
-    envWarm: [2.7, 1.75, 1.05],
-    envCool: [0.68, 0.82, 1.18],
+    gradeWarmth: 0.065,
+    gradeShadowCool: 0.065,
+    vignetteStrength: 0.30,
+    grainStrength: 0.004,
+    grade: {
+      shadowTint: [0.82, 0.88, 1.08],
+      highlightTint: [1.09, 0.99, 0.86],
+      contrast: 1.12,
+      saturation: 1.08,
+      exposure: 0.98,
+      vignette: 0.30,
+      grain: 0.004,
+    },
+    envWarm: [1.45, 0.95, 0.52],
+    envCool: [0.32, 0.42, 0.72],
   },
   twilight_lanterns: {
+    interiorMode: false,
     zenith: 0x132240,
     midSky: 0x263f6b,
     horizon: 0x806a7c,
     lowerHaze: 0x3f4763,
     deepBelow: 0x121726,
     sunColor: 0x9bb8e8,
-    sunPos: [-20, 22, 12],
-    sunIntensity: 1.05,
+    sunPos: [-20, 18, 12],
+    sunIntensity: 1.48,       // Key/(Fill+Hemi) = 8.71:1
     hemiSky: 0x5c7eb8,
     hemiGround: 0x3d2f2c,
-    hemiIntensity: 0.24,
+    hemiIntensity: 0.08,
     fillColor: 0x4d6ca8,
     fillPos: [18, 12, 16],
-    fillIntensity: 0.28,
+    fillIntensity: 0.09,
     rimColor: 0xaad0ff,
     rimPos: [16, 18, -18],
     rimIntensity: 1.35,
-    goboIntensity: 1.3,
+    goboIntensity: 1.45,
     goboColor: 0x98b8e8,
     fogColor: 0x2c3c5c,
     fogNear: 18,
     fogFar: 60,
-    exposure: 0.98,
+    exposure: 0.96,
+    envIntensity: 0.45,
+    puppetEmissiveScale: 0.80,
     bloomStrength: 0.22,
     bloomThreshold: 0.80,
     gradeWarmth: 0.02,
-    gradeShadowCool: 0.08,
-    vignetteStrength: 0.30,
-    grainStrength: 0.018,
-    envWarm: [2.0, 1.48, 1.0],
-    envCool: [0.82, 1.12, 1.75],
+    gradeShadowCool: 0.085,
+    vignetteStrength: 0.28,
+    grainStrength: 0.004,
+    grade: {
+      shadowTint: [0.84, 0.92, 1.10],
+      highlightTint: [1.03, 0.99, 0.94],
+      contrast: 1.10,
+      saturation: 1.06,
+      exposure: 0.96,
+      vignette: 0.28,
+      grain: 0.004,
+    },
+    envWarm: [1.85, 1.38, 0.95],
+    envCool: [0.78, 1.08, 1.70],
   },
   stormy_rain: {
+    interiorMode: false,
     zenith: 0x1e2c3c,
     midSky: 0x364a5c,
     horizon: 0x627482,
     lowerHaze: 0x41505c,
     deepBelow: 0x18212a,
     sunColor: 0xb6cde0,
-    sunPos: [-16, 24, 14],
-    sunIntensity: 1.25,
+    sunPos: [-16, 19, 14],
+    sunIntensity: 1.55,       // Key/(Fill+Hemi) = 7.75:1
     hemiSky: 0x748da3,
     hemiGround: 0x3a3e42,
-    hemiIntensity: 0.30,
+    hemiIntensity: 0.10,
     fillColor: 0x5d778e,
     fillPos: [18, 12, 14],
-    fillIntensity: 0.35,
+    fillIntensity: 0.10,
     rimColor: 0xc8e0f5,
     rimPos: [16, 16, -18],
     rimIntensity: 1.45,
@@ -177,23 +230,35 @@ export const V6_LIGHTING_MOODS = {
     fogColor: 0x4b5c6b,
     fogNear: 16,
     fogFar: 54,
-    exposure: 0.96,
+    exposure: 0.94,
+    envIntensity: 0.42,
+    puppetEmissiveScale: 0.72,
     bloomStrength: 0.16,
     bloomThreshold: 0.84,
     gradeWarmth: -0.02,
-    gradeShadowCool: 0.07,
+    gradeShadowCool: 0.075,
     vignetteStrength: 0.28,
-    grainStrength: 0.018,
-    envWarm: [1.35, 1.45, 1.62],
-    envCool: [0.95, 1.20, 1.48],
+    grainStrength: 0.004,
+    grade: {
+      shadowTint: [0.86, 0.93, 1.06],
+      highlightTint: [0.97, 1.00, 1.04],
+      contrast: 1.10,
+      saturation: 0.94,
+      exposure: 0.94,
+      vignette: 0.28,
+      grain: 0.004,
+    },
+    envWarm: [1.30, 1.40, 1.58],
+    envCool: [0.90, 1.15, 1.42],
   },
   moonlit_sapphire_courtyard: {
+    interiorMode: false,
     zenith: 0x081228,
     midSky: 0x152b56,
     horizon: 0x2f588e,
     lowerHaze: 0x1b3256,
     deepBelow: 0x0a1324,
-    sunColor: 0x8fbdf5,       // 9500K Crisp Silvery-Sapphire Moonlight Key (zero yellow wash!)
+    sunColor: 0x8fbdf5,       // 9500K Crisp Silvery-Sapphire Moonlight Key (preserved & intact!)
     sunPos: [20, 18, 15],
     sunIntensity: 1.18,
     hemiSky: 0x4b7cc9,        // Rich nocturnal royal-blue sky dome fill
@@ -211,49 +276,79 @@ export const V6_LIGHTING_MOODS = {
     fogNear: 24,
     fogFar: 86,
     exposure: 0.84,
+    envIntensity: 1.0,
+    puppetEmissiveScale: 0.95,
     bloomStrength: 0.16,
     bloomThreshold: 0.86,
     gradeWarmth: -0.02,       // Cool moonlit cinema balance (zero yellow cast!)
     gradeShadowCool: 0.10,
     vignetteStrength: 0.28,
-    grainStrength: 0.014,
+    grainStrength: 0.004,
+    grade: {
+      shadowTint: [0.85, 0.93, 1.10],
+      highlightTint: [0.98, 1.00, 1.03],
+      contrast: 1.08,
+      saturation: 1.04,
+      exposure: 0.84,
+      vignette: 0.28,
+      grain: 0.004,
+    },
     envWarm: [1.28, 1.68, 2.38],
     envCool: [0.68, 1.08, 1.98],
   },
   crimson_dawn: {
+    interiorMode: false,
     zenith: 0x263864,
     midSky: 0x7b5e7a,
     horizon: 0xff9466,
     lowerHaze: 0xd47d64,
     deepBelow: 0x291c28,
     sunColor: 0xffad6c,
-    sunPos: [26, 12, 12],
-    sunIntensity: 1.75,
+    sunPos: [26, 12, 12],     // ~22.7° low dramatic crimson-dawn raking key
+    sunIntensity: 2.05,       // Key/(Fill+Hemi) = 10.25:1
     hemiSky: 0x8ea0d4,
     hemiGround: 0x6b3f30,
-    hemiIntensity: 0.26,
+    hemiIntensity: 0.10,
     fillColor: 0x687eb8,
     fillPos: [-22, 12, 16],
-    fillIntensity: 0.32,
+    fillIntensity: 0.10,
     rimColor: 0xffc88c,
     rimPos: [-18, 14, -20],
     rimIntensity: 1.65,
-    goboIntensity: 3.1,
+    goboIntensity: 2.45,
     goboColor: 0xffb472,
     fogColor: 0xd48e76,
     fogNear: 20,
     fogFar: 68,
-    exposure: 0.96,
+    exposure: 0.95,
+    envIntensity: 0.48,
+    puppetEmissiveScale: 0.42,
     bloomStrength: 0.18,
     bloomThreshold: 0.84,
-    gradeWarmth: 0.075,
-    gradeShadowCool: 0.055,
-    vignetteStrength: 0.26,
-    grainStrength: 0.016,
-    envWarm: [3.0, 1.85, 1.18],
-    envCool: [0.92, 1.12, 1.82],
+    gradeWarmth: 0.068,
+    gradeShadowCool: 0.06,
+    vignetteStrength: 0.25,
+    grainStrength: 0.004,
+    grade: {
+      shadowTint: [0.86, 0.90, 1.09],
+      highlightTint: [1.08, 0.98, 0.90],
+      contrast: 1.09,
+      saturation: 1.08,
+      exposure: 0.95,
+      vignette: 0.25,
+      grain: 0.004,
+    },
+    envWarm: [2.5, 1.55, 1.0],
+    envCool: [0.80, 1.0, 1.65],
   },
 };
+
+export function getMoodContrastRatio(moodKey = 'golden_village') {
+  const m = V6_LIGHTING_MOODS[moodKey] || V6_LIGHTING_MOODS.golden_village;
+  const key = m.interiorMode ? (m.interiorKeyIntensity ?? m.sunIntensity) : m.sunIntensity;
+  const ambient = Math.max(0.001, (m.fillIntensity ?? 0) + (m.hemiIntensity ?? 0));
+  return +(key / ambient).toFixed(2);
+}
 
 export function physicalLightIntensity(targetIrradiance, distanceToSubject, decay = 2) {
   if (decay === 0) return targetIrradiance;
@@ -429,22 +524,24 @@ export function buildMiniatureSoftboxEnvV6(renderer, moodKey = 'golden_village')
   pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
+  const skyScale = m.interiorMode ? 0.22 : (m.envIntensity ?? 1.0);
   const bgMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     uniforms: {
-      uTop: { value: new THREE.Color(m.midSky) },
-      uMid: { value: new THREE.Color(m.horizon) },
-      uBot: { value: new THREE.Color(m.hemiGround) },
+      uTop: { value: new THREE.Color(m.interiorMode ? m.deepBelow : m.midSky).multiplyScalar(skyScale) },
+      uMid: { value: new THREE.Color(m.interiorMode ? m.lowerHaze : m.horizon).multiplyScalar(skyScale) },
+      uBot: { value: new THREE.Color(m.hemiGround).multiplyScalar(Math.min(1.0, skyScale * 1.15)) },
     },
     vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `uniform vec3 uTop,uMid,uBot; varying vec3 vP; void main(){ float y=vP.y; vec3 c = y>0.0 ? mix(uMid,uTop,pow(y,0.65)) : mix(uMid,uBot,pow(-y,0.6)); gl_FragColor=vec4(c,1.0); }`,
   });
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), bgMat));
 
+  const pScale = m.interiorMode ? 0.32 : (m.envIntensity ?? 1.0);
   const addPanel = (pos, size, rgb) => {
     const p = new THREE.Mesh(
       new THREE.PlaneGeometry(size[0], size[1]),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(rgb[0], rgb[1], rgb[2]), side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(rgb[0] * pScale, rgb[1] * pScale, rgb[2] * pScale), side: THREE.DoubleSide })
     );
     p.position.set(...pos);
     p.lookAt(0, 0, 0);
@@ -452,7 +549,10 @@ export function buildMiniatureSoftboxEnvV6(renderer, moodKey = 'golden_village')
   };
   addPanel([20, 22, 14], [18, 12], m.envWarm);
   addPanel([-22, 16, 12], [16, 12], m.envCool);
-  addPanel([0, 28, -4], [22, 14], [m.envWarm[0] * 0.72, m.envWarm[1] * 0.72, m.envWarm[2] * 0.72]);
+  // Suppress overhead ceiling softbox in shadow-sealed interiorMode (prevents bright ceiling leak!)
+  if (!m.interiorMode) {
+    addPanel([0, 28, -4], [22, 14], [m.envWarm[0] * 0.72, m.envWarm[1] * 0.72, m.envWarm[2] * 0.72]);
+  }
   addPanel([-12, 14, -22], [14, 10], [m.envWarm[0] * 0.9, m.envWarm[1] * 0.85, m.envWarm[2] * 0.7]);
 
   const rt = pmrem.fromScene(envScene, 0.04);
@@ -462,15 +562,19 @@ export function buildMiniatureSoftboxEnvV6(renderer, moodKey = 'golden_village')
 
 /**
  * Post-ToneMap Cinema Filmic Color Grade Shader (operates STRICTLY AFTER OutputPass on [0..1] sRGB!)
- * Zero HDR negative-channel inversion!
+ * Multiplicative split-tone colorimetry (ZERO black-lifting washout, zero HDR negative-channel inversion!)
  */
 export const FilmicGradeShader = {
   uniforms: {
     tDiffuse: { value: null },
-    uWarmth: { value: 0.055 },
-    uShadowCool: { value: 0.045 },
+    uShadowTint: { value: new THREE.Vector3(0.88, 0.94, 1.06) },
+    uHighlightTint: { value: new THREE.Vector3(1.06, 1.01, 0.93) },
+    uContrast: { value: 1.08 },
+    uSaturation: { value: 1.05 },
+    uWarmth: { value: 0.045 },
+    uShadowCool: { value: 0.055 },
     uVignette: { value: 0.22 },
-    uGrain: { value: 0.014 },
+    uGrain: { value: 0.004 },
     uTime: { value: 0.0 },
   },
   vertexShader: `
@@ -479,8 +583,10 @@ export const FilmicGradeShader = {
   `,
   fragmentShader: `
     uniform sampler2D tDiffuse;
-    uniform float uWarmth;
-    uniform float uShadowCool;
+    uniform vec3 uShadowTint;
+    uniform vec3 uHighlightTint;
+    uniform float uContrast;
+    uniform float uSaturation;
     uniform float uVignette;
     uniform float uGrain;
     uniform float uTime;
@@ -495,21 +601,26 @@ export const FilmicGradeShader = {
       vec3 col = clamp(tex.rgb, 0.0, 1.0);
       float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
 
-      // Gentle highlight warmth & cool slate shadow split toning (Laika / Pixar colorimetry)
-      vec3 hiTint = vec3(1.0 + uWarmth, 1.0 + uWarmth * 0.42, 1.0 - uWarmth * 0.48);
-      vec3 shTint = vec3(1.0 - uShadowCool * 0.40, 1.0 + uShadowCool * 0.08, 1.0 + uShadowCool * 0.72);
-      col = clamp(col * mix(shTint, hiTint, smoothstep(0.16, 0.80, luma)), 0.0, 1.0);
+      // Multiplicative shadow/highlight split-toning: pure black stays velvety black!
+      vec3 splitTint = mix(uShadowTint, uHighlightTint, smoothstep(0.14, 0.78, luma));
+      col = clamp(col * splitTint, 0.0, 1.0);
 
-      // Safe [0..1] subtle S-curve micro-contrast
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.14);
+      // Filmic contrast around midtone pivot + subtle S-curve
+      col = clamp((col - 0.42) * uContrast + 0.42, 0.0, 1.0);
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.10);
+
+      // Luma-preserving saturation
+      float luma2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = clamp(mix(vec3(luma2), col, uSaturation), 0.0, 1.0);
 
       // Soft optical lens vignette
       vec2 d = (vUv - 0.5) * vec2(1.0, 1.25);
       float vig = 1.0 - dot(d, d) * uVignette * 1.40;
-      col *= clamp(vig, 0.66, 1.0);
+      col *= clamp(vig, 0.64, 1.0);
 
-      // Whisper-subtle stop-motion film grain (deterministic per time)
-      float g = (rand(vUv * 420.0 + fract(uTime * 13.7)) - 0.5) * uGrain;
+      // Whisper-subtle stop-motion film grain rolled off in pitch blacks
+      float gMask = smoothstep(0.02, 0.18, luma2);
+      float g = (rand(vUv * 420.0 + fract(uTime * 13.7)) - 0.5) * uGrain * gMask;
       col = clamp(col + vec3(g), 0.0, 1.0);
 
       gl_FragColor = vec4(col, tex.a);
@@ -531,34 +642,46 @@ export function setupTactileLightingV6({
   gtaoHalfRes = false,
   goboStyle = 'canopy',
   goboTarget = [0, 0, -1.5],
+  shadowFrustum = 16,
+  interiorMode = null,
+  interiorKeyPos = null,
+  interiorKeyTarget = null,
 } = {}) {
   const m = V6_LIGHTING_MOODS[mood] || V6_LIGHTING_MOODS.golden_village;
+  const isInterior = interiorMode !== null ? Boolean(interiorMode) : Boolean(m.interiorMode);
 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = m.exposure;
+  renderer.toneMappingExposure = m.grade?.exposure ?? m.exposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const skyDome = createPainterlyStorybookSky(mood);
+  skyDome.visible = !isInterior;
   scene.add(skyDome);
+  if (isInterior) {
+    scene.background = new THREE.Color(m.deepBelow ?? 0x120d0c);
+  }
 
   const envRT = buildMiniatureSoftboxEnvV6(renderer, mood);
   scene.environment = envRT.texture;
+  if ('environmentIntensity' in scene) {
+    scene.environmentIntensity = m.envIntensity ?? (isInterior ? 0.22 : 1.0);
+  }
   scene.fog = new THREE.Fog(m.fogColor, m.fogNear, m.fogFar);
 
   // 1. Mood-capped HemisphereLight (zero AmbientLight per /threejs-scene-director!)
   const hemiLight = new THREE.HemisphereLight(m.hemiSky, m.hemiGround, m.hemiIntensity);
   scene.add(hemiLight);
 
-  // 2. Primary Key Sun (tight shadow frustum <= 0.016m/texel for crisp soft PCF shadows!)
-  const sunLight = new THREE.DirectionalLight(m.sunColor, m.sunIntensity);
+  // 2. Primary Key Sun (disabled in shadow-sealed interiorMode so indoor hearth/lamp owns shadows!)
+  const sunLight = new THREE.DirectionalLight(m.sunColor, isInterior ? 0.0 : m.sunIntensity);
   sunLight.position.set(...m.sunPos);
-  sunLight.castShadow = true;
+  sunLight.castShadow = !isInterior;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 2;
   sunLight.shadow.camera.far = 75;
-  const sBound = 16;
+  const sBound = shadowFrustum;
   sunLight.shadow.camera.left = -sBound;
   sunLight.shadow.camera.right = sBound;
   sunLight.shadow.camera.top = sBound;
@@ -568,6 +691,33 @@ export function setupTactileLightingV6({
   sunLight.shadow.radius = 2.2;
   scene.add(sunLight);
   scene.add(sunLight.target);
+
+  // 2B. Shadow-Sealed Interior Hearth / Lamp Key Light (active when interiorMode === true!)
+  let interiorKeyLight = null;
+  if (isInterior) {
+    const keyPos = interiorKeyPos || m.interiorKeyPos || [2.4, 3.4, 2.2];
+    const keyTgt = interiorKeyTarget || m.interiorKeyTarget || [0, 1.0, 0];
+    interiorKeyLight = new THREE.SpotLight(
+      m.interiorKeyColor ?? m.sunColor,
+      m.interiorKeyIntensity ?? 2.25,
+      28,
+      Math.PI / 2.2,
+      0.55,
+      0.0
+    );
+    interiorKeyLight.position.set(...keyPos);
+    interiorKeyLight.target.position.set(...keyTgt);
+    interiorKeyLight.castShadow = true;
+    interiorKeyLight.shadow.mapSize.set(2048, 2048);
+    interiorKeyLight.shadow.camera.near = 0.5;
+    interiorKeyLight.shadow.camera.far = 24;
+    interiorKeyLight.shadow.bias = -0.0005;
+    interiorKeyLight.shadow.normalBias = 0.025;
+    interiorKeyLight.shadow.radius = 2.4;
+    scene.add(interiorKeyLight);
+    scene.add(interiorKeyLight.target);
+  }
+  const keyLight = interiorKeyLight || sunLight;
 
   // 3. Opposite Cool Fill Light (castShadow = false)
   const fillLight = new THREE.DirectionalLight(m.fillColor, m.fillIntensity);
@@ -579,13 +729,15 @@ export function setupTactileLightingV6({
   rimLight.position.set(...m.rimPos);
   scene.add(rimLight);
 
-  // 5. V6 Light Gobo Projector (tight ~28-deg cone & decay = 0 so dappled olive-leaf sun pools read vividly!)
+  // 5. V6 Light Gobo Projector (suppressed in shadow-sealed interiorMode!)
   const goboTex = createLightGoboTexture(goboStyle);
-  const goboLight = new THREE.SpotLight(m.goboColor, m.goboIntensity, 56, Math.PI / 6.2, 0.28, 0.0);
+  const effGoboIntensity = isInterior ? 0.0 : m.goboIntensity;
+  const goboLight = new THREE.SpotLight(m.goboColor, effGoboIntensity, 56, Math.PI / 6.2, 0.28, 0.0);
   goboLight.position.set(m.sunPos[0] * 0.52, m.sunPos[1] * 0.85, m.sunPos[2] * 0.58);
   goboLight.target.position.set(...goboTarget);
   goboLight.map = goboTex;
   goboLight.castShadow = false;
+  goboLight.visible = !isInterior && effGoboIntensity > 0.001;
   scene.add(goboLight);
   scene.add(goboLight.target);
 
@@ -644,19 +796,68 @@ export function setupTactileLightingV6({
   composer.addPass(outputPass);
 
   const gradePass = new ShaderPass(FilmicGradeShader);
-  gradePass.uniforms.uWarmth.value = m.gradeWarmth;
-  gradePass.uniforms.uShadowCool.value = m.gradeShadowCool;
-  gradePass.uniforms.uVignette.value = m.vignetteStrength;
-  gradePass.uniforms.uGrain.value = m.grainStrength;
+  let activeGradePass = gradePass;
+  const currentGrade = {
+    shadowTint: [...(m.grade?.shadowTint || [0.90, 0.95, 1.05])],
+    highlightTint: [...(m.grade?.highlightTint || [1.04, 1.01, 0.95])],
+    contrast: m.grade?.contrast ?? 1.08,
+    saturation: m.grade?.saturation ?? 1.05,
+    exposure: m.grade?.exposure ?? m.exposure,
+    vignette: m.grade?.vignette ?? m.vignetteStrength ?? 0.22,
+    grain: m.grade?.grain ?? m.grainStrength ?? 0.004,
+  };
+
+  function syncGradeUniforms(pass, g) {
+    if (!pass?.uniforms) return;
+    const u = pass.uniforms;
+    if (u.uShadowTint?.value) u.uShadowTint.value.set(g.shadowTint[0], g.shadowTint[1], g.shadowTint[2]);
+    if (u.uHighlightTint?.value) u.uHighlightTint.value.set(g.highlightTint[0], g.highlightTint[1], g.highlightTint[2]);
+    if (u.uContrast) u.uContrast.value = g.contrast;
+    if (u.uSaturation) u.uSaturation.value = g.saturation;
+    if (u.uVignette) u.uVignette.value = g.vignette;
+    if (u.uGrain) u.uGrain.value = g.grain;
+    if (u.uWarmth && g.warmth !== undefined) u.uWarmth.value = g.warmth;
+    if (u.uShadowCool && g.shadowCool !== undefined) u.uShadowCool.value = g.shadowCool;
+  }
+
+  function setGrade(overrides = {}) {
+    if (!overrides) return currentGrade;
+    if (overrides.shadowTint) currentGrade.shadowTint = [...overrides.shadowTint];
+    if (overrides.highlightTint) currentGrade.highlightTint = [...overrides.highlightTint];
+    if (overrides.contrast !== undefined) currentGrade.contrast = overrides.contrast;
+    if (overrides.saturation !== undefined) currentGrade.saturation = overrides.saturation;
+    if (overrides.vignette !== undefined) currentGrade.vignette = overrides.vignette;
+    if (overrides.grain !== undefined) currentGrade.grain = overrides.grain;
+    if (overrides.exposure !== undefined) {
+      currentGrade.exposure = overrides.exposure;
+      renderer.toneMappingExposure = overrides.exposure;
+    }
+    syncGradeUniforms(activeGradePass, currentGrade);
+    return currentGrade;
+  }
+
+  function setActiveGradePass(pass) {
+    if (!pass) return;
+    activeGradePass = pass;
+    syncGradeUniforms(activeGradePass, currentGrade);
+  }
+
+  syncGradeUniforms(gradePass, currentGrade);
   composer.addPass(gradePass);
 
   function updateAtmosphere(t) {
     skyDome.material.uniforms.uTime.value = t;
-    gradePass.uniforms.uTime.value = t;
-    // Gentle organic breeze shimmer on dappled olive Gobo shadow pattern!
-    goboLight.target.position.x = goboTarget[0] + Math.sin(t * 0.95) * 0.36;
-    goboLight.target.position.z = goboTarget[2] + Math.cos(t * 0.72) * 0.28;
+    if (activeGradePass?.uniforms?.uTime) {
+      activeGradePass.uniforms.uTime.value = t;
+    }
+    // Gentle organic breeze shimmer on dappled olive Gobo shadow pattern (outdoor only)
+    if (!isInterior && goboLight.visible) {
+      goboLight.target.position.x = goboTarget[0] + Math.sin(t * 0.95) * 0.36;
+      goboLight.target.position.z = goboTarget[2] + Math.cos(t * 0.72) * 0.28;
+    }
   }
+
+  const contrastRatio = +(keyLight.intensity / Math.max(0.001, fillLight.intensity + hemiLight.intensity)).toFixed(2);
 
   return {
     composer,
@@ -667,13 +868,24 @@ export function setupTactileLightingV6({
     bloomPass,
     outputPass,
     gradePass,
+    get activeGradePass() { return activeGradePass; },
     skyDome,
     hemiLight,
     sunLight,
+    interiorKeyLight,
+    keyLight,
     fillLight,
     rimLight,
     goboLight,
     envRT,
+    mood: m,
+    moodKey: mood,
+    grade: currentGrade,
+    interiorMode: isInterior,
+    puppetEmissiveScale: m.puppetEmissiveScale ?? 0.45,
+    contrastRatio,
+    setActiveGradePass,
+    setGrade,
     updateAtmosphere,
   };
 }

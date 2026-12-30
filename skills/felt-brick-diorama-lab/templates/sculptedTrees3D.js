@@ -17,7 +17,69 @@
  */
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createChamferedBlockGeo, seededRand } from './tactileDioramaKit.js';
+
+/**
+ * Safely normalizes an array of geometries (non-indexed, position + normal + uv, optional vertex color)
+ * and merges them into ONE single BufferGeometry draw call!
+ */
+function normalizeGeoForMerge(geo, { includeColor = false, colorHex = null } = {}) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  const count = g.attributes.position.count;
+  if (!g.attributes.normal) g.computeVertexNormals();
+  if (!g.attributes.uv) {
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+  }
+  if (includeColor) {
+    if (colorHex !== null || !g.attributes.color) {
+      const c = new THREE.Color(colorHex ?? 0xffffff);
+      const arr = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        arr[i * 3] = c.r;
+        arr[i * 3 + 1] = c.g;
+        arr[i * 3 + 2] = c.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    }
+  }
+  const keep = includeColor ? new Set(['position', 'normal', 'uv', 'color']) : new Set(['position', 'normal', 'uv']);
+  for (const attrName of Object.keys(g.attributes)) {
+    if (!keep.has(attrName)) g.deleteAttribute(attrName);
+  }
+  return g;
+}
+
+function mergeNormalizedGeometries(geos, opts = {}) {
+  if (!geos || geos.length === 0) return null;
+  const normalized = geos.map((g) => normalizeGeoForMerge(g, opts));
+  let merged = mergeGeometries(normalized, false);
+  if (!merged) {
+    // Ultra-safe manual fallback if mergeGeometries rejects anything unexpected
+    let totalVerts = 0;
+    for (const ng of normalized) totalVerts += ng.attributes.position.count;
+    const pos = new Float32Array(totalVerts * 3);
+    const norm = new Float32Array(totalVerts * 3);
+    const uv = new Float32Array(totalVerts * 2);
+    const col = opts.includeColor ? new Float32Array(totalVerts * 3) : null;
+    let off = 0;
+    for (const ng of normalized) {
+      const n = ng.attributes.position.count;
+      pos.set(ng.attributes.position.array, off * 3);
+      norm.set(ng.attributes.normal.array, off * 3);
+      uv.set(ng.attributes.uv.array, off * 2);
+      if (col && ng.attributes.color) col.set(ng.attributes.color.array, off * 3);
+      off += n;
+    }
+    merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+    merged.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (col) merged.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  }
+  for (const ng of normalized) ng.dispose();
+  return merged;
+}
 
 // =========================================================================
 // 1. PROCEDURAL BOTANICAL LEAF-VEIN MAPS & 3D MICRO-LEAF GEOMETRIES (CACHED)
@@ -197,10 +259,9 @@ function getSculptedPetalGeo() {
   return geo;
 }
 
-function createTaperedBranchMesh(curve, rBottom, rTop, tubularSegs, radialSegs, mat) {
+function createTaperedBranchGeo(curve, rBottom, rTop, tubularSegs, radialSegs) {
   const geo = new THREE.TubeGeometry(curve, tubularSegs, 1.0, radialSegs, false);
   const pos = geo.attributes.position;
-  const frames = curve.computeFrenetFrames(tubularSegs, false);
   const pt = new THREE.Vector3();
   const v = new THREE.Vector3();
   const ringVerts = radialSegs + 1;
@@ -215,6 +276,11 @@ function createTaperedBranchMesh(curve, rBottom, rTop, tubularSegs, radialSegs, 
     }
   }
   geo.computeVertexNormals();
+  return geo;
+}
+
+function createTaperedBranchMesh(curve, rBottom, rTop, tubularSegs, radialSegs, mat) {
+  const geo = createTaperedBranchGeo(curve, rBottom, rTop, tubularSegs, radialSegs);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -268,7 +334,8 @@ export function createPottedOliveTree3D(mats, {
   const leafMat = makeBotanicalLeafMat({ roughness: 0.66 });
   const leafGeo = getOliveBladeGeo();
 
-  // Gnarled tapered twisted trunk rising out of pot soil (`y = 0.52 -> 1.38`)
+  // Gnarled tapered twisted trunk rising out of pot soil (`y = 0.52 -> 1.38`) — merged into 1 single wood draw call!
+  const woodGeos = [];
   const leanX = (rng() - 0.5) * 0.14;
   const leanZ = (rng() - 0.5) * 0.14;
   const trunkCurve = new THREE.CatmullRomCurve3([
@@ -276,9 +343,9 @@ export function createPottedOliveTree3D(mats, {
     new THREE.Vector3(leanX * 0.5, 0.94, leanZ * 0.5),
     new THREE.Vector3(leanX, 1.36, leanZ),
   ]);
-  g.add(createTaperedBranchMesh(trunkCurve, 0.072, 0.044, 8, 7, barkMat));
+  woodGeos.push(createTaperedBranchGeo(trunkCurve, 0.072, 0.044, 8, 7));
 
-  // 5 Organic Forking Primary Limbs + 10 Secondary Twigs!
+  // 5 Organic Forking Primary Limbs + 5 Secondary Twigs (all merged into 1 wood BufferGeometry!)
   const tips = [];
   const crownCenter = new THREE.Vector3(leanX, 1.66, leanZ);
   for (let b = 0; b < 5; b++) {
@@ -288,16 +355,23 @@ export function createPottedOliveTree3D(mats, {
     const lift = 0.28 + rng() * 0.18;
     const mid = startPt.clone().add(new THREE.Vector3(Math.cos(a) * reach * 0.55, lift * 0.60, Math.sin(a) * reach * 0.55));
     const end = startPt.clone().add(new THREE.Vector3(Math.cos(a) * reach, lift, Math.sin(a) * reach));
-    g.add(createTaperedBranchMesh(new THREE.CatmullRomCurve3([startPt, mid, end]), 0.036, 0.016, 6, 6, barkMat));
+    woodGeos.push(createTaperedBranchGeo(new THREE.CatmullRomCurve3([startPt, mid, end]), 0.036, 0.016, 6, 6));
     tips.push({ pos: mid, rad: 0.24 });
     tips.push({ pos: end, rad: 0.30 });
 
     // Sub-twig branching upward
     const subA = a + (b % 2 === 0 ? 0.62 : -0.62);
     const twigEnd = mid.clone().add(new THREE.Vector3(Math.cos(subA) * 0.24, 0.20 + rng() * 0.12, Math.sin(subA) * 0.24));
-    g.add(createTaperedBranchMesh(new THREE.CatmullRomCurve3([mid, twigEnd]), 0.020, 0.010, 4, 5, barkMat));
+    woodGeos.push(createTaperedBranchGeo(new THREE.CatmullRomCurve3([mid, twigEnd]), 0.020, 0.010, 4, 5));
     tips.push({ pos: twigEnd, rad: 0.26 });
   }
+  const mergedPotWoodGeo = mergeNormalizedGeometries(woodGeos);
+  for (const wg of woodGeos) wg.dispose();
+  const potWoodMesh = new THREE.Mesh(mergedPotWoodGeo, barkMat);
+  potWoodMesh.name = 'MergedTreeWood';
+  potWoodMesh.castShadow = true;
+  potWoodMesh.receiveShadow = true;
+  g.add(potWoodMesh);
   tips.push({ pos: new THREE.Vector3(leanX, 1.92, leanZ), rad: 0.30 });
 
   // 320+ Micro-Scale Instanced 3D Olive Leaf Blades with Volumetric Inner-Crown AO!
@@ -474,12 +548,13 @@ export function createStorybookStreetTree3D(mats, {
   const trunkH = species === 'pine' ? 3.4 : 2.45;
   const leanX = (rng() - 0.5) * 0.32;
   const leanZ = (rng() - 0.5) * 0.32;
+  const woodGeos = [];
   const trunkCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 0),
     new THREE.Vector3(leanX * 0.45, trunkH * 0.48, leanZ * 0.45),
     new THREE.Vector3(leanX, trunkH, leanZ),
   ]);
-  g.add(createTaperedBranchMesh(trunkCurve, 0.24, 0.12, 10, 8, barkMat));
+  woodGeos.push(createTaperedBranchGeo(trunkCurve, 0.24, 0.12, 10, 8));
 
   // Root buttresses anchoring trunk organically into earth
   for (let r = 0; r < 4; r++) {
@@ -489,10 +564,10 @@ export function createStorybookStreetTree3D(mats, {
       new THREE.Vector3(Math.cos(a) * 0.28, 0.20, Math.sin(a) * 0.28),
       new THREE.Vector3(Math.cos(a) * 0.44, 0.0, Math.sin(a) * 0.44),
     ]);
-    g.add(createTaperedBranchMesh(rCurve, 0.095, 0.045, 5, 6, barkMat));
+    woodGeos.push(createTaperedBranchGeo(rCurve, 0.095, 0.045, 5, 6));
   }
 
-  // Primary & Secondary Forked Boughs
+  // Primary & Secondary Forked Boughs (all 23 wood tubes merged into ONE single BufferGeometry draw call!)
   const numBoughs = species === 'pine' ? 8 : 6;
   const tips = [];
   const crownCenter = new THREE.Vector3(leanX, trunkH + 1.05, leanZ);
@@ -505,17 +580,24 @@ export function createStorybookStreetTree3D(mats, {
     const lift = species === 'pine' ? (0.28 + rng() * 0.28) : (0.74 + rng() * 0.44);
     const p1 = p0.clone().add(new THREE.Vector3(Math.cos(a) * reach * 0.52, lift * 0.58, Math.sin(a) * reach * 0.52));
     const p2 = p0.clone().add(new THREE.Vector3(Math.cos(a) * reach, lift, Math.sin(a) * reach));
-    g.add(createTaperedBranchMesh(new THREE.CatmullRomCurve3([p0, p1, p2]), 0.095, 0.036, 7, 6, barkMat));
+    woodGeos.push(createTaperedBranchGeo(new THREE.CatmullRomCurve3([p0, p1, p2]), 0.095, 0.036, 7, 6));
     tips.push({ pos: p1, rad: 0.62 });
     tips.push({ pos: p2, rad: 0.74 });
 
     for (const sideSign of [-1, 1]) {
       const sa = a + sideSign * (0.48 + rng() * 0.25);
       const tEnd = p1.clone().add(new THREE.Vector3(Math.cos(sa) * 0.66, 0.36 + rng() * 0.26, Math.sin(sa) * 0.66));
-      g.add(createTaperedBranchMesh(new THREE.CatmullRomCurve3([p1, tEnd]), 0.044, 0.018, 5, 5, barkMat));
+      woodGeos.push(createTaperedBranchGeo(new THREE.CatmullRomCurve3([p1, tEnd]), 0.044, 0.018, 5, 5));
       tips.push({ pos: tEnd, rad: 0.58 });
     }
   }
+  const mergedWoodGeo = mergeNormalizedGeometries(woodGeos);
+  for (const wg of woodGeos) wg.dispose();
+  const woodMesh = new THREE.Mesh(mergedWoodGeo, barkMat);
+  woodMesh.name = 'MergedTreeWood';
+  woodMesh.castShadow = true;
+  woodMesh.receiveShadow = true;
+  g.add(woodMesh);
   tips.push({ pos: new THREE.Vector3(leanX, trunkH + 1.35, leanZ), rad: 0.76 });
 
   const palettes = {
@@ -577,8 +659,11 @@ export function createStorybookStreetTree3D(mats, {
   return g;
 }
 
+/** Alias for `createStorybookStreetTree3D` (single merged wood draw call + instanced 3D micro-foliage). */
+export const createSculptedTree3D = createStorybookStreetTree3D;
+
 // =========================================================================
-// 5. SCULPTED 3D BALCONY FLOWER BOX (Replaces Sphere Leaf/Bloom Balls!)
+// 5. SCULPTED 3D BALCONY FLOWER BOX (Bottom-Origin Fix + 70 -> 4 Total Draw Calls!)
 // =========================================================================
 export function createSculptedFlowerBox3D(mats, {
   width = 1.18,
@@ -588,34 +673,43 @@ export function createSculptedFlowerBox3D(mats, {
   seed = 404,
 } = {}) {
   const g = new THREE.Group();
+  g.name = 'SculptedFlowerBox3D';
   const rng = seededRand(seed);
 
   const boxMat = mats.makeTerracottaMat(0xb65e40, { roughness: 0.80 });
   const soilMat = mats.makeStoneMat(0x3e2d21, { roughness: 0.96 });
   const leafMat = makeBotanicalLeafMat({ roughness: 0.66 });
-  const petalMat = new THREE.MeshStandardMaterial({
-    color: flowerHex,
-    roughness: 0.58,
+  const mergedFlowerMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.56,
+    metalness: 0.0,
     side: THREE.DoubleSide,
   });
-  const centerMat = new THREE.MeshStandardMaterial({ color: 0xf4cc4c, roughness: 0.5 });
 
+  // createChamferedBlockGeo is bottom-origin (y in [0, height]), so soil & foliage sit cleanly at top (`y ~ height`)!
   const box = new THREE.Mesh(createChamferedBlockGeo(width, height, depth, 0.035), boxMat);
+  box.name = 'FlowerBoxPot';
   box.castShadow = true; box.receiveShadow = true;
+
+  const soilTopY = height - 0.02;
   const soil = new THREE.Mesh(new THREE.BoxGeometry(width - 0.08, 0.04, depth - 0.08), soilMat);
-  soil.position.y = height * 0.5 - 0.015;
+  soil.name = 'FlowerBoxSoil';
+  soil.position.y = height - 0.025; // Top face flush at height - 0.005 (never buried at height * 0.5!)
+  soil.receiveShadow = true;
   g.add(box, soil);
 
-  // 58 Arched 3D Leaf Blades sprouting lushly across the planter
+  // 58 Arched 3D Leaf Blades sprouting lushly across the top soil bed (1 InstancedMesh draw call!)
   const leafCount = 58;
   const leafInst = new THREE.InstancedMesh(getOliveBladeGeo(), leafMat, leafCount);
+  leafInst.name = 'FlowerBoxLeaves';
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
   const leafPal = [0x295636, 0x356c42, 0x45804e, 0x54905a];
   for (let i = 0; i < leafCount; i++) {
     const px = (rng() - 0.5) * (width - 0.14);
     const pz = (rng() - 0.5) * (depth - 0.10);
-    dummy.position.set(px, height * 0.5, pz);
+    dummy.position.set(px, soilTopY, pz);
     const yaw = rng() * Math.PI * 2;
     dummy.rotation.set(0.32 + rng() * 0.88, yaw, (rng() - 0.5) * 0.5);
     const s = 1.15 + rng() * 0.55;
@@ -629,31 +723,60 @@ export function createSculptedFlowerBox3D(mats, {
   if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
   g.add(leafInst);
 
-  // 10 Multi-Petal 3D Sculpted Flowers (5 curved petals + golden pollen center — ZERO spheres!)
-  const petalGeo = getSculptedPetalGeo();
-  const stemMat = mats.makeTimberMat(0x2e5c34);
+  // 10 Multi-Petal 3D Sculpted Flowers (stems + 50 petals + 10 golden pollen cores merged into 1 single draw call!)
+  const petalGeoBase = getSculptedPetalGeo();
+  const coreGeoBase = new THREE.CylinderGeometry(0.016, 0.012, 0.012, 6);
+  const flowerParts = [];
+  const bloomMatrix = new THREE.Matrix4();
+  const petalMatrix = new THREE.Matrix4();
+  const tmpEuler = new THREE.Euler();
+  const tmpQuat = new THREE.Quaternion();
+  const tmpScale = new THREE.Vector3(1, 1, 1);
+  const tmpPos = new THREE.Vector3();
+
   for (let f = 0; f < 10; f++) {
     const fx = -width * 0.40 + (f / 9) * width * 0.80 + (rng() - 0.5) * 0.05;
     const fz = (rng() - 0.5) * 0.10;
-    const fy = height * 0.5 + 0.14 + rng() * 0.10;
+    const stemH = 0.14 + rng() * 0.10;
+    const fy = soilTopY + stemH;
 
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, fy - height * 0.5 + 0.02, 5), stemMat);
-    stem.position.set(fx, (fy + height * 0.5) * 0.5, fz);
-    g.add(stem);
+    // Vertical green stem rooted cleanly in soil
+    const stemGeo = new THREE.CylinderGeometry(0.008, 0.011, stemH + 0.02, 5);
+    stemGeo.translate(fx, soilTopY + stemH * 0.5 - 0.005, fz);
+    flowerParts.push(normalizeGeoForMerge(stemGeo, { includeColor: true, colorHex: 0x2e5c34 }));
+    stemGeo.dispose();
 
-    const bloom = new THREE.Group();
-    bloom.position.set(fx, fy, fz);
-    bloom.rotation.set((rng() - 0.5) * 0.55, rng() * Math.PI * 2, (rng() - 0.5) * 0.55);
+    tmpPos.set(fx, fy, fz);
+    tmpEuler.set((rng() - 0.5) * 0.55, rng() * Math.PI * 2, (rng() - 0.5) * 0.55);
+    tmpQuat.setFromEuler(tmpEuler);
+    bloomMatrix.compose(tmpPos, tmpQuat, tmpScale);
+
+    // 5 curved sculpted petals around bloom head
     for (let p = 0; p < 5; p++) {
-      const pet = new THREE.Mesh(petalGeo, petalMat);
-      pet.rotation.y = (p / 5) * Math.PI * 2;
-      pet.rotation.x = 0.95;
-      bloom.add(pet);
+      const pet = petalGeoBase.clone();
+      tmpEuler.set(0.95, (p / 5) * Math.PI * 2, 0, 'YXZ');
+      petalMatrix.makeRotationFromEuler(tmpEuler);
+      pet.applyMatrix4(petalMatrix);
+      pet.applyMatrix4(bloomMatrix);
+      flowerParts.push(normalizeGeoForMerge(pet, { includeColor: true, colorHex: flowerHex }));
+      pet.dispose();
     }
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.012, 0.012, 6), centerMat);
-    bloom.add(core);
-    g.add(bloom);
+
+    // Golden pollen center
+    const core = coreGeoBase.clone();
+    core.applyMatrix4(bloomMatrix);
+    flowerParts.push(normalizeGeoForMerge(core, { includeColor: true, colorHex: 0xf4cc4c }));
+    core.dispose();
   }
+  coreGeoBase.dispose();
+
+  const mergedFlowersGeo = mergeNormalizedGeometries(flowerParts, { includeColor: true });
+  for (const fp of flowerParts) fp.dispose();
+  const flowersMesh = new THREE.Mesh(mergedFlowersGeo, mergedFlowerMat);
+  flowersMesh.name = 'FlowerBoxBloomsMerged';
+  flowersMesh.castShadow = true;
+  flowersMesh.receiveShadow = true;
+  g.add(flowersMesh);
 
   return g;
 }

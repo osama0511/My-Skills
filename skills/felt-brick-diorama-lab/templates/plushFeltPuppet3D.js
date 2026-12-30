@@ -218,6 +218,16 @@ function getPlushTextures() {
  *  - Automatic Night-Safe Warm Skin Subsurface Wrap (`isSkin: true`) so ALL skin tones stay warm & glowing at night!
  *  - Zero extra draw calls, zero Intel Arc clearcoat stalls (ERR-45 compliant!).
  */
+export const MOOD_EMISSIVE_SCALES = {
+  morning_sunlit: 0.25,
+  golden_village: 0.28,
+  crimson_dawn: 0.42,
+  cozy_hearth_interior: 0.45,
+  stormy_rain: 0.72,
+  twilight_lanterns: 0.80,
+  moonlit_sapphire_courtyard: 0.95,
+};
+
 export function createPlushFeltMat(hex, {
   roughness = 0.95,
   sheen = 0.92,
@@ -228,6 +238,7 @@ export function createPlushFeltMat(hex, {
   customMap = null,
   fuzzIntensity = 0.25,
   isSkin = false,
+  emissiveScale = 0.45,
 } = {}) {
   const tex = getPlushTextures();
   const base = new THREE.Color(hex);
@@ -243,7 +254,6 @@ export function createPlushFeltMat(hex, {
     normalScale: new THREE.Vector2(normalStrength, normalStrength),
     roughness,
     metalness: 0.0,
-    clearcoat: 0.0,
     sheen,
     sheenColor: sheenCol,
     sheenRoughness,
@@ -251,28 +261,36 @@ export function createPlushFeltMat(hex, {
     side,
   });
 
-  // Inject lightweight macro wool-fuzz Fresnel rim & warm skin subsurface wrap right into Three.js physical fragment shader!
+  // Inject lightweight light-coupled macro wool-fuzz Fresnel rim & warm skin subsurface wrap!
   const skinWarm = isSkin ? 0.24 : 0.0;
-  mat.customProgramCacheKey = () => `v62_plush_fuzz_${isSkin ? 'skin' : 'wool'}`;
+  const v62Uniforms = {
+    uV62Fuzz: { value: fuzzIntensity },
+    uV62SkinWarm: { value: skinWarm },
+    uV62EmissiveScale: { value: emissiveScale },
+  };
+  mat.userData.v62Uniforms = v62Uniforms;
+  mat.customProgramCacheKey = () => `v62_plush_fuzz_coupled_${isSkin ? 'skin' : 'wool'}`;
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uV62Fuzz = { value: fuzzIntensity };
-    shader.uniforms.uV62SkinWarm = { value: skinWarm };
+    shader.uniforms.uV62Fuzz = v62Uniforms.uV62Fuzz;
+    shader.uniforms.uV62SkinWarm = v62Uniforms.uV62SkinWarm;
+    shader.uniforms.uV62EmissiveScale = v62Uniforms.uV62EmissiveScale;
     shader.fragmentShader =
-      `uniform float uV62Fuzz;\nuniform float uV62SkinWarm;\n` +
+      `uniform float uV62Fuzz;\nuniform float uV62SkinWarm;\nuniform float uV62EmissiveScale;\n` +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-        // V6.2 Macro Wool-Fuzz Fresnel Rim Halo + Automatic Warm Subsurface Skin Glow
+        // V6.2 Light-Coupled Macro Wool-Fuzz Fresnel Rim Halo + Warm Subsurface Skin Glow
         vec3 v62N = normalize( normal );
         vec3 v62V = normalize( vViewPosition );
         float v62NdotV = clamp( dot( v62N, v62V ), 0.0, 1.0 );
         float v62Fres = pow( 1.0 - v62NdotV, 2.50 );
         float v62TopBias = 0.42 + 0.58 * clamp( v62N.y * 0.5 + 0.5, 0.0, 1.0 );
         vec3 v62FuzzTint = mix( diffuseColor.rgb, vec3( 1.0, 0.96, 0.90 ), 0.44 );
-        outgoingLight += v62FuzzTint * v62Fres * v62TopBias * uV62Fuzz;
+        float v62FuzzScale = mix( 0.45, 1.0, clamp( uV62EmissiveScale, 0.0, 1.5 ) );
+        outgoingLight += v62FuzzTint * v62Fres * v62TopBias * uV62Fuzz * v62FuzzScale;
         if ( uV62SkinWarm > 0.001 ) {
           vec3 v62Sss = vec3( 1.0, 0.54, 0.34 ) * diffuseColor.rgb * ( 0.34 + 0.66 * v62Fres );
-          outgoingLight += v62Sss * uV62SkinWarm;
+          outgoingLight += v62Sss * uV62SkinWarm * clamp( uV62EmissiveScale, 0.0, 1.5 );
         }
         #include <opaque_fragment>
         `
@@ -659,31 +677,88 @@ export const REACTION_FAMILIES = {
   Fuwa:        ['FuwaLow', 'FuwaMid', 'FuwaHigh'],
 };
 
+export const VALID_ARCHETYPES = Object.keys(PLUSH_ARCHETYPES);
+export const VALID_HEADGEAR = ['none', 'turban', 'sailor_cap'];
+export const VALID_BEARDS = ['none', 'full_tufted'];
+export const VALID_HAIR_STYLES = ['none', 'curly_tuft', 'parted_neat', 'spiky_short', 'bob_wavy', 'braided_bun'];
+
+const VISEME_SHAPES = {
+  closed: { open: 0.00, width: 1.00 },
+  mbp:    { open: 0.04, width: 0.92 },
+  aa:     { open: 0.80, width: 1.04 },
+  ah:     { open: 0.72, width: 1.02 },
+  ee:     { open: 0.44, width: 1.24 },
+  ih:     { open: 0.38, width: 1.16 },
+  oo:     { open: 0.64, width: 0.74 },
+  oh:     { open: 0.68, width: 0.82 },
+  ou:     { open: 0.56, width: 0.72 },
+  fv:     { open: 0.28, width: 1.08 },
+  ff:     { open: 0.28, width: 1.08 },
+  th:     { open: 0.32, width: 1.06 },
+  l:      { open: 0.40, width: 1.00 },
+  r:      { open: 0.36, width: 0.90 },
+};
+
 /**
  * Builds a complete, articulated, 360° 3D Plush Felt Puppet!
  */
 export function createPlushFeltPuppet(options = {}) {
+  // Fail-fast config validation (zero silent bald/broken puppets on typos!)
+  if (options.archetype !== undefined && !VALID_ARCHETYPES.includes(options.archetype)) {
+    throw new Error(
+      `Invalid plush puppet archetype "${options.archetype}". Valid archetypes: ${VALID_ARCHETYPES.join(', ')}`
+    );
+  }
   const baseArch = typeof options.archetype === 'string'
-    ? (PLUSH_ARCHETYPES[options.archetype] || PLUSH_ARCHETYPES.spice_merchant)
+    ? PLUSH_ARCHETYPES[options.archetype]
     : PLUSH_ARCHETYPES.spice_merchant;
-  const cfg = { ...baseArch, ...options };
+  const cfg = { hairStyle: 'none', ...baseArch, ...options };
+
+  if (!VALID_HEADGEAR.includes(cfg.headgear)) {
+    throw new Error(
+      `Invalid plush puppet headgear "${cfg.headgear}". Valid headgear: ${VALID_HEADGEAR.join(', ')}`
+    );
+  }
+  if (!VALID_BEARDS.includes(cfg.beard)) {
+    throw new Error(
+      `Invalid plush puppet beard "${cfg.beard}". Valid beards: ${VALID_BEARDS.join(', ')}`
+    );
+  }
+  if (!VALID_HAIR_STYLES.includes(cfg.hairStyle)) {
+    throw new Error(
+      `Invalid plush puppet hairStyle "${cfg.hairStyle}". Valid hairStyle values: ${VALID_HAIR_STYLES.join(', ')}`
+    );
+  }
+
+  let currentEmissiveScale = options.emissiveScale !== undefined
+    ? Number(options.emissiveScale)
+    : (options.lightingMood && MOOD_EMISSIVE_SCALES[options.lightingMood] !== undefined
+      ? MOOD_EMISSIVE_SCALES[options.lightingMood]
+      : 0.45);
+  const feltMats = [];
+  const makePuppetFeltMat = (hex, matOpts = {}) => {
+    const m = createPlushFeltMat(hex, { emissiveScale: currentEmissiveScale, ...matOpts });
+    feltMats.push(m);
+    return m;
+  };
+
   const bodyP = PLUSH_BODY_PROFILES[cfg.bodyType || 'standard'] || PLUSH_BODY_PROFILES.standard;
   const tex = getPlushTextures();
 
-  // V6.2 Materials (Macro Wool-Fuzz Fresnel Rim + Automatic Night-Safe Warm Skin Subsurface Scatter! Soft velvet skin bump for 78mm close-ups!)
-  const skinMat = createPlushFeltMat(cfg.skinColor, { normalStrength: 0.24, sheen: 0.88, fuzzIntensity: 0.16, isSkin: true });
-  const cheekMat = createPlushFeltMat(cfg.cheekColor, { normalStrength: 0.40, sheen: 0.65, fuzzIntensity: 0.14, isSkin: true });
+  // V6.2 Materials (Light-coupled Macro Wool-Fuzz Fresnel Rim + Warm Skin Subsurface Scatter!)
+  const skinMat = makePuppetFeltMat(cfg.skinColor, { normalStrength: 0.24, sheen: 0.88, fuzzIntensity: 0.16, isSkin: true });
+  const cheekMat = makePuppetFeltMat(cfg.cheekColor, { normalStrength: 0.40, sheen: 0.65, fuzzIntensity: 0.14, isSkin: true });
   const tunicMat = cfg.stripedSweater
-    ? createPlushFeltMat(0xffffff, { isKnit: true, customMap: tex.sailorStripeMap, normalStrength: 0.56, sheen: 0.94, fuzzIntensity: 0.28 })
-    : createPlushFeltMat(cfg.tunicColor, { normalStrength: 0.70, sheen: 0.94, fuzzIntensity: 0.26 });
-  const vestMat = createPlushFeltMat(cfg.vestColor, { normalStrength: 0.84, sheen: 0.96, fuzzIntensity: 0.30, side: THREE.DoubleSide });
-  const sashMat = createPlushFeltMat(cfg.sashColor, { normalStrength: 0.78, sheen: 0.92, fuzzIntensity: 0.26 });
-  const pantsMat = createPlushFeltMat(cfg.pantsColor, { normalStrength: 0.78, sheen: 0.88, fuzzIntensity: 0.22 });
-  const bootMat = createPlushFeltMat(cfg.bootColor, { normalStrength: 0.65, roughness: 0.86, sheen: 0.55, fuzzIntensity: 0.12 });
+    ? makePuppetFeltMat(0xffffff, { isKnit: true, customMap: tex.sailorStripeMap, normalStrength: 0.56, sheen: 0.94, fuzzIntensity: 0.28 })
+    : makePuppetFeltMat(cfg.tunicColor, { normalStrength: 0.70, sheen: 0.94, fuzzIntensity: 0.26 });
+  const vestMat = makePuppetFeltMat(cfg.vestColor, { normalStrength: 0.84, sheen: 0.96, fuzzIntensity: 0.30, side: THREE.DoubleSide });
+  const sashMat = makePuppetFeltMat(cfg.sashColor, { normalStrength: 0.78, sheen: 0.92, fuzzIntensity: 0.26 });
+  const pantsMat = makePuppetFeltMat(cfg.pantsColor, { normalStrength: 0.78, sheen: 0.88, fuzzIntensity: 0.22 });
+  const bootMat = makePuppetFeltMat(cfg.bootColor, { normalStrength: 0.65, roughness: 0.86, sheen: 0.55, fuzzIntensity: 0.12 });
   const soleMat = new THREE.MeshStandardMaterial({ color: 0x221812, roughness: 0.88 });
-  const hairMat = createPlushFeltMat(cfg.hairColor, { normalStrength: 0.90, sheen: 0.92, fuzzIntensity: 0.28 });
+  const hairMat = makePuppetFeltMat(cfg.hairColor, { normalStrength: 0.90, sheen: 0.92, fuzzIntensity: 0.28 });
   const brassMat = new THREE.MeshStandardMaterial({ color: 0xe0aa3a, metalness: 0.84, roughness: 0.25 });
-  // V6.2 Glossy Glass-Resin Bead Eye Material
+  // V6.2 Glossy Glass-Resin Bead Eye Material (wet cornea shine — ONLY material retaining clearcoat!)
   const cuteBeadEyeMat = new THREE.MeshPhysicalMaterial({
     color: 0x140c08,
     roughness: 0.05,
@@ -702,9 +777,9 @@ export function createPlushFeltPuppet(options = {}) {
   const crispCatchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const softSubCatchMat = new THREE.MeshBasicMaterial({ color: 0xdceeff, transparent: true, opacity: 0.78 });
   // Soft matte embroidered dark cocoa thread for happy curved eye arcs, closed blinks & thin gentle smiles
-  const lineThreadMat = createPlushFeltMat(0x2d1812, { roughness: 0.92, sheen: 0.45, normalStrength: 0.35, fuzzIntensity: 0.08 });
-  // Dedicated Head Skin Material supporting soft airbrushed cheek blush & orbital socket shading via vertexColors + V6.2 Warm Skin SSS!
-  const headSkinMat = createPlushFeltMat(0xffffff, { normalStrength: 0.20, sheen: 0.88, fuzzIntensity: 0.16, isSkin: true });
+  const lineThreadMat = makePuppetFeltMat(0x2d1812, { roughness: 0.92, sheen: 0.45, normalStrength: 0.35, fuzzIntensity: 0.08 });
+  // Dedicated Head Skin Material supporting soft airbrushed cheek blush & orbital socket shading via vertexColors + light-coupled Warm Skin SSS!
+  const headSkinMat = makePuppetFeltMat(0xffffff, { normalStrength: 0.20, sheen: 0.88, fuzzIntensity: 0.16, isSkin: true });
   headSkinMat.vertexColors = true;
   const mouthCavityMat = new THREE.MeshStandardMaterial({
     color: 0x3b1218,
@@ -714,12 +789,12 @@ export function createPlushFeltPuppet(options = {}) {
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
-  const tongueMat = createPlushFeltMat(0xe06670, { normalStrength: 0.30, sheen: 0.55 });
+  const tongueMat = makePuppetFeltMat(0xe06670, { normalStrength: 0.30, sheen: 0.55 });
   tongueMat.side = THREE.DoubleSide;
   tongueMat.polygonOffset = true;
   tongueMat.polygonOffsetFactor = -4;
   tongueMat.polygonOffsetUnits = -4;
-  const toothMat = createPlushFeltMat(0xfaf2e4, { normalStrength: 0.25, sheen: 0.45 });
+  const toothMat = makePuppetFeltMat(0xfaf2e4, { normalStrength: 0.25, sheen: 0.45 });
   toothMat.side = THREE.DoubleSide;
   toothMat.polygonOffset = true;
   toothMat.polygonOffsetFactor = -4;
@@ -1142,7 +1217,8 @@ export function createPlushFeltPuppet(options = {}) {
 
     const propSocket = new THREE.Group();
     propSocket.name = `PropSocket_${side}`;
-    propSocket.position.set(0, -0.10, 0.145);
+    // Flush inside cupped plush palm (front palm surface is z = 0.0958 -> zero +5cm floating gap!)
+    propSocket.position.set(0, -0.10, 0.092);
     wrist.add(propSocket);
 
     // Engine-level Torso & Live-Rotated Head Keep-Out Collision Guard (scales automatically with bodyP!)
@@ -1412,6 +1488,16 @@ export function createPlushFeltPuppet(options = {}) {
   nose.castShadow = false; // stays soft & blended with face!
   headGroup.add(nose);
 
+  // Exact analytical front surface Z of deformed headGeo ellipsoid so BOTH brows & mouths hug felt skin flush!
+  function headSurfaceZ(x, y) {
+    const ry = 0.56 * 0.94;
+    const lowerCheek = y < 0 ? 1.0 + Math.sin(Math.min(1, -y / ry) * Math.PI) * 0.08 : 1.0;
+    const rx = 0.56 * 1.02 * lowerCheek;
+    const rz = 0.56 * 0.92;
+    const inside = Math.max(0.01, 1.0 - (x / rx) ** 2 - (y / ry) ** 2);
+    return rz * Math.sqrt(inside);
+  }
+
   // --- CUTE SIMPLIFIED NINTENDO / STOP-MOTION EYES (25% Smaller Recessed Glossy Dark Oval Beads + Curved Happy/Blink Arcs!) ---
   function buildEyeAssembly(side) {
     const s = side === 'L' ? -1 : 1;
@@ -1552,9 +1638,9 @@ export function createPlushFeltPuppet(options = {}) {
     pinpointGroup.visible = false;
     eyeRoot.add(pinpointGroup);
 
-    // 5. Thin, Gracefully Arched Curved Eyebrow positioned at mid-head (generous clean forehead below hairline!)
+    // 5. Thin, Gracefully Arched Curved Eyebrow clamped flush to curved forehead skin (zero Z-floating!)
     const browPivot = new THREE.Group();
-    browPivot.position.set(s * eyeX, 0.132, 0.495);
+    browPivot.position.set(s * eyeX, 0.132, headSurfaceZ(s * eyeX, 0.132) + 0.009);
     browPivot.rotation.y = s * 0.16;
     headGroup.add(browPivot);
 
@@ -1584,16 +1670,6 @@ export function createPlushFeltPuppet(options = {}) {
   }
 
   // --- SURFACE-CONFORMING FLUSH NINTENDO 3D MOUTH SYSTEM (ZERO Side-Profile Protrusion from 0° to 360°!) ---
-  // Exact analytical front surface Z of deformed headGeo ellipsoid so EVERY mouth hugs the felt skin flush!
-  function headSurfaceZ(x, y) {
-    const ry = 0.56 * 0.94;
-    const lowerCheek = y < 0 ? 1.0 + Math.sin(Math.min(1, -y / ry) * Math.PI) * 0.08 : 1.0;
-    const rx = 0.56 * 1.02 * lowerCheek;
-    const rz = 0.56 * 0.92;
-    const inside = Math.max(0.01, 1.0 - (x / rx) ** 2 - (y / ry) ** 2);
-    return rz * Math.sqrt(inside);
-  }
-
   /**
    * Returns an exact torsoPivot-local point just OUTSIDE the live-rotated head surface
    * (e.g., forehead wipe `hx, hy = 0.24`, chin `hy = -0.36`, cheek `hx = 0.30, hy = -0.14`)
@@ -1766,23 +1842,74 @@ export function createPlushFeltPuppet(options = {}) {
   shockOMouth.visible = false;
   mouthRoot.add(shockOMouth);
 
-  // 4) Flush Playful Smirk
-  const smirkMouth = makeFlushLineMouth([
-    [-0.082, -0.006],
-    [ 0.000, -0.010],
-    [ 0.072,  0.012],
-    [ 0.108,  0.042],
-  ], 0.0085);
+  // Helper 3: Speakable Emotional Mouth Wrapper — preserves exact closed embroidered contour when mouthOpen <= 0.04,
+  // and smoothly opens a matching emotionally-curved dark oral cavity + tongue + expressive lip rim when speaking!
+  function makeSpeakableEmotionalMouth(closedBuilder, cavityShape, { tongueSpec = null, upperLipPts = null, extraOpenLines = [] } = {}) {
+    const group = new THREE.Group();
+    const closedGroup = new THREE.Group();
+    const builtClosed = closedBuilder();
+    if (Array.isArray(builtClosed)) {
+      for (const m of builtClosed) closedGroup.add(m);
+    } else {
+      closedGroup.add(builtClosed);
+    }
+
+    const openGroup = new THREE.Group();
+    const cavMesh = new THREE.Mesh(makeConformedPatchGeo(cavityShape, { zLift: 0.0038 }), mouthCavityMat);
+    cavMesh.userData.isSpeechCavity = true;
+    openGroup.add(cavMesh);
+
+    if (tongueSpec) {
+      const tSh = new THREE.Shape();
+      tSh.absellipse(tongueSpec.cx, tongueSpec.cy, tongueSpec.rx, tongueSpec.ry, 0, Math.PI * 2, false, 0);
+      openGroup.add(new THREE.Mesh(makeConformedPatchGeo(tSh, { zLift: 0.0068 }), tongueMat));
+    }
+    if (upperLipPts) {
+      openGroup.add(makeFlushLineMouth(upperLipPts, 0.0076, 0.0065));
+    }
+    for (const [pts, rad] of extraOpenLines) {
+      openGroup.add(makeFlushLineMouth(pts, rad ?? 0.0070, 0.0065));
+    }
+
+    openGroup.visible = false;
+    group.add(closedGroup, openGroup);
+    group.userData.closedGroup = closedGroup;
+    group.userData.openGroup = openGroup;
+    group.userData.isSpeakableEmotional = true;
+    return group;
+  }
+
+  // 4) Flush Playful Smirk (SPEAKABLE — asymmetric tilted talking cavity!)
+  const smirkCavShape = new THREE.Shape();
+  smirkCavShape.moveTo(-0.078, -0.006);
+  smirkCavShape.quadraticCurveTo(0.010, -0.004, 0.102, 0.036);
+  smirkCavShape.quadraticCurveTo(0.072, -0.044, -0.006, -0.048);
+  smirkCavShape.quadraticCurveTo(-0.068, -0.040, -0.078, -0.006);
+  const smirkMouth = makeSpeakableEmotionalMouth(
+    () => makeFlushLineMouth([[-0.082, -0.006], [0.000, -0.010], [0.072, 0.012], [0.108, 0.042]], 0.0085),
+    smirkCavShape,
+    {
+      tongueSpec: { cx: 0.010, cy: -0.022, rx: 0.036, ry: 0.016 },
+      upperLipPts: [[-0.080, -0.004], [0.005, -0.004], [0.072, 0.016], [0.106, 0.040]],
+    }
+  );
   smirkMouth.visible = false;
   mouthRoot.add(smirkMouth);
 
-  // 5) Flush Gentle Worried Frown
-  const frownMouth = makeFlushLineMouth([
-    [-0.086, -0.026],
-    [-0.034,  0.012],
-    [ 0.034,  0.012],
-    [ 0.086, -0.026],
-  ], 0.0085);
+  // 5) Flush Gentle Worried / Angry Frown (SPEAKABLE — arched-down frown talking cavity!)
+  const frownCavShape = new THREE.Shape();
+  frownCavShape.moveTo(-0.084, -0.032);
+  frownCavShape.quadraticCurveTo(0.0, 0.028, 0.084, -0.032);
+  frownCavShape.quadraticCurveTo(0.056, -0.064, 0.0, -0.044);
+  frownCavShape.quadraticCurveTo(-0.056, -0.064, -0.084, -0.032);
+  const frownMouth = makeSpeakableEmotionalMouth(
+    () => makeFlushLineMouth([[-0.086, -0.026], [-0.034, 0.012], [0.034, 0.012], [0.086, -0.026]], 0.0085),
+    frownCavShape,
+    {
+      tongueSpec: { cx: 0.0, cy: -0.032, rx: 0.034, ry: 0.015 },
+      upperLipPts: [[-0.084, -0.028], [-0.034, 0.014], [0.034, 0.014], [0.084, -0.028]],
+    }
+  );
   frownMouth.visible = false;
   mouthRoot.add(frownMouth);
 
@@ -1844,42 +1971,71 @@ export function createPlushFeltPuppet(options = {}) {
   gritTeethMouth.visible = false;
   mouthRoot.add(gritTeethMouth);
 
-  // 10) Flush Cute Nervous / Sulky Wavy Pout
-  const poutMouth = makeFlushLineMouth([
-    [-0.070, -0.004],
-    [-0.025,  0.013],
-    [ 0.025, -0.010],
-    [ 0.070,  0.010],
-  ], 0.0085);
+  // 10) Flush Cute Nervous / Sulky Wavy Pout (SPEAKABLE — compact sulky talking oval!)
+  const poutCavShape = new THREE.Shape();
+  poutCavShape.moveTo(-0.064, -0.002);
+  poutCavShape.quadraticCurveTo(-0.022, 0.022, 0.012, 0.004);
+  poutCavShape.quadraticCurveTo(0.046, 0.016, 0.064, 0.006);
+  poutCavShape.quadraticCurveTo(0.038, -0.042, 0.0, -0.046);
+  poutCavShape.quadraticCurveTo(-0.038, -0.042, -0.064, -0.002);
+  const poutMouth = makeSpeakableEmotionalMouth(
+    () => makeFlushLineMouth([[-0.070, -0.004], [-0.025, 0.013], [0.025, -0.010], [0.070, 0.010]], 0.0085),
+    poutCavShape,
+    {
+      tongueSpec: { cx: 0.0, cy: -0.024, rx: 0.028, ry: 0.014 },
+      upperLipPts: [[-0.066, -0.002], [-0.024, 0.016], [0.022, 0.002], [0.066, 0.010]],
+    }
+  );
   poutMouth.visible = false;
   mouthRoot.add(poutMouth);
 
-  // 11) V6.4 Flush Deadpan Short Flat Line (`EnergyLow`, `AngerLow`, `HmphLow`, `InstabilityLow`, `EvilLow`)
-  const flatLineMouth = makeFlushLineMouth([
-    [-0.072, 0.0],
-    [ 0.000, 0.0],
-    [ 0.072, 0.0],
-  ], 0.0088);
+  // 11) V6.4 Flush Deadpan Short Flat Line (SPEAKABLE — crisp horizontal deadpan talking slot!)
+  const flatCavShape = makePillShape(0.070, 0.036, 0.016);
+  const flatLineMouth = makeSpeakableEmotionalMouth(
+    () => makeFlushLineMouth([[-0.072, 0.0], [0.000, 0.0], [0.072, 0.0]], 0.0088),
+    flatCavShape,
+    {
+      tongueSpec: { cx: 0.0, cy: -0.018, rx: 0.032, ry: 0.013 },
+      upperLipPts: [[-0.070, 0.032], [0.0, 0.032], [0.070, 0.032]],
+    }
+  );
   flatLineMouth.visible = false;
   mouthRoot.add(flatLineMouth);
 
-  // 12) V6.4 Flush Smug Cat-Grin (`:3` / `ω` for `ConfidenceHigh`!)
-  const catSmugMouth = makeFlushLineMouth([
-    [-0.076,  0.012],
-    [-0.042, -0.020],
-    [ 0.000,  0.010],
-    [ 0.042, -0.020],
-    [ 0.076,  0.012],
-  ], 0.0085);
+  // 12) V6.4 Flush Smug Cat-Grin (`:3` / `ω` — SPEAKABLE W-arched playful talking cavity!)
+  const catCavShape = new THREE.Shape();
+  catCavShape.moveTo(-0.076, 0.014);
+  catCavShape.quadraticCurveTo(-0.042, -0.006, 0.0, 0.014);
+  catCavShape.quadraticCurveTo(0.042, -0.006, 0.076, 0.014);
+  catCavShape.quadraticCurveTo(0.046, -0.052, 0.0, -0.056);
+  catCavShape.quadraticCurveTo(-0.046, -0.052, -0.076, 0.014);
+  const catSmugMouth = makeSpeakableEmotionalMouth(
+    () => makeFlushLineMouth([[-0.076, 0.012], [-0.042, -0.020], [0.000, 0.010], [0.042, -0.020], [0.076, 0.012]], 0.0085),
+    catCavShape,
+    {
+      tongueSpec: { cx: 0.0, cy: -0.032, rx: 0.032, ry: 0.015 },
+      upperLipPts: [[-0.076, 0.014], [-0.042, -0.006], [0.000, 0.014], [0.042, -0.006], [0.076, 0.014]],
+    }
+  );
   catSmugMouth.visible = false;
   mouthRoot.add(catSmugMouth);
 
-  // 13) V6.4 Flush Pinched Tight `|-|` Unimpressed Mouth (`HmphMid`, `HmphHigh`!)
-  const hmphPinchMouth = new THREE.Group();
-  hmphPinchMouth.add(
-    makeFlushLineMouth([[-0.068, 0.0], [0.0, 0.0], [0.068, 0.0]], 0.0088),
-    makeFlushLineMouth([[-0.068, -0.022], [-0.068, 0.022]], 0.0072),
-    makeFlushLineMouth([[ 0.068, -0.022], [ 0.068, 0.022]], 0.0072)
+  // 13) V6.4 Flush Pinched Tight `|-|` Unimpressed Mouth (SPEAKABLE with pinched corner creases!)
+  const hmphCavShape = makePillShape(0.066, 0.034, 0.012);
+  const hmphPinchMouth = makeSpeakableEmotionalMouth(
+    () => [
+      makeFlushLineMouth([[-0.068, 0.0], [0.0, 0.0], [0.068, 0.0]], 0.0088),
+      makeFlushLineMouth([[-0.068, -0.022], [-0.068, 0.022]], 0.0072),
+      makeFlushLineMouth([[ 0.068, -0.022], [ 0.068, 0.022]], 0.0072),
+    ],
+    hmphCavShape,
+    {
+      tongueSpec: { cx: 0.0, cy: -0.016, rx: 0.028, ry: 0.012 },
+      extraOpenLines: [
+        [[[-0.068, -0.030], [-0.068, 0.030]], 0.0072],
+        [[[ 0.068, -0.030], [ 0.068, 0.030]], 0.0072],
+      ],
+    }
   );
   hmphPinchMouth.visible = false;
   mouthRoot.add(hmphPinchMouth);
@@ -1942,13 +2098,21 @@ export function createPlushFeltPuppet(options = {}) {
   wavyFlusterMouth.visible = false;
   mouthRoot.add(wavyFlusterMouth);
 
-  // 16B) V6.4 Flush Tilted Angry Sneer / Scowl Mouth (`AngerMid`!)
-  const angrySneerMouth = makeFlushLineMouth([
-    [-0.074,  0.010],
-    [-0.022,  0.008],
-    [ 0.032, -0.004],
-    [ 0.078, -0.024],
-  ], 0.0092);
+  // 16B) V6.4 Flush Tilted Angry Sneer / Scowl Mouth (SPEAKABLE — asymmetric snarling cavity!)
+  const sneerCavShape = new THREE.Shape();
+  sneerCavShape.moveTo(-0.074, 0.018);
+  sneerCavShape.quadraticCurveTo(-0.018, 0.016, 0.032, -0.002);
+  sneerCavShape.lineTo(0.078, -0.026);
+  sneerCavShape.quadraticCurveTo(0.044, -0.062, -0.018, -0.048);
+  sneerCavShape.quadraticCurveTo(-0.068, -0.036, -0.074, 0.018);
+  const angrySneerMouth = makeSpeakableEmotionalMouth(
+    () => makeFlushLineMouth([[-0.074, 0.010], [-0.022, 0.008], [0.032, -0.004], [0.078, -0.024]], 0.0092),
+    sneerCavShape,
+    {
+      tongueSpec: { cx: -0.006, cy: -0.026, rx: 0.032, ry: 0.015 },
+      upperLipPts: [[-0.074, 0.018], [-0.020, 0.015], [0.032, -0.002], [0.078, -0.026]],
+    }
+  );
   angrySneerMouth.visible = false;
   mouthRoot.add(angrySneerMouth);
 
@@ -1959,24 +2123,22 @@ export function createPlushFeltPuppet(options = {}) {
   facialFXGroup.name = 'FacialFX';
   headGroup.add(facialFXGroup);
 
-  // Glossy translucent crystal-water material for real 3D tears & sweat drops
-  const tearWaterMat = new THREE.MeshPhysicalMaterial({
+  // Glossy translucent crystal-water material for real 3D tears & sweat drops (ERR-45: zero clearcoat!)
+  const tearWaterMat = new THREE.MeshStandardMaterial({
     color: 0xaee6ff,
     emissive: 0x3b86b8,
     emissiveIntensity: 0.18,
-    roughness: 0.04,
-    metalness: 0.0,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
+    roughness: 0.08,
+    metalness: 0.06,
     transparent: true,
     opacity: 0.88,
   });
-  const sweatDropMat = new THREE.MeshPhysicalMaterial({
+  const sweatDropMat = new THREE.MeshStandardMaterial({
     color: 0x8cd8ff,
     emissive: 0x2c78b8,
     emissiveIntensity: 0.22,
-    roughness: 0.05,
-    clearcoat: 1.0,
+    roughness: 0.09,
+    metalness: 0.06,
     transparent: true,
     opacity: 0.92,
   });
@@ -2277,11 +2439,170 @@ export function createPlushFeltPuppet(options = {}) {
     }
   }
 
+  // --- 360° PARAMETRIC PLUSH HAIR STYLES (Decoupled from Headgear! Visible bare OR peeking under hats!) ---
+  const hasHat = cfg.headgear !== 'none';
+  if (cfg.hairStyle && cfg.hairStyle !== 'none') {
+    const hairGroup = new THREE.Group();
+    hairGroup.name = `HairStyle_${cfg.hairStyle}`;
+    headGroup.add(hairGroup);
+
+    const addPuff = (x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), hairMat);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      hairGroup.add(m);
+      return m;
+    };
+
+    if (cfg.hairStyle === 'curly_tuft') {
+      // Bouncy front bangs clear above brows + temple curls + full back curls (+ crown volume when hatless)
+      const puffs = [
+        [-0.30, 0.39, 0.41, 0.17, 0.11, 0.13],
+        [-0.10, 0.42, 0.43, 0.18, 0.11, 0.13],
+        [ 0.12, 0.41, 0.42, 0.17, 0.11, 0.13],
+        [ 0.32, 0.37, 0.38, 0.16, 0.11, 0.13],
+        [-0.49, 0.18, 0.02, 0.15, 0.21, 0.17],
+        [ 0.49, 0.18, 0.02, 0.15, 0.21, 0.17],
+        [-0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
+        [-0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
+        [ 0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
+        [ 0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
+        [ 0.00, 0.14, -0.52, 0.36, 0.24, 0.22],
+      ];
+      if (!hasHat) {
+        puffs.push(
+          [ 0.00, 0.48,  0.02, 0.48, 0.26, 0.46],
+          [-0.22, 0.56,  0.14, 0.22, 0.18, 0.22],
+          [ 0.14, 0.58,  0.10, 0.24, 0.20, 0.22],
+          [-0.04, 0.62, -0.10, 0.26, 0.19, 0.25],
+          [ 0.26, 0.50, -0.18, 0.24, 0.20, 0.24],
+          [-0.28, 0.49, -0.18, 0.24, 0.20, 0.24]
+        );
+      }
+      for (const p of puffs) addPuff(...p);
+    } else if (cfg.hairStyle === 'parted_neat') {
+      // Smooth contoured wool cap tilted cleanly back above forehead/brows (ZERO eye occlusion!)
+      if (!hasHat) {
+        const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.575, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
+        capDome.scale.set(1.03, 0.96, 0.98);
+        capDome.position.set(0, 0.08, -0.05);
+        capDome.rotation.x = -0.34;
+        capDome.castShadow = true;
+        capDome.receiveShadow = true;
+        hairGroup.add(capDome);
+      }
+      // Left-swept & right-swept sculpted front locks leaving a clean side part at x = -0.18
+      addPuff(-0.33, 0.36, 0.38, 0.19, 0.11, 0.15, 0, 0,  0.22);
+      addPuff( 0.04, 0.39, 0.42, 0.24, 0.11, 0.14, 0, 0, -0.14);
+      addPuff( 0.28, 0.36, 0.39, 0.20, 0.11, 0.14, 0, 0, -0.26);
+      // Tidy temple sideburns & contoured nape
+      addPuff(-0.50, 0.14,  0.04, 0.13, 0.22, 0.17);
+      addPuff( 0.50, 0.14,  0.04, 0.13, 0.22, 0.17);
+      addPuff( 0.00, 0.02, -0.49, 0.44, 0.34, 0.20);
+      addPuff(-0.34, 0.02, -0.40, 0.22, 0.28, 0.20);
+      addPuff( 0.34, 0.02, -0.40, 0.22, 0.28, 0.20);
+    } else if (cfg.hairStyle === 'spiky_short') {
+      // Energetic tapered plush wool spikes fanning forward/upward + angled temple & nape spikes
+      if (!hasHat) {
+        const baseCap = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.43), hairMat);
+        baseCap.scale.set(1.02, 0.95, 0.97);
+        baseCap.position.set(0, 0.09, -0.05);
+        baseCap.rotation.x = -0.34;
+        baseCap.castShadow = true;
+        hairGroup.add(baseCap);
+      }
+      const spikeGeo = new THREE.ConeGeometry(0.11, 0.34, 8);
+      const spikes = [
+        // Front lifted spikes clear above brows
+        [-0.24, 0.44, 0.40,  0.55, 0,  0.34, 0.95],
+        [-0.06, 0.49, 0.43,  0.48, 0,  0.08, 1.08],
+        [ 0.14, 0.47, 0.42,  0.52, 0, -0.22, 1.02],
+        [ 0.30, 0.40, 0.35,  0.45, 0, -0.48, 0.88],
+        // Sideburns & rear nape spikes
+        [-0.49, 0.16,  0.02, 0.05, 0,  1.25, 0.80],
+        [ 0.49, 0.16,  0.02, 0.05, 0, -1.25, 0.80],
+        [-0.28, 0.08, -0.48, -1.05, 0,  0.40, 1.05],
+        [ 0.00, 0.06, -0.52, -1.15, 0,  0.00, 1.12],
+        [ 0.28, 0.08, -0.48, -1.05, 0, -0.40, 1.05],
+      ];
+      if (!hasHat) {
+        spikes.push(
+          [ 0.00, 0.62,  0.14,  0.22, 0,  0.05, 1.18],
+          [-0.22, 0.58,  0.00,  0.08, 0,  0.42, 1.08],
+          [ 0.22, 0.58,  0.00,  0.08, 0, -0.42, 1.08],
+          [ 0.00, 0.56, -0.22, -0.45, 0,  0.00, 1.15]
+        );
+      }
+      for (const [sx, sy, sz, rx, ry, rz, sc] of spikes) {
+        const sp = new THREE.Mesh(spikeGeo, hairMat);
+        sp.position.set(sx, sy, sz);
+        sp.rotation.set(rx, ry, rz);
+        sp.scale.setScalar(sc);
+        sp.castShadow = true;
+        hairGroup.add(sp);
+      }
+    } else if (cfg.hairStyle === 'bob_wavy') {
+      // Soft rounded plush wavy bob framing cheeks cleanly + feathered bangs clear above brows!
+      if (!hasHat) {
+        const bobCrown = new THREE.Mesh(new THREE.SphereGeometry(0.58, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
+        bobCrown.scale.set(1.04, 0.97, 0.99);
+        bobCrown.position.set(0, 0.08, -0.05);
+        bobCrown.rotation.x = -0.34;
+        bobCrown.castShadow = true;
+        hairGroup.add(bobCrown);
+      }
+      // Gentle bangs clear above brows
+      addPuff(-0.24, 0.39, 0.42, 0.19, 0.11, 0.13, 0, 0,  0.12);
+      addPuff( 0.00, 0.41, 0.44, 0.20, 0.11, 0.13);
+      addPuff( 0.24, 0.39, 0.42, 0.19, 0.11, 0.13, 0, 0, -0.12);
+      // Curved cheek-framing side curtains + full wavy lower bob
+      for (const s of [-1, 1]) {
+        addPuff(s * 0.54,  0.14,  0.08, 0.15, 0.24, 0.18, 0, 0, -s * 0.10);
+        addPuff(s * 0.55, -0.14,  0.02, 0.17, 0.26, 0.21, 0, 0,  s * 0.14);
+        addPuff(s * 0.46, -0.34, -0.14, 0.20, 0.22, 0.22, 0, 0,  s * 0.24);
+      }
+      addPuff(-0.28, -0.12, -0.48, 0.26, 0.38, 0.22);
+      addPuff( 0.00, -0.14, -0.52, 0.30, 0.40, 0.22);
+      addPuff( 0.28, -0.12, -0.48, 0.26, 0.38, 0.22);
+    } else if (cfg.hairStyle === 'braided_bun') {
+      // Smooth pulled-back wool hairline + delicate face-framing side wisps + rear braided wool bun + brass tie!
+      if (!hasHat) {
+        const smoothCap = new THREE.Mesh(new THREE.SphereGeometry(0.57, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
+        smoothCap.scale.set(1.03, 0.96, 0.98);
+        smoothCap.position.set(0, 0.08, -0.05);
+        smoothCap.rotation.x = -0.34;
+        smoothCap.castShadow = true;
+        hairGroup.add(smoothCap);
+      }
+      addPuff(-0.22, 0.38, 0.40, 0.18, 0.10, 0.12, 0, 0,  0.22);
+      addPuff( 0.22, 0.38, 0.40, 0.18, 0.10, 0.12, 0, 0, -0.22);
+      addPuff(-0.48, 0.14, 0.04, 0.12, 0.20, 0.15);
+      addPuff( 0.48, 0.14, 0.04, 0.12, 0.20, 0.15);
+      addPuff( 0.00, 0.04, -0.48, 0.42, 0.34, 0.18);
+      // Sculpted plush rear braided bun (visible cleanly even beneath a tilted cap!)
+      const bunY = hasHat ? 0.04 : 0.22;
+      const bunZ = hasHat ? -0.60 : -0.58;
+      const bunCore = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14), hairMat);
+      bunCore.position.set(0, bunY, bunZ);
+      bunCore.scale.set(1.06, 0.96, 0.92);
+      bunCore.castShadow = true;
+      const braidRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.068, 10, 20), hairMat);
+      braidRing.position.set(0, bunY, bunZ + 0.07);
+      braidRing.castShadow = true;
+      const tieRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.024, 8, 18), brassMat);
+      tieRing.position.set(0, bunY, bunZ + 0.12);
+      hairGroup.add(bunCore, braidRing, tieRing);
+    }
+  }
+
   // --- 360° SCULPTED HEADGEAR & PLUSH HAIR LOCKS (Rich from Front, 3/4 & Back OTS!) ---
   let turbanDrapePivot = null;
   if (cfg.headgear === 'turban') {
-    const turbMat = createPlushFeltMat(cfg.turbanColor || 0xb23225, { normalStrength: 0.78, sheen: 0.94 });
-    const bandMat = createPlushFeltMat(cfg.turbanBandColor || 0xdfb14c, { normalStrength: 0.65, sheen: 0.88 });
+    const turbMat = makePuppetFeltMat(cfg.turbanColor || 0xb23225, { normalStrength: 0.78, sheen: 0.94 });
+    const bandMat = makePuppetFeltMat(cfg.turbanBandColor || 0xdfb14c, { normalStrength: 0.65, sheen: 0.88 });
     const turban = new THREE.Group();
     turban.position.set(0, 0.34, -0.02);
     headGroup.add(turban);
@@ -2308,13 +2629,13 @@ export function createPlushFeltPuppet(options = {}) {
       turban.add(coil);
     }
 
-    // Center front antique brass & turquoise brooch clasp
+    // Center front antique brass & turquoise brooch clasp (ERR-45: zero clearcoat!)
     const brooch = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), brassMat);
     brooch.scale.set(0.95, 1.18, 0.52);
     brooch.position.set(0, 0.18, 0.66);
     const gem = new THREE.Mesh(
       new THREE.SphereGeometry(0.068, 12, 10),
-      new THREE.MeshPhysicalMaterial({ color: 0x1aa6b8, roughness: 0.12, clearcoat: 1.0 })
+      new THREE.MeshStandardMaterial({ color: 0x1aa6b8, roughness: 0.14, metalness: 0.12 })
     );
     gem.position.set(0, 0.18, 0.70);
     turban.add(brooch, gem);
@@ -2336,32 +2657,34 @@ export function createPlushFeltPuppet(options = {}) {
     }
     turban.add(create3DStitchesOnCurve(tStPts, { count: 22, stitchLen: 0.045, radius: 0.009, color: cfg.stitchColor, closed: true }));
   } else if (cfg.headgear === 'sailor_cap') {
-    const capMat = createPlushFeltMat(cfg.capColor || 0x1a385a, { isKnit: true, normalStrength: 0.52, sheen: 0.92 });
-    const cuffMat = createPlushFeltMat(cfg.capCuffColor || 0xb83828, { isKnit: true, normalStrength: 0.54, sheen: 0.90 });
+    const capMat = makePuppetFeltMat(cfg.capColor || 0x1a385a, { isKnit: true, normalStrength: 0.52, sheen: 0.92 });
+    const cuffMat = makePuppetFeltMat(cfg.capCuffColor || 0xb83828, { isKnit: true, normalStrength: 0.54, sheen: 0.90 });
 
-    // Sculpted wavy plush hair locks perched neatly above eyebrows (so 3D rolled brows are 100% readable!) + full nape curls!
-    const curls = [
-      // Front side-swept bangs lifted clear above brows
-      [-0.30, 0.39, 0.41, 0.17, 0.11, 0.13],
-      [-0.10, 0.42, 0.43, 0.18, 0.11, 0.13],
-      [0.12, 0.41, 0.42, 0.17, 0.11, 0.13],
-      [0.32, 0.37, 0.38, 0.16, 0.11, 0.13],
-      // Side temple puffs (tucked neatly beside ears so strict 90-deg side profiles show crisp cheek & eye!)
-      [-0.49, 0.18, 0.02, 0.15, 0.21, 0.17],
-      [0.49, 0.18, 0.02, 0.15, 0.21, 0.17],
-      // Full rich wavy hair back curls visible in Over-The-Shoulder reverse shot!
-      [-0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
-      [-0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
-      [0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
-      [0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
-      [0.0, 0.14, -0.52, 0.36, 0.24, 0.22],
-    ];
-    for (const [cx, cy, cz, sx, sy, sz] of curls) {
-      const c = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), hairMat);
-      c.position.set(cx, cy, cz);
-      c.scale.set(sx, sy, sz);
-      c.castShadow = true;
-      headGroup.add(c);
+    // Only add built-in default sailor curls when caller did NOT select an explicit parametric `hairStyle`
+    if (!cfg.hairStyle || cfg.hairStyle === 'none') {
+      const curls = [
+        // Front side-swept bangs lifted clear above brows
+        [-0.30, 0.39, 0.41, 0.17, 0.11, 0.13],
+        [-0.10, 0.42, 0.43, 0.18, 0.11, 0.13],
+        [0.12, 0.41, 0.42, 0.17, 0.11, 0.13],
+        [0.32, 0.37, 0.38, 0.16, 0.11, 0.13],
+        // Side temple puffs (tucked neatly beside ears so strict 90-deg side profiles show crisp cheek & eye!)
+        [-0.49, 0.18, 0.02, 0.15, 0.21, 0.17],
+        [0.49, 0.18, 0.02, 0.15, 0.21, 0.17],
+        // Full rich wavy hair back curls visible in Over-The-Shoulder reverse shot!
+        [-0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
+        [-0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
+        [0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
+        [0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
+        [0.0, 0.14, -0.52, 0.36, 0.24, 0.22],
+      ];
+      for (const [cx, cy, cz, sx, sy, sz] of curls) {
+        const c = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), hairMat);
+        c.position.set(cx, cy, cz);
+        c.scale.set(sx, sy, sz);
+        c.castShadow = true;
+        headGroup.add(c);
+      }
     }
 
     // Tilted Chunky Knit Wool Sailor Beanie Cap lifted slightly for expressive brow clearance!
@@ -2427,11 +2750,16 @@ export function createPlushFeltPuppet(options = {}) {
     const blink = resolved.blink ?? 0;
     const squeeze = resolved.browSqueeze ?? 0;
 
-    // 1. Independent Left & Right Gracefully Arched 3D Eyebrows (+ inward furrow squeeze!)
-    eyeL.browPivot.position.set(-eyeX + squeeze * 0.026, 0.132 + (resolved.browLiftL ?? 0), 0.495);
-    eyeR.browPivot.position.set( eyeX - squeeze * 0.026, 0.132 + (resolved.browLiftR ?? 0), 0.495);
-    eyeL.browPivot.rotation.z = resolved.browTiltL ?? 0.06;
-    eyeR.browPivot.rotation.z = resolved.browTiltR ?? -0.06;
+    // 1. Independent Left & Right Gracefully Arched 3D Eyebrows clamped flush onto curved forehead ellipsoid!
+    // Prevents +4.6cm forward brow floating on high-energy Gasp / Surprised / EnergyHigh expressions!
+    const bxL = -eyeX + squeeze * 0.026;
+    const bxR =  eyeX - squeeze * 0.026;
+    const byL = Math.max(0.055, Math.min(0.24, 0.132 + (resolved.browLiftL ?? 0)));
+    const byR = Math.max(0.055, Math.min(0.24, 0.132 + (resolved.browLiftR ?? 0)));
+    eyeL.browPivot.position.set(bxL, byL, headSurfaceZ(bxL, byL) + 0.009);
+    eyeR.browPivot.position.set(bxR, byR, headSurfaceZ(bxR, byR) + 0.009);
+    eyeL.browPivot.rotation.set(-Math.max(0, byL - 0.11) * 0.65, -0.16, resolved.browTiltL ?? 0.06);
+    eyeR.browPivot.rotation.set(-Math.max(0, byR - 0.11) * 0.65,  0.16, resolved.browTiltR ?? -0.06);
 
     // 2. Independent Left & Right Eye Modes (open / wide / huge_glossy / star / pinpoint / happy ^ / blink u / squeeze >< / flat_line -) + angled lids!
     const eyePair = [
@@ -2509,12 +2837,15 @@ export function createPlushFeltPuppet(options = {}) {
       setEyeLook(resolved.eyeLookX ?? 0, resolved.eyeLookY ?? 0);
     }
 
-    // 3. Expanded 16-Shape Clean Flush 3D Plush Mouth System + Quiver + Width!
+    // 3. ALL 17 Emotional Flush 3D Plush Mouths Speakable + Viseme Width + Quiver!
     const mType = resolved.mouth || 'smile';
-    const mOpen = resolved.mouthOpenOverride !== undefined && resolved.mouthOpenOverride !== null
+    const rawOpen = resolved.mouthOpenOverride !== undefined && resolved.mouthOpenOverride !== null
       ? resolved.mouthOpenOverride
       : (resolved.mouthOpen ?? 0);
-    const mWidth = resolved.mouthWidth ?? 1.0;
+    const viseme = String(resolved.viseme || 'closed').toLowerCase();
+    const vSpec = VISEME_SHAPES[viseme] || VISEME_SHAPES.closed;
+    const mOpen = Math.max(rawOpen, viseme !== 'closed' ? vSpec.open : 0);
+    const mWidth = (resolved.mouthWidth ?? 1.0) * (viseme !== 'closed' ? vSpec.width : 1.0);
     const mQuiver = resolved.mouthQuiver ?? 0;
     const mOffX = resolved.mouthOffsetX ?? 0;
 
@@ -2540,24 +2871,45 @@ export function createPlushFeltPuppet(options = {}) {
     const qScale = mQuiver > 0.01 ? 1.0 + Math.cos(t * 28.0) * 0.07 * mQuiver : 1.0;
     mouthRoot.position.set(mOffX, MOUTH_Y + qJitterY, headSurfaceZ(mOffX, MOUTH_Y + qJitterY));
 
-    // ERR-54 Fix: Live-conform every active mouth onto the exact curved head ellipsoid (ZERO post-warp scale clipping!)
-    if (openMouthGroup.visible)    conformMouthObj(openMouthGroup,    0.95 * mWidth, (0.56 + mOpen * 0.54) * qScale, mOffX, qJitterY);
-    if (warmOpenMouth.visible)     conformMouthObj(warmOpenMouth,     0.88 * mWidth, (0.48 + mOpen * 0.72) * qScale, mOffX, qJitterY);
-    if (whisperOMouth.visible)     { const sW = (0.68 + mOpen * 0.65) * qScale; conformMouthObj(whisperOMouth, sW * mWidth, sW, mOffX, qJitterY); }
-    if (shockOMouth.visible)       { const sO = (0.76 + mOpen * 0.40) * qScale; conformMouthObj(shockOMouth, sO * mWidth, sO, mOffX, qJitterY); }
-    if (trembleCryMouth.visible)   conformMouthObj(trembleCryMouth,   0.94 * mWidth * qScale, (0.65 + mOpen * 0.55) / qScale, mOffX, qJitterY);
-    if (gritTeethMouth.visible)    conformMouthObj(gritTeethMouth,    mWidth, 0.85 + mOpen * 0.30, mOffX, qJitterY);
-    if (smileClosed.visible)       conformMouthObj(smileClosed,       mWidth, 1.0, mOffX, qJitterY);
-    if (frownMouth.visible)        conformMouthObj(frownMouth,        mWidth, 1.0, mOffX, qJitterY);
-    if (poutMouth.visible)         conformMouthObj(poutMouth,         mWidth, 1.0, mOffX, qJitterY);
-    if (smirkMouth.visible)        conformMouthObj(smirkMouth,        mWidth, 1.0, mOffX, qJitterY);
-    if (flatLineMouth.visible)     conformMouthObj(flatLineMouth,     mWidth, 1.0, mOffX, qJitterY);
-    if (catSmugMouth.visible)      conformMouthObj(catSmugMouth,      mWidth, 1.0, mOffX, qJitterY);
-    if (hmphPinchMouth.visible)    conformMouthObj(hmphPinchMouth,    mWidth, 1.0, mOffX, qJitterY);
-    if (mischiefGrinMouth.visible) conformMouthObj(mischiefGrinMouth, mWidth, 0.82 + mOpen * 0.45, mOffX, qJitterY);
-    if (manicGrinMouth.visible)    conformMouthObj(manicGrinMouth,    mWidth, (0.85 + mOpen * 0.38) * qScale, mOffX, qJitterY);
-    if (wavyFlusterMouth.visible)  conformMouthObj(wavyFlusterMouth,  mWidth * qScale, (0.78 + mOpen * 0.42) / qScale, mOffX, qJitterY);
-    if (angrySneerMouth.visible)   conformMouthObj(angrySneerMouth,   mWidth, 1.0, mOffX, qJitterY);
+    let activeSy = 1.0;
+    let activeCavityVisible = false;
+    const updateSpeakableEmotional = (mGroup) => {
+      const isSpeaking = mOpen > 0.04;
+      mGroup.userData.closedGroup.visible = !isSpeaking;
+      mGroup.userData.openGroup.visible = isSpeaking;
+      const sy = isSpeaking ? (0.62 + mOpen * 0.78) * qScale : 1.0;
+      conformMouthObj(mGroup, mWidth, sy, mOffX, qJitterY);
+      activeSy = sy;
+      activeCavityVisible = isSpeaking;
+    };
+
+    // ERR-54 Fix: Live-conform every active mouth onto the exact curved head ellipsoid (ALL 17 mouths speakable!)
+    if (openMouthGroup.visible)    { activeSy = (0.62 + mOpen * 0.68) * qScale; activeCavityVisible = true; conformMouthObj(openMouthGroup,    0.95 * mWidth, activeSy, mOffX, qJitterY); }
+    if (warmOpenMouth.visible)     { activeSy = (0.54 + mOpen * 0.76) * qScale; activeCavityVisible = true; conformMouthObj(warmOpenMouth,     0.88 * mWidth, activeSy, mOffX, qJitterY); }
+    if (whisperOMouth.visible)     { activeSy = (0.68 + mOpen * 0.65) * qScale; activeCavityVisible = true; conformMouthObj(whisperOMouth,     activeSy * mWidth, activeSy, mOffX, qJitterY); }
+    if (shockOMouth.visible)       { activeSy = (0.76 + mOpen * 0.50) * qScale; activeCavityVisible = true; conformMouthObj(shockOMouth,       activeSy * mWidth, activeSy, mOffX, qJitterY); }
+    if (trembleCryMouth.visible)   { activeSy = (0.65 + mOpen * 0.65) / qScale; activeCavityVisible = true; conformMouthObj(trembleCryMouth,   0.94 * mWidth * qScale, activeSy, mOffX, qJitterY); }
+    if (gritTeethMouth.visible)    { activeSy = 0.85 + mOpen * 0.40;            activeCavityVisible = true; conformMouthObj(gritTeethMouth,    mWidth, activeSy, mOffX, qJitterY); }
+    if (smileClosed.visible)       { activeSy = 1.0;                            activeCavityVisible = false; conformMouthObj(smileClosed,      mWidth, 1.0, mOffX, qJitterY); }
+    if (frownMouth.visible)        updateSpeakableEmotional(frownMouth);
+    if (poutMouth.visible)         updateSpeakableEmotional(poutMouth);
+    if (smirkMouth.visible)        updateSpeakableEmotional(smirkMouth);
+    if (flatLineMouth.visible)     updateSpeakableEmotional(flatLineMouth);
+    if (catSmugMouth.visible)      updateSpeakableEmotional(catSmugMouth);
+    if (hmphPinchMouth.visible)    updateSpeakableEmotional(hmphPinchMouth);
+    if (mischiefGrinMouth.visible) { activeSy = 0.82 + mOpen * 0.48;            activeCavityVisible = true; conformMouthObj(mischiefGrinMouth, mWidth, activeSy, mOffX, qJitterY); }
+    if (manicGrinMouth.visible)    { activeSy = (0.85 + mOpen * 0.45) * qScale; activeCavityVisible = true; conformMouthObj(manicGrinMouth,    mWidth, activeSy, mOffX, qJitterY); }
+    if (wavyFlusterMouth.visible)  { activeSy = (0.78 + mOpen * 0.50) / qScale; activeCavityVisible = true; conformMouthObj(wavyFlusterMouth,  mWidth * qScale, activeSy, mOffX, qJitterY); }
+    if (angrySneerMouth.visible)   updateSpeakableEmotional(angrySneerMouth);
+
+    mouthRoot.userData.activeMouth = {
+      type: mType,
+      mouthOpen: mOpen,
+      viseme,
+      sx: mWidth,
+      sy: activeSy,
+      cavityVisible: activeCavityVisible,
+    };
 
     if (beardGroup) {
       beardGroup.position.y = -mOpen * 0.032;
@@ -2787,14 +3139,43 @@ export function createPlushFeltPuppet(options = {}) {
 
   /**
    * Physically attaches any miniature prop directly inside the puppet's stuffed mitt hand!
+   * Preserves `propObj.scale` automatically when `opts.scale` is omitted!
    */
-  function attachProp(side, propObj, { pos = [0, 0, 0], rot = [0, 0, 0], scale = 1.0 } = {}) {
+  function attachProp(side, propObj, { pos = [0, 0, 0], rot = [0, 0, 0], scale = undefined } = {}) {
     const socket = side === 'L' ? armL.propSocket : armR.propSocket;
     propObj.position.set(...pos);
     propObj.rotation.set(...rot);
-    propObj.scale.setScalar(scale);
+    if (scale !== undefined && scale !== null) {
+      if (Array.isArray(scale)) propObj.scale.set(...scale);
+      else propObj.scale.setScalar(scale);
+    }
     socket.add(propObj);
     return propObj;
+  }
+
+  /**
+   * Dynamically couples skin & wool subsurface glow to the active lighting mood (or explicit scale)!
+   */
+  function setLightingMood(moodNameOrScale) {
+    if (typeof moodNameOrScale === 'number' && Number.isFinite(moodNameOrScale)) {
+      currentEmissiveScale = moodNameOrScale;
+    } else if (typeof moodNameOrScale === 'string' && MOOD_EMISSIVE_SCALES[moodNameOrScale] !== undefined) {
+      currentEmissiveScale = MOOD_EMISSIVE_SCALES[moodNameOrScale];
+    } else if (moodNameOrScale && typeof moodNameOrScale === 'object' && moodNameOrScale.puppetEmissiveScale !== undefined) {
+      currentEmissiveScale = moodNameOrScale.puppetEmissiveScale;
+    }
+    for (const m of feltMats) {
+      if (m.userData?.v62Uniforms?.uV62EmissiveScale) {
+        m.userData.v62Uniforms.uV62EmissiveScale.value = currentEmissiveScale;
+      }
+    }
+    root.traverse((obj) => {
+      const m = obj.material;
+      if (m?.userData?.v62Uniforms?.uV62EmissiveScale) {
+        m.userData.v62Uniforms.uV62EmissiveScale.value = currentEmissiveScale;
+      }
+    });
+    return currentEmissiveScale;
   }
 
   /**
@@ -2812,14 +3193,16 @@ export function createPlushFeltPuppet(options = {}) {
 
   applyExpression('Neutral');
   applyPose('Idle', 0);
+  setLightingMood(currentEmissiveScale);
 
-  return {
+  const api = {
     root,
     bodyRoot,
     pelvis,
     torsoPivot,
     neckPivot,
     headGroup,
+    mouthRoot,
     armL,
     armR,
     legL,
@@ -2834,18 +3217,25 @@ export function createPlushFeltPuppet(options = {}) {
     setEyeLook,
     setEyeShine,
     setBlush,
-    getState: () => ({ expression: currentExpr, pose: currentPose }),
+    setLightingMood,
+    get emissiveScale() { return currentEmissiveScale; },
+    getState: () => ({ expression: currentExpr, pose: currentPose, emissiveScale: currentEmissiveScale }),
   };
+
+  // Auto-discovery contract for `auditSceneRuntime.js`!
+  root.userData.isPlushPuppet = true;
+  root.userData.puppetRig = api;
+  return api;
 }
 
 /**
  * Miniature Solid Tactile Handheld Props engineered specifically to be gripped by Plush Felt Hands!
- * (100% DoubleSide/solid shells — ZERO hollow Pac-Man cutouts!)
+ * (100% DoubleSide/solid shells — ZERO hollow Pac-Man cutouts, ZERO ERR-45 clearcoat!)
  */
 export function createMiniatureHandheldProp(type) {
   const group = new THREE.Group();
-  const brassMat = new THREE.MeshPhysicalMaterial({ color: 0xdda232, metalness: 0.85, roughness: 0.24, clearcoat: 0.45, side: THREE.DoubleSide });
-  const woodMat = new THREE.MeshPhysicalMaterial({ color: 0x693d1f, roughness: 0.72, side: THREE.DoubleSide });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xdda232, metalness: 0.85, roughness: 0.24, side: THREE.DoubleSide });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x693d1f, roughness: 0.72, side: THREE.DoubleSide });
 
   if (type === 'brass_spice_scoop') {
     // Solid wooden handle nestled inside palm + solid brass boat-shaped scoop bowl brimming with saffron!
@@ -2883,7 +3273,7 @@ export function createMiniatureHandheldProp(type) {
     // Nestled cleanly in front of cupped palm & curled thumb!
     const orange = new THREE.Mesh(
       new THREE.SphereGeometry(0.155, 18, 14),
-      new THREE.MeshPhysicalMaterial({ color: 0xe66a12, roughness: 0.62, clearcoat: 0.10 })
+      new THREE.MeshStandardMaterial({ color: 0xe66a12, roughness: 0.62 })
     );
     orange.scale.set(1.0, 0.92, 1.0);
     orange.position.set(0, -0.02, 0.10);

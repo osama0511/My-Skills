@@ -13,25 +13,104 @@ export const smooth = (x) => { const u = clamp01(x); return u * u * (3 - 2 * u);
 export const easeOutExpo = (x) => { const u = clamp01(x); return u >= 1 ? 1 : 0.14 * u + 0.86 * (1 - Math.pow(2, -7.2 * u)); };
 export const easeOutBack = (x) => { const u = clamp01(x); const c1 = 1.35, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
 
+/**
+ * Exact vertical FOV (degrees) matching THREE.PerspectiveCamera.prototype.setFocalLength
+ * for a 35mm full-frame gauge (`filmHeight = filmGauge / Math.max(aspect, 1)` -> `35mm` in 9:16 portrait!).
+ * Example: `lensMm = 38` on 9:16 portrait -> `49.45°` vFOV (fixes previous -31% 34.14° formula bug!).
+ */
+export function focalLengthToVerticalFov(lensMm = 38, { filmGauge = 35, aspect = 9 / 16 } = {}) {
+  const filmHeight = filmGauge / Math.max(aspect, 1);
+  return THREE.MathUtils.radToDeg(2 * Math.atan(filmHeight / (2 * lensMm)));
+}
+
+const SHOT_SIZE_PRESETS = {
+  ECU: { heightMul: 0.54, headroomScale: 0.50, anchorFrac: 0.80, lockCrown: false },
+  CU:  { heightMul: 0.78, headroomScale: 0.75, anchorFrac: 0.74, lockCrown: true },
+  MCU: { heightMul: 1.05, headroomScale: 1.00, anchorFrac: 0.66, lockCrown: true },
+  MS:  { heightMul: 1.38, headroomScale: 1.00, anchorFrac: 0.56, lockCrown: true },
+  WS:  { heightMul: 1.95, headroomScale: 1.00, anchorFrac: 0.52, lockCrown: false },
+  EWS: { heightMul: 3.20, headroomScale: 1.00, anchorFrac: 0.48, lockCrown: false },
+};
+
+/**
+ * Semantic Cinematography Shot Framer (`ECU` | `CU` | `MCU` | `MS` | `WS` | `EWS`).
+ * Computes exact camera `{ pos, lookAt, lensMm }` with mathematically calibrated headroom & vertical FOV!
+ */
+export function frameShot({
+  targetPos = [0, 0, 0],
+  targetHeight = 1.6,
+  shotSize = 'MCU',
+  azimuthDeg = 0,
+  elevationDeg = 8,
+  lensMm = 38,
+  headroom = 0.14,
+  aspect = 9 / 16,
+  filmGauge = 35,
+} = {}) {
+  const base = targetPos instanceof THREE.Vector3 ? targetPos.clone() : new THREE.Vector3(...targetPos);
+  const key = String(shotSize || 'MCU').toUpperCase();
+  const spec = SHOT_SIZE_PRESETS[key] || SHOT_SIZE_PRESETS.MCU;
+
+  const effHeadroom = Math.max(0.02, Math.min(0.42, headroom * spec.headroomScale));
+  const vFovDeg = focalLengthToVerticalFov(lensMm, { filmGauge, aspect });
+  const vFovRad = THREE.MathUtils.degToRad(vFovDeg);
+  const visibleH = (targetHeight * spec.heightMul) / Math.max(0.35, 1.0 - effHeadroom);
+  const dist = visibleH / (2 * Math.tan(vFovRad * 0.5));
+
+  const crownY = base.y + targetHeight;
+  const lookAtY = spec.lockCrown
+    ? crownY - visibleH * (0.5 - effHeadroom)
+    : base.y + targetHeight * spec.anchorFrac;
+  const lookAt = new THREE.Vector3(base.x, lookAtY, base.z);
+
+  const az = THREE.MathUtils.degToRad(azimuthDeg);
+  const el = THREE.MathUtils.degToRad(elevationDeg);
+  const horiz = dist * Math.cos(el);
+  const pos = new THREE.Vector3(
+    lookAt.x + Math.sin(az) * horiz,
+    lookAt.y + Math.sin(el) * dist,
+    lookAt.z + Math.cos(az) * horiz
+  );
+
+  return {
+    pos,
+    lookAt,
+    target: lookAt.clone(),
+    lensMm,
+    focalMm: lensMm,
+    fov: vFovDeg,
+    dist,
+    shotSize: key,
+  };
+}
+
 export function makeCamState({
   pos,
   target,
-  focalMm = 38,
+  lookAt = null,
+  focalMm = undefined,
+  lensMm = undefined,
   rollDeg = 0,
   beatId = 'b1',
   compassDir = 'NORTH',
   focusDist = null,
   dofAperture = 0.00018,
   whipBlurVec = null,
+  aspect = 9 / 16,
+  filmGauge = 35,
 }) {
   const p = pos instanceof THREE.Vector3 ? pos.clone() : new THREE.Vector3(...pos);
-  const tgt = target instanceof THREE.Vector3 ? target.clone() : new THREE.Vector3(...target);
-  const vFovRad = 2 * Math.atan((35 / 1.5) / (2 * focalMm)); // 35mm vertical 9:16 estimate (overwritten live by camera.fov)
+  const rawTgt = target ?? lookAt ?? [0, 1.2, 0];
+  const tgt = rawTgt instanceof THREE.Vector3 ? rawTgt.clone() : new THREE.Vector3(...rawTgt);
+  const effFocal = focalMm ?? lensMm ?? 38;
+  const fovDeg = focalLengthToVerticalFov(effFocal, { filmGauge, aspect });
   return {
     pos: p,
     target: tgt,
-    focalMm,
-    fov: THREE.MathUtils.radToDeg(vFovRad),
+    lookAt: tgt.clone(),
+    focalMm: effFocal,
+    lensMm: effFocal,
+    fov: fovDeg,
     rollDeg,
     beatId,
     compassDir,
@@ -82,7 +161,26 @@ export function createViralCameraDirector(beats) {
     return markers;
   }
 
-  return { beats, evaluate, getTransitionAudioMarkers };
+  function getBeats() {
+    return beats.map((b, index) => ({
+      index,
+      id: b.id,
+      start: b.start,
+      end: b.end,
+      duration: +(b.end - b.start).toFixed(4),
+      compass: b.compass || 'NORTH',
+    }));
+  }
+
+  function getCutTimestamps() {
+    const cuts = [];
+    for (let i = 1; i < beats.length; i++) {
+      cuts.push(+beats[i].start.toFixed(4));
+    }
+    return cuts;
+  }
+
+  return { beats, evaluate, getTransitionAudioMarkers, getBeats, getCutTimestamps };
 }
 
 /**

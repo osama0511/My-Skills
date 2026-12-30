@@ -614,11 +614,25 @@ export function evaluateWithOverlap(evalRigFn, t, {
  */
 const EXPR_NUMERIC_KEYS = [
   'browLiftL', 'browLiftR', 'browTiltL', 'browTiltR', 'browSqueeze',
-  'lidTopL', 'lidTopR', 'lidBotL', 'lidBotR',
+  'lidTopL', 'lidTopR', 'lidBotL', 'lidBotR', 'lidTiltL', 'lidTiltR',
+  'eyeScaleL', 'eyeScaleR',
   'mouthOpen', 'mouthWidth', 'mouthQuiver', 'mouthOffsetX',
   'blush', 'eyeLookX', 'eyeLookY',
 ];
-const FX_NUMERIC_KEYS = ['sweat', 'sparkles', 'breathPuff', 'headTremble'];
+const EXPR_DEFAULTS = {
+  eyeScaleL: 1.0,
+  eyeScaleR: 1.0,
+  mouthWidth: 1.0,
+  blush: 1.0,
+};
+const FX_NUMERIC_KEYS = [
+  'sweat', 'sparkles', 'breathPuff', 'headTremble',
+  'angerVein', 'angerSteam', 'gloomDrops',
+];
+const CLOSED_EYE_EXPRS = new Set([
+  'Happy', 'Laugh', 'CrySqueeze', 'Wince', 'Squint', 'Sleepy', 'Relieved', 'HmphHigh', 'FuwaLow',
+]);
+const CLOSED_EYE_MODES = new Set(['happy', 'squeeze', 'blink', 'flat_line']);
 
 export function evaluateKeyframeExpression(keyframes, t, presets) {
   if (!keyframes || keyframes.length === 0) return { base: 'Neutral' };
@@ -627,10 +641,18 @@ export function evaluateKeyframeExpression(keyframes, t, presets) {
     const baseName = typeof spec === 'string' ? spec : (spec.base || 'Neutral');
     const base = (presets && presets[baseName]) || {};
     const obj = typeof spec === 'string' ? {} : spec;
+    const fx = { ...(base.fx || {}), ...(obj.fx || {}) };
+    // Allow top-level shorthand for angerVein / angerSteam / gloomDrops as well as fx.*
+    for (const fk of FX_NUMERIC_KEYS) {
+      if (obj[fk] !== undefined && obj.fx?.[fk] === undefined) {
+        fx[fk] = obj[fk];
+      }
+    }
     return {
       ...base,
       ...obj,
-      fx: { ...(base.fx || {}), ...(obj.fx || {}) },
+      base: baseName,
+      fx,
     };
   };
 
@@ -646,7 +668,7 @@ export function evaluateKeyframeExpression(keyframes, t, presets) {
       const e = easeByName(u, k1.ease || 'outCubic');
       const e0 = resolve(k0.expr);
       const e1 = resolve(k1.expr);
-      // Discrete shapes snap smoothly right at the onset of the new beat (u >= 0.22) so expressions feel crisp!
+      // Discrete shapes snap smoothly right at the onset of the new beat (u >= 0.20) so expressions feel crisp!
       const snapNew = u >= (k1.snapAt ?? 0.20);
       const out = {
         ...(snapNew ? e1 : e0),
@@ -654,13 +676,23 @@ export function evaluateKeyframeExpression(keyframes, t, presets) {
       };
       for (const k of EXPR_NUMERIC_KEYS) {
         if (e0[k] !== undefined || e1[k] !== undefined) {
-          out[k] = lerp(e0[k] ?? 0, e1[k] ?? (e0[k] ?? 0), e);
+          const def = EXPR_DEFAULTS[k] ?? 0;
+          out[k] = lerp(e0[k] ?? def, e1[k] ?? def, e);
         }
       }
+      if (e0.viseme !== undefined || e1.viseme !== undefined) {
+        out.viseme = snapNew ? (e1.viseme ?? 'closed') : (e0.viseme ?? 'closed');
+      }
       for (const fk of FX_NUMERIC_KEYS) {
-        const v0 = typeof e0.fx[fk] === 'number' ? e0.fx[fk] : (e0.fx[fk] ? 1 : 0);
-        const v1 = typeof e1.fx[fk] === 'number' ? e1.fx[fk] : (e1.fx[fk] ? 1 : 0);
-        if (v0 > 0 || v1 > 0) out.fx[fk] = lerp(v0, v1, e);
+        const raw0 = e0.fx[fk] ?? e0[fk];
+        const raw1 = e1.fx[fk] ?? e1[fk];
+        const v0 = typeof raw0 === 'number' ? raw0 : (raw0 ? 1 : 0);
+        const v1 = typeof raw1 === 'number' ? raw1 : (raw1 ? 1 : 0);
+        if (v0 > 0 || v1 > 0) {
+          const v = lerp(v0, v1, e);
+          out.fx[fk] = v;
+          if (e0[fk] !== undefined || e1[fk] !== undefined) out[fk] = v;
+        }
       }
       return out;
     }
@@ -711,6 +743,7 @@ export function applyAutoLife(rig, expr, t, {
   breathRate = 2.35,
   breathAmp = 1.0,
   weightShiftAmp = 1.0,
+  grounded = true,
   autoBlink = true,
   blinkPeriod = 2.75,
   suppressBlinks = false,
@@ -726,18 +759,31 @@ export function applyAutoLife(rig, expr, t, {
   r.lShZ -= Math.sin(phase) * 0.018 * breathAmp;
   r.rShZ += Math.sin(phase) * 0.018 * breathAmp;
 
-  // 2. Grounded Weight Shift ONLY when standing still (1 - walkBlend) — feet stay 100% planted!
+  // 2. Grounded Weight Shift ONLY when standing still (1 - walkBlend) — ZERO lateral boot sliding!
   const standFactor = (1.0 - walkBlend) * weightShiftAmp;
   if (standFactor > 0.02) {
     const sway = Math.sin(t * 0.95 + seed * 3.7);
-    r.pelX += sway * 0.032 * standFactor;
-    r.torsoLeanZ += -sway * 0.035 * standFactor;
-    r.headRoll += sway * 0.032 * standFactor;
+    if (grounded === false) {
+      r.pelX += sway * 0.032 * standFactor;
+    } else {
+      // Keep planted FK boots strictly anchored on floor; transfer weight through gentle hip swivel & chest roll!
+      r.pelYaw = (r.pelYaw ?? 0) + sway * 0.028 * standFactor;
+    }
+    r.torsoLeanZ += -sway * 0.032 * standFactor;
+    r.headRoll += sway * 0.028 * standFactor;
     r.headPitch += Math.sin(t * 1.45 + seed) * 0.018 * standFactor;
   }
 
-  // 3. Natural curved u-blinks (unless character is squeezing eyes shut or actively crying/shocked)
-  if (autoBlink && !suppressBlinks) {
+  // 3. Natural curved u-blinks (suppressed automatically when eyes are already closed/squeezed!)
+  const exprName = e.name || e.base || '';
+  const eyesAlreadyClosed =
+    CLOSED_EYE_EXPRS.has(exprName) ||
+    CLOSED_EYE_MODES.has(e.eyeModeL) ||
+    CLOSED_EYE_MODES.has(e.eyeModeR) ||
+    CLOSED_EYE_MODES.has(e.eyeMode) ||
+    ((e.lidTopL ?? 0) >= 0.65 && (e.lidTopR ?? 0) >= 0.65);
+
+  if (autoBlink && !suppressBlinks && !eyesAlreadyClosed) {
     const bVal = computeNaturalBlink(t, { seed, period: blinkPeriod });
     e.blink = Math.max(e.blink ?? 0, bVal);
   }

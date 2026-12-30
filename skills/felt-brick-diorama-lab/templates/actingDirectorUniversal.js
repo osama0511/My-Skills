@@ -40,12 +40,16 @@ export function blendRigStates(rigA, rigB, alpha) {
       out[k] = b * w;
     }
   }
+  if (rigB.handPoseL && w >= 0.35) out.handPoseL = rigB.handPoseL;
+  if (rigB.handPoseR && w >= 0.35) out.handPoseR = rigB.handPoseR;
   return out;
 }
 
 /**
  * Evaluates a timeline of acting phases with automatic `blendDur` C2 cross-fades between neighboring phases!
- * Each phase: `{ start, end, evaluate(localT, u, globalT, baseRig) -> rig }`
+ * Unified beat callback signature (matching `cameraDirectorUniversal.js`):
+ *   `{ start, end, evaluate(u, localT, globalT, baseRig) -> rig }`
+ * Legacy scenes using old `(localT, u, globalT, baseRig)` argument order may set `legacyArgOrder: true`.
  */
 export function evaluateBlendedActingTimeline(phases, t, baseRig, { blendDur = 0.42 } = {}) {
   if (!phases.length) return { ...baseRig };
@@ -57,7 +61,10 @@ export function evaluateBlendedActingTimeline(phases, t, baseRig, { blendDur = 0
   const evalPhase = (p) => {
     const dur = Math.max(0.05, p.end - p.start);
     const lt = Math.max(0, Math.min(dur, t - p.start));
-    return p.evaluate(lt, clamp01(lt / dur), t, baseRig);
+    const u = clamp01(lt / dur);
+    return p.legacyArgOrder
+      ? p.evaluate(lt, u, t, baseRig)
+      : p.evaluate(u, lt, t, baseRig);
   };
 
   const curRig = evalPhase(cur);
@@ -91,17 +98,30 @@ export function applyPoisedLookAt(rig, actorPos, actorYaw, targetFn, t, {
 }
 
 /**
- * Subtle, grounded breathing micro-stretch (max ±1.8%, preserving puppet base scale — ZERO goofy rubbery wobble!).
+ * Subtle, grounded breathing micro-stretch (max ±1.8%) that multiplies cleanly onto `baseRig.squashY`
+ * or live `puppet.bodyRoot.scale` WITHOUT clobbering `applyRigState`'s squash-and-stretch!
  */
-export function applySubtleBreathScale(puppet, t, { amp = 0.014, freq = 2.1 } = {}) {
-  if (!puppet.bodyRoot) return;
-  if (!puppet.bodyRoot.userData._baseScaleVec) {
-    puppet.bodyRoot.userData._baseScaleVec = puppet.bodyRoot.scale.clone();
-  }
-  const bs = puppet.bodyRoot.userData._baseScaleVec;
+export function applySubtleBreathScale(target, t, { amp = 0.014, freq = 2.1, baseRig = null } = {}) {
   const sy = 1.0 + Math.sin(t * freq) * amp;
   const sxz = 1.0 / Math.sqrt(sy);
-  puppet.bodyRoot.scale.set(bs.x * sxz, bs.y * sy, bs.z * sxz);
+  if (baseRig && typeof baseRig === 'object') {
+    baseRig.squashY = (baseRig.squashY ?? 1.0) * sy;
+  }
+  if (target && !target.bodyRoot && typeof target === 'object' && ('pelY' in target || 'squashY' in target)) {
+    target.squashY = (target.squashY ?? 1.0) * sy;
+    return target;
+  }
+  if (!target?.bodyRoot) return target;
+  const sc = target.bodyRoot.scale;
+  const prev = target.bodyRoot.userData._lastBreathScale;
+  if (prev && Math.abs(sc.x - prev.outX) < 1e-5 && Math.abs(sc.y - prev.outY) < 1e-5 && Math.abs(sc.z - prev.outZ) < 1e-5) {
+    sc.set(prev.inX, prev.inY, prev.inZ);
+  }
+  const inX = sc.x, inY = sc.y, inZ = sc.z;
+  const outX = inX * sxz, outY = inY * sy, outZ = inZ * sxz;
+  sc.set(outX, outY, outZ);
+  target.bodyRoot.userData._lastBreathScale = { inX, inY, inZ, outX, outY, outZ };
+  return target;
 }
 
 // =========================================================================
@@ -110,9 +130,9 @@ export function applySubtleBreathScale(puppet, t, { amp = 0.014, freq = 2.1 } = 
 /**
  * Builds a handcrafted miniature brass & forged-iron lantern whose top bail ring sits at local `(0, 0, 0)`
  * so it nests FLUSH inside the plush mitten palm!
- * Call `lantern.updatePendulum(t, { accelFwd, accelSide, walkPhase, walkBlend })` AFTER `puppet.applyRigState`
- * and `puppet.root.updateMatrixWorld(true)` every frame — the lantern body counter-rotates against the parent
- * arm's world orientation so it ALWAYS hangs straight down under gravity with organic pendulum swing!
+ * Call `lantern.updatePendulum(t, { actorYaw, swingFwd, swingSide })` AFTER `puppet.applyRigState`
+ * and `puppet.root.updateMatrixWorld(true)` every frame — the lantern body counter-rotates against `gripRoot`'s
+ * full world orientation so it ALWAYS hangs straight down under gravity with organic pendulum swing!
  */
 export function createPendulumLantern(mats, { scale = 1.0, lightIntensity = 4.6 } = {}) {
   const gripRoot = new THREE.Group();
@@ -201,23 +221,23 @@ export function createPendulumLantern(mats, { scale = 1.0, lightIntensity = 4.6 
   ptLight.position.y = -0.46;
   hangPivot.add(ptLight);
 
-  const _parentWorldQuat = new THREE.Quaternion();
-  const _invParentQuat = new THREE.Quaternion();
+  const _gripWorldQuat = new THREE.Quaternion();
+  const _invGripQuat = new THREE.Quaternion();
   const _swingQuat = new THREE.Quaternion();
   const _swingEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   /**
    * Aligns `hangPivot` strictly to World Gravity (`-Y`) plus organic damped pendulum swing + candle flicker!
+   * Inverts `gripRoot`'s full world quaternion so local `attachProp` rotations never tilt the hanging lantern!
    */
   function updatePendulum(t, {
     actorYaw = 0,
     swingFwd = 0.0,   // radians forward/back swing along actor facing
     swingSide = 0.0,  // radians gentle side-to-side sway
   } = {}) {
-    if (!gripRoot.parent) return;
-    gripRoot.parent.updateWorldMatrix(true, false);
-    gripRoot.parent.getWorldQuaternion(_parentWorldQuat);
-    _invParentQuat.copy(_parentWorldQuat).invert();
+    gripRoot.updateWorldMatrix(true, false);
+    gripRoot.getWorldQuaternion(_gripWorldQuat);
+    _invGripQuat.copy(_gripWorldQuat).invert();
 
     // Target world orientation: aligned to actorYaw horizontally, hanging straight DOWN with natural swing!
     const clampedFwd = Math.max(-0.34, Math.min(0.34, swingFwd));
@@ -225,8 +245,8 @@ export function createPendulumLantern(mats, { scale = 1.0, lightIntensity = 4.6 
     _swingEuler.set(clampedFwd, actorYaw, clampedSide);
     _swingQuat.setFromEuler(_swingEuler);
 
-    // Local rotation = inverse(parentWorldQuat) * targetWorldQuat -> 100% Gravity-Locked!
-    hangPivot.quaternion.copy(_invParentQuat).multiply(_swingQuat);
+    // Local rotation = inverse(gripRootWorldQuat) * targetWorldQuat -> 100% Gravity-Locked!
+    hangPivot.quaternion.copy(_invGripQuat).multiply(_swingQuat);
 
     // Organic warm candle flame flicker & light pulse!
     const flick = 0.88 + 0.14 * Math.sin(t * 11.3) + 0.08 * Math.sin(t * 23.7 + 1.4);
