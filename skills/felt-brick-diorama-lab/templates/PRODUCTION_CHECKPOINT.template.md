@@ -1,69 +1,42 @@
 # Production Checkpoint — `<PROJECT_TITLE>`
 
-> **القاعدة الإلزامية:** أنشئ نسخة من هذا الملف في جذر مجلد الفيديو (`<video-project>/PRODUCTION_CHECKPOINT.md`) عند بدء أي مقطع جديد، وحدّثه فوراً بعد كل مرحلة أو إعادة محاولة (`Retry`) أو ملاحظة من المستخدم. عند استئناف المحادثة أو فتح محادثة جديدة، اقرأ هذا الملف أولاً قبل تنفيذ أي خطوة!
+> **القاعدة الإلزامية (`V7.1 Universal Studio Engine`):** لا تحذف هذا القالب ولا تختصره أبداً (`preflightGate.mjs` يمنع الرندر عند اختصاره!). أنشئ المشروع عبر `templates/scaffoldProject.mjs` (تلقائياً بالركائز الأربع العالمية الصالحة لأي بيئة قصة)، عبّئ بوابة التوقيع (القسم 1.5) قبل كتابة الكود، وحدّث الجدول بعد كل مرحلة.
 
 - **اسم المشروع / المقطع:** `<project_slug>`
 - **المسار (`Project Root`):** `<absolute_path>`
 - **تاريخ آخر تحديث:** `<YYYY-MM-DD HH:MM>`
-- **إصدار السكيل:** `felt-brick-diorama-lab v5.3`
+- **إصدار السكيل:** `felt-brick-diorama-lab v7.1 (Universal Studio Engine • 4 Pillars • 3D Sculpted Trees • Hard CLI Gates • 2K 60fps)`
 - **الحالة الحالية (`Status`):** `IN_PROGRESS` *(IN_PROGRESS | WAITING_USER | BLOCKED | COMPLETED)*
-- **أين وقف الـ Agent بالضبط (`Stopped At`):** `<مثلاً: Stage 3 — فحص all_shots_proof_sheet.png قبل دمج Remotion>`
-- **الخطوة التالية المباشرة (`Exact Next Action`):** `<أمر واحد واضح ومباشر لاستكمال العمل فوراً بدون تخمين>`
+- **أين وقف الـ Agent بالضبط (`Stopped At`):** `<المرحلة الحالية>`
+- **الخطوة التالية المباشرة (`Exact Next Action`):** `<أمر واحد مباشر>`
 
 ---
 
-## 1. مسار المراحل (`Stage Progress & Retry Counter`)
+## 1. مسار المراحل الإلزامي (`V7.1 Universal Studio Workflow`)
 
-| المرحلة | الحالة | عدد الإعادات (`Retries`) | الملفات / المخرجات المُنتَجة | ملاحظات مختصرة |
+| المرحلة | الحالة | الإعادات | بوابة العبور الإلزامية (`EXIT 0`) | ملاحظات |
 | :--- | :---: | :---: | :--- | :--- |
-| **Stage 0: السكربت + `WORLD_TOPOLOGY.json`** | `PENDING` | `0` | `script.md`, `WORLD_TOPOLOGY.json` | |
-| **Stage 1: مراجع نانو بنانا (`Template A/B`) + `SCENE_BLUEPRINT.json`** | `PENDING` | `0` | `refs/*.png`, `SCENE_BLUEPRINT.json` | |
-| **Stage 2: الصوت والتوقيت (`Voice + Captions + Foley`)** | `PENDING` | `0` | `audio/voice.wav`, `audio/master.wav` | |
-| **Stage 3: بناء العالم 60/40 + الشخصيات (`v5.1`) + المجسمات (`v5.2`)** | `PENDING` | `0` | `src/worlds/`, `public/models/*.glb` | |
-| **Stage 4: الفحص الرياضي والبصري (`audit-overlap` + `all_shots_proof_sheet.png`)** | `PENDING` | `0` | `out/all_shots_proof_sheet.png` | |
-| **Stage 5: رندر اللقطات + مونتاج `Remotion` + فحص `flaw_scan` (`0 PASS`)** | `PENDING` | `0` | `out/final_nocaptions.mp4`, `out/final.mp4` | |
+| **Stage 0: `scaffoldProject.mjs` + السكربت + الصوت + `WORLD_TOPOLOGY.json`** | `PENDING` | `0` | تعبئة القسم 1.5 بالكامل (`PASS`) + BOM-free JSON (`ERR-64`) | |
+| **Stage 1: بناء بيئة القصة فوق `universalBiomeKit.js` + `sculptedTrees3D.js`** | `PENDING` | `0` | `getGroundY` + `registerObstacle` + صفر كرات (`ERR-56/63`) | |
+| **Stage 2: `createStudioShell` بمزاج مستقل لكل موقع (`studioShell.js`)** | `PENDING` | `0` | مزاج مستقل لكل داخلي/خارجي (`ERR-58`) | |
+| **Stage 3: الشخصيات (`V6.4` مفاتيح صحيحة `ERR-63`) + `actingDirectorUniversal.js`** | `PENDING` | `0` | انتقالات `C2` رزينة (`ERR-61`) + أدوات بندول (`ERR-62`) | |
+| **Stage 4: كاميرا فايرال سريعة (`cameraDirectorUniversal.js` — `1.2–1.8s` + Whoosh)** | `PENDING` | `0` | `runSightlineAudit = 0` + متوسط النبضة `<= 2.0s` (`ERR-59`) | |
+| **Stage 5: `preflightGate.mjs` + `draft_1080p30` + لوحة فحص وماكرو عبر `flash`** | `PENDING` | `0` | `preflightGate.mjs EXIT 0` + `0` أخطاء P0 بصرية/ماكرو | |
+| **Stage 6: الرندر النهائي `master_2k60` + ElevenLabs SFX + `verifyFinalVideo.mjs`** | `PENDING` | `0` | `verifyFinalVideo.mjs EXIT 0` (`/rea-video` + `-14 LUFS`) | |
 
-> **قاعدة منع الدوران اللانهائي (`Max 5 Retries Guard`):** إذا وصل عدد إعادات أي مرحلة أو لقطة إلى **`5`** دون حل السبب الجذري، **توقّف فوراً**، سجّل الخطأ في الجدول أدناه، واطلب قرار المستخدم بدل استهلاك الحصة في محاولات متكررة!
+> **قاعدة منع الدوران اللانهائي (`Max 5 Retries Guard`):** إذا وصلت إعادات أي مرحلة أو لقطة إلى **`5`** دون حل جذري، **توقّف فوراً** واستشر المستخدم!
 
 ---
 
-## 1.5 بوابة التوقيع الإلزامية قبل كتابة الكود (`Mandatory Pre-Code Sign-Off Gate — HARD STOP`)
+## 1.5 بوابة التوقيع الإلزامية قبل كتابة الكود (`V7.1 Pre-Code Sign-Off Gate — HARD STOP`)
 
-> **ممنوع منعاً باتاً كتابة أي سطر في `src/main.js` أو ملفات البيئات (`src/worlds/*.js`) قبل تعبئة هذا الجدول بالأرقام والإحداثيات الفعلية وتوقيع كل صف بـ `PASS`!** (الغرض منه إجبار الـ Agent على منع أخطاء `ERR-01 → ERR-48` هندسياً قبل أول رندر بدل اكتشافها بعده).
+> **ممنوع تعديل `src/` قبل تعبئة القيم الفعلية وتوقيع كل صف بـ `PASS` (`ERR-01 → ERR-64`)!**
 
 | البند الإلزامي (مرجع الأخطاء) | القيمة / الإحداثي الفعلي في هذا المشروع | التوقيع |
 | :--- | :--- | :---: |
-| **1. نانو بنانا والترابط (`ERR-01..05`):** `WORLD_TOPOLOGY.json` معتمد، جدران المكعبات 60% حتى بالداخل، واللقطة `9:16` من داخل العالم بلا حواف طاولة | `<اكتب عدد المجمّعات/المراجع والمطابقة>` | `PENDING` |
-| **2. المقياس والأرضيات والأسقف (`ERR-25, 28, 29`):** أرضية 75% مسطّح / 25% أزرار دقيقة، `doorHeight >= 1.20 × heroHeight`، سقف مغلق للغرف، وأرضية ممتدة `>= +16u` | `<heroH=__, doorH=__, floorBounds=__>` | `PENDING` |
-| **3. خلوص الكاميرا `9:16` (`ERR-07, 08, 41, 43`):** حساب عرض الكادر العمودي لكل لقطة لمنع الاقتصاص الجانبي للشخصيات/الساعات/الميداليات + بُعد الكاميرا `>= 1.2u` عن أي مجسم | `<أقرب مسافة كاميرا وFOV لكل لقطة>` | `PENDING` |
-| **4. خلوص الشخصيات والأبواب والمسارات (`ERR-30, 35, 36, 47`):** تباعد الرؤوس `>= 1.90u`، خلوص الممر `>= 0.65u`، والشخصية خلف قوس الباب ولا تظهر حتى `openAngle > 35°` | `<doorZ=__, actorStartZ=__, minClearance=__>` | `PENDING` |
-| **5. أنيميشن الشخصيات والوجه (`ERR-11, 14..18, 32..34`):** `evaluatePathWalk` (صفر Treadmill)، `headPitch > 0` للأسفل، شعر `y >= +0.34`، `palmOffset: 0.095`، و`applyAutoLife` للجميع | `<قائمة دوال التحريك المستخدمة>` | `PENDING` |
-| **6. المجسمات المفصلية والطقس (`ERR-19..23, 44`):** تفكيك كل مجسم متحرك (`Anti-Monolith`)، مطر `nearExcludeDist = 1.85u`، برك غير متداخلة (`polygonOffset`)، موقد مفتوح، وسجاد بسماكة 3D | `<قائمة المجسمات المفصلية والطقس>` | `PENDING` |
-| **7. العربية والفحص قبل التسليم (`ERR-24, 43, 44, 46, 48`):** `ctx.direction='rtl'` للافتات، تغليف `\u202B...\u202C` للكابشنز، فحص `all_shots_proof_sheet` قبل الرندر الكامل، `flaw_scan` على `NoCaptions`، و`ffprobe` | `<مسار NoCaptions وFinal MP4>` | `PENDING` |
-
----
-
-## 2. حالة اللقطات (`Per-Shot Status — للمقاطع متعددة اللقطات`)
-
-| اللقطة | البيئة / المجمّع | `audit-overlap` | الرندر | الإعادات | الحالة والملاحظة |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| `shot_01` | `village_core` | `PENDING` | `PENDING` | `0` | |
-| `shot_02` | `village_core` | `PENDING` | `PENDING` | `0` | |
-
-*(عند إصلاح لقطة واحدة فقط، استخدم `renderShots.mjs --only shot_XX` وحدّث صفّها هنا فقط!)*
-
----
-
-## 3. سجل الإعادات والأخطاء (`Retry & Error Log`)
-
-| # | الوقت | المرحلة / اللقطة | رمز الخطأ (`ERR-XX`) | سبب الإعادة | كيف تم إصلاحه؟ |
-| :---: | :--- | :--- | :---: | :--- | :--- |
-| `1` | | | `ERR-__` | | |
-
----
-
-## 4. قرارات المستخدم المقفولة (`Locked User Decisions — لا تتراجع عنها أبداً!`)
-
-- **الأسلوب والإضاءة:** `<مثلاً: مزاج غروب ذهبي في الساحة ومطر بارد على الجسر>`
-- **اللغة والصوت:** `<مثلاً: عربي / إنجليزي — 0% BGM Tactile Foley>`
-- **تعديلات اعتمدها المستخدم:** `<اكتب هنا أي تعديل وافق عليه المستخدم حتى لا يُلغى بالخطأ عند الاستئناف>`
+| **1. الركائز الأربع والمحرك (`ERR-55, 58`):** تشغيل `scaffoldProject.mjs` + استخدام `createStudioShell` بمزاج مستقل لكل موقع داخلي/خارجي (صفر تبديل `root.visible` تحت إضاءة واحدة!) + قفل بيئة البطل الأولى (`<= 12s` Look-Lock) أولاً | `<biome=__, moods=__>` | `PENDING` |
+| **2. التضاريس، خط الرؤية والأشجار (`ERR-29, 53, 56, 63`):** `createBiomeWorld({ groundFn })` لتثبيت كل أقدام ومجسم على `getGroundY(x,z)` + تسجيل كل الأشجار والأعمدة في `world.obstacles` + استخدام `sculptedTrees3D.js` (0% كرات) + أفق 360° بتلال ناعمة (صفر مخاريط حادة أو خامات بكسل) | `<groundFn=true, obstaclesRegistered=true, trees=sculptedTrees3D>` | `PENDING` |
+| **3. الشخصيات والأنيميشن الرزين والأدوات (`ERR-52, 54, 61, 62, 63`):** مفاتيح `createPlushFeltPuppet` الصحيحة (`sailor_cap/turban`, `full_tufted/none`)، كفوف قطيفة بلا أصابع، `evaluatePathWalk` + `evaluateBlendedActingTimeline` (`C2` رزين بلا قفزات أو مسح لـ `bodyRoot.scale`!)، وأدوات محمولة ببندول جاذبية (`createPendulumLantern`) | `<castCount=__, walkSpeed=2.5, pendulumProps=__>` | `PENDING` |
+| **4. الإيقاع السريع وفحوصات الكادر (`ERR-57, 59, 60`):** `createViralCameraDirector` (`1.2–1.8s`، `<= 2.4s` max)، `runSightlineAudit = 0`، و`auditScene` يفحص **جميع الشخصيات الظاهرة معاً** عند كل نبضة (صفر `.slice(0,1)`) | `<avgBeatSec=__, sightlineAudit=true, allActorsAudited=true>` | `PENDING` |
+| **5. بوابة `preflightGate.mjs` والماكرو قبل `2K60` (`ERR-46, 54, 55, 60, 62`):** `node scripts/preflightGate.mjs --project . --audit-json qa/math_audit.json` (`EXIT 0`) + فحص لوحة `draft_1080p30` وماكرو الوجوه ومسكة الأدوات والأقدام عبر ناقد `flash` مستقل | `<preflightExit=__, macroChecked=__>` | `PENDING` |
+| **6. الصوت (`0% BGM`, `-14 LUFS`) وبوابة `/rea-video` (`ERR-43, 46, 60, 64`):** `package.json` بلا BOM + favicon inline + مكساج مع محدد قمة `alimiter=0.78` + `node scripts/verifyFinalVideo.mjs out/<final>.mp4` (`EXIT 0`) | `<sfxCount=__, verifyFinalExit=__>` | `PENDING` |

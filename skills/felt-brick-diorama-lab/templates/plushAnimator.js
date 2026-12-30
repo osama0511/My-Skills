@@ -24,7 +24,9 @@ const PELVIS_REST_Y = 1.12;
 export const clamp01 = (x) => Math.max(0, Math.min(1, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smoothstep = (edge0, edge1, x) => {
-  const u = clamp01((x - edge0) / Math.max(1e-6, edge1 - edge0));
+  const diff = edge1 - edge0;
+  if (Math.abs(diff) < 1e-6) return x >= edge1 ? 1 : 0;
+  const u = clamp01((x - edge0) / diff);
   return u * u * (3 - 2 * u);
 };
 
@@ -102,8 +104,10 @@ export function createBaseRigState(overrides = {}) {
     headRoll: 0,
     lHipX: 0, lHipZ: 0, lKneeX: 0, lAnkX: 0,
     rHipX: 0, rHipZ: 0, rKneeX: 0, rAnkX: 0,
-    lShX: -0.06, lShY: 0, lShZ: -0.28, lElbX: -0.28, lWristX: 0,
-    rShX: -0.06, rShY: 0, rShZ:  0.28, rElbX: -0.28, rWristX: 0,
+    lShX: -0.06, lShY: 0, lShZ: -0.28, lElbX: -0.28, lWristX: 0, lWristY: 0, lWristZ: 0,
+    rShX: -0.06, rShY: 0, rShZ:  0.28, rElbX: -0.28, rWristX: 0, rWristY: 0, rWristZ: 0,
+    handPoseL: 'relaxed',
+    handPoseR: 'relaxed',
     ...overrides,
   };
 }
@@ -114,8 +118,8 @@ const RIG_NUMERIC_KEYS = [
   'headPitch', 'headYaw', 'headRoll',
   'lHipX', 'lHipZ', 'lKneeX', 'lAnkX',
   'rHipX', 'rHipZ', 'rKneeX', 'rAnkX',
-  'lShX', 'lShY', 'lShZ', 'lElbX', 'lWristX',
-  'rShX', 'rShY', 'rShZ', 'rElbX', 'rWristX',
+  'lShX', 'lShY', 'lShZ', 'lElbX', 'lWristX', 'lWristY', 'lWristZ',
+  'rShX', 'rShY', 'rShZ', 'rElbX', 'rWristX', 'rWristY', 'rWristZ',
 ];
 
 export function blendRigStates(a, b, weight) {
@@ -125,12 +129,14 @@ export function blendRigStates(a, b, weight) {
     const vb = b[k] ?? va;
     out[k] = va + (vb - va) * weight;
   }
+  if (b.handPoseL && weight >= 0.35) out.handPoseL = b.handPoseL;
+  if (b.handPoseR && weight >= 0.35) out.handPoseR = b.handPoseR;
   return out;
 }
 
 /**
  * Evaluates a timeline of timed Pose Keyframes:
- *   keyframes = [{ t: 0.0, pose: { ... }, ease: 'backOut' }, ...]
+ *   keyframes = [{ t: 0.0, pose: { ... } (or rig: { ... }), ease: 'backOut' }, ...]
  * Every keyframe can specify only the channels it changes (inheriting defaults from baseRig).
  */
 export function evaluateKeyframeRig(keyframes, t, baseOverrides = {}) {
@@ -140,7 +146,7 @@ export function evaluateKeyframeRig(keyframes, t, baseOverrides = {}) {
   const resolved = keyframes.map((kf) => ({
     t: kf.t,
     ease: kf.ease || 'inOutCubic',
-    pose: { ...base, ...(kf.pose || {}) },
+    pose: { ...base, ...(kf.pose || kf.rig || {}) },
   }));
 
   if (t <= resolved[0].t) return { ...resolved[0].pose };
@@ -172,88 +178,144 @@ export function evaluateKeyframeRig(keyframes, t, baseOverrides = {}) {
  *   => When speed == 0, walkBlend == 0: legs NEVER walk while stationary!
  */
 export function evaluatePathWalk(waypoints, t, {
-  strideLength = 1.08,
+  strideLength = 1.62,
   getFloorY = null,
   defaultFloorY = 0,
   startYaw = null,
   endYaw = null,
   armSwingL = true,
   armSwingR = true,
-  maxHipSwing = 0.46,
-  maxKneeBend = 0.56,
+  maxHipSwing = 0.44,
+  maxKneeBend = 0.52,
 } = {}) {
   if (!waypoints || waypoints.length === 0) {
     return {
       pos: new THREE.Vector3(0, defaultFloorY, 0),
       yaw: endYaw ?? startYaw ?? 0,
       speed: 0,
+      runFactor: 0,
       walkBlend: 0,
       distTraveled: 0,
+      stridePhase: 0,
       applyWalkToRig: (rig) => rig,
     };
   }
 
-  // Integrate displacement analytically across all segments up to time t
-  const evalSegPos = (w0, w1, localT) => {
-    const dur = Math.max(1e-5, w1.t - w0.t);
-    const u = clamp01((localT - w0.t) / dur);
-    const easeName = w1.ease || 'inOutCubic';
-    const e = easeByName(u, easeName);
-    return {
-      x: lerp(w0.x, w1.x, e),
-      z: lerp(w0.z, w1.z, e),
-      u,
-    };
+  // V6.1b ZERO-GLITCH C1-SMOOTH TRAPEZOIDAL CHAIN LOCOMOTION:
+  // Groups consecutive moving waypoints (without `stop: true`) into a single continuous arc-length chain
+  // driven by a smooth sine-ramped trapezoidal velocity profile (peak speed ~1.22x avg, NEVER 3x cubic spikes!).
+  // Guarantees strictly monotonic stridePhase (constant strideLength -> ZERO backward moonwalk or 14Hz leg flicker!).
+  const evalSmoothTrap = (u, a = 0.16, d = 0.22) => {
+    const x = clamp01(u);
+    const area = Math.max(1e-5, 1.0 - 0.5 * a - 0.5 * d);
+    let rawInt = 0;
+    let rawVel = 0;
+    if (x < a && a > 1e-5) {
+      rawInt = 0.5 * x - (a / (2 * Math.PI)) * Math.sin((Math.PI * x) / a);
+      rawVel = 0.5 - 0.5 * Math.cos((Math.PI * x) / a);
+    } else if (x <= 1.0 - d) {
+      rawInt = 0.5 * a + (x - a);
+      rawVel = 1.0;
+    } else {
+      const z = x - (1.0 - d);
+      const baseInt = 0.5 * a + (1.0 - a - d);
+      rawInt = baseInt + (d > 1e-5 ? (0.5 * z + (d / (2 * Math.PI)) * Math.sin((Math.PI * z) / d)) : 0);
+      rawVel = d > 1e-5 ? (0.5 + 0.5 * Math.cos((Math.PI * z) / d)) : 0;
+    }
+    return { s: clamp01(rawInt / area), vNorm: rawVel / area };
   };
+
+  // Build chains of segments: each moving chain spans [startIdx .. endIdx], stationary spans stay separate
+  const chains = [];
+  let idx = 0;
+  while (idx < waypoints.length - 1) {
+    const segLen0 = Math.hypot(waypoints[idx + 1].x - waypoints[idx].x, waypoints[idx + 1].z - waypoints[idx].z);
+    if (segLen0 <= 1e-4) {
+      chains.push({ moving: false, i0: idx, i1: idx + 1, totalLen: 0, segs: [] });
+      idx++;
+    } else {
+      const i0 = idx;
+      const segs = [];
+      let totalLen = 0;
+      while (idx < waypoints.length - 1) {
+        const w0 = waypoints[idx];
+        const w1 = waypoints[idx + 1];
+        const sl = Math.hypot(w1.x - w0.x, w1.z - w0.z);
+        if (sl <= 1e-4) break;
+        segs.push({ w0, w1, len: sl, cumStart: totalLen, cumEnd: totalLen + sl, heading: Math.atan2(w1.x - w0.x, w1.z - w0.z) });
+        totalLen += sl;
+        idx++;
+        if (w1.stop || w1.ease) break;
+      }
+      chains.push({ moving: true, i0, i1: idx, totalLen, segs });
+    }
+  }
 
   let curX = waypoints[0].x;
   let curZ = waypoints[0].z;
   let distTraveled = 0;
   let speed = 0;
-  let moveYaw = startYaw ?? waypoints[0].yaw ?? 0;
+  let moveYaw = startYaw ?? waypoints[0].yaw ?? (chains[0]?.segs[0]?.heading ?? 0);
 
-  if (t <= waypoints[0].t) {
-    curX = waypoints[0].x;
-    curZ = waypoints[0].z;
-    speed = 0;
-    distTraveled = 0;
-    moveYaw = startYaw ?? waypoints[0].yaw ?? 0;
-  } else {
-    for (let i = 0; i < waypoints.length - 1; i++) {
-      const w0 = waypoints[i];
-      const w1 = waypoints[i + 1];
-      const segLen = Math.hypot(w1.x - w0.x, w1.z - w0.z);
-      const segHeading = segLen > 1e-4 ? Math.atan2(w1.x - w0.x, w1.z - w0.z) : moveYaw;
+  if (t > waypoints[0].t) {
+    for (let c = 0; c < chains.length; c++) {
+      const ch = chains[c];
+      const wStart = waypoints[ch.i0];
+      const wEnd = waypoints[ch.i1];
+      if (t >= wEnd.t) {
+        distTraveled += ch.totalLen;
+        curX = wEnd.x;
+        curZ = wEnd.z;
+        if (ch.moving && ch.segs.length) moveYaw = ch.segs[ch.segs.length - 1].heading;
+        if (wEnd.yaw !== undefined) moveYaw = wEnd.yaw;
+      } else if (t >= wStart.t) {
+        const dur = Math.max(1e-5, wEnd.t - wStart.t);
+        const u = clamp01((t - wStart.t) / dur);
+        if (!ch.moving) {
+          curX = wStart.x;
+          curZ = wStart.z;
+          speed = 0;
+          if (wEnd.yaw !== undefined) moveYaw = lerpAngle(moveYaw, wEnd.yaw, smoothstep(0, 0.25, u));
+        } else {
+          // Use explicit ease if single-segment with custom ease, otherwise smooth C1 trapezoidal velocity!
+          let sFrac = 0;
+          let curSpd = 0;
+          if (ch.segs.length === 1 && wEnd.ease) {
+            sFrac = easeByName(u, wEnd.ease);
+            const du = 0.003;
+            const ds = easeByName(Math.min(1, u + du), wEnd.ease) - easeByName(Math.max(0, u - du), wEnd.ease);
+            curSpd = (ds / Math.max(1e-5, Math.min(1, u + du) - Math.max(0, u - du))) * (ch.totalLen / dur);
+          } else {
+            const trap = evalSmoothTrap(u, 0.16, 0.24);
+            sFrac = trap.s;
+            curSpd = trap.vNorm * (ch.totalLen / dur);
+          }
+          const dChain = sFrac * ch.totalLen;
+          distTraveled += dChain;
+          speed = curSpd;
 
-      if (t >= w1.t) {
-        distTraveled += segLen;
-        curX = w1.x;
-        curZ = w1.z;
-        if (segLen > 1e-4) moveYaw = segHeading;
-        if (w1.yaw !== undefined) moveYaw = w1.yaw;
-      } else if (t >= w0.t) {
-        const pNow = evalSegPos(w0, w1, t);
-        const dt = 0.004;
-        const pPrev = evalSegPos(w0, w1, Math.max(w0.t, t - dt));
-        const pNext = evalSegPos(w0, w1, Math.min(w1.t, t + dt));
-        const span = Math.max(1e-4, Math.min(w1.t, t + dt) - Math.max(w0.t, t - dt));
-        const vx = (pNext.x - pPrev.x) / span;
-        const vz = (pNext.z - pPrev.z) / span;
-        speed = Math.hypot(vx, vz);
-        curX = pNow.x;
-        curZ = pNow.z;
-        distTraveled += Math.hypot(curX - w0.x, curZ - w0.z);
+          // Locate exact segment along arc-length `dChain`
+          let activeSeg = ch.segs[ch.segs.length - 1];
+          for (const sg of ch.segs) {
+            if (dChain <= sg.cumEnd + 1e-6) { activeSeg = sg; break; }
+          }
+          const localU = clamp01((dChain - activeSeg.cumStart) / Math.max(1e-5, activeSeg.len));
+          curX = lerp(activeSeg.w0.x, activeSeg.w1.x, localU);
+          curZ = lerp(activeSeg.w0.z, activeSeg.w1.z, localU);
 
-        // Blend yaw smoothly: follow velocity vector during stride, settle cleanly into arrival yaw near segment end!
-        if (segLen > 1e-4) {
-          const targetEndYaw = w1.yaw ?? (i === waypoints.length - 2 && endYaw !== null ? endYaw : segHeading);
-          const turnOut = smoothstep(0.76, 1.0, pNow.u);
-          const turnIn = smoothstep(0.0, 0.16, pNow.u);
-          const startY = i === 0 ? (startYaw ?? w0.yaw ?? segHeading) : moveYaw;
-          moveYaw = lerpAngle(startY, segHeading, turnIn);
-          moveYaw = lerpAngle(moveYaw, targetEndYaw, turnOut);
-        } else if (w1.yaw !== undefined) {
-          moveYaw = lerpAngle(moveYaw, w1.yaw, smoothstep(0, 1, pNow.u));
+          // Smooth heading without abrupt mid-sprint sideways skidding!
+          let heading = activeSeg.heading;
+          const prevSegIdx = ch.segs.indexOf(activeSeg) - 1;
+          if (prevSegIdx >= 0 && localU < 0.25) {
+            heading = lerpAngle(ch.segs[prevSegIdx].heading, activeSeg.heading, smoothstep(0, 0.25, localU));
+          }
+          const entryYaw = c === 0 ? (startYaw ?? wStart.yaw ?? heading) : moveYaw;
+          moveYaw = lerpAngle(entryYaw, heading, smoothstep(0.0, 0.14, u));
+          const finalYaw = wEnd.yaw ?? (ch.i1 === waypoints.length - 1 && endYaw !== null ? endYaw : null);
+          if (finalYaw !== null) {
+            // Only turn toward arrival pose smoothly during final braking (`u >= 0.80`) so legs never skid sideways!
+            moveYaw = lerpAngle(moveYaw, finalYaw, smoothstep(0.80, 1.0, u));
+          }
         }
         break;
       }
@@ -267,22 +329,30 @@ export function evaluatePathWalk(waypoints, t, {
   }
 
   const curY = getFloorY ? getFloorY(curX, curZ) : defaultFloorY;
-  const walkBlend = smoothstep(0.04, 0.36, speed);
-  const stridePhase = (distTraveled / Math.max(0.25, strideLength)) * Math.PI * 2;
+  const walkBlend = smoothstep(0.08, 0.55, speed);
+  // V6.1b Adaptive Gait Factor (affects posture/knee-lift/bounce ONLY — NEVER divides distTraveled by a variable stride!)
+  const runFactor = smoothstep(2.4, 4.5, speed);
+  // Strictly monotonic stridePhase (constant strideLength -> ZERO phase jumping, ZERO backward moonwalk, ZERO 14Hz flicker!)
+  const stridePhase = (distTraveled / Math.max(0.45, strideLength)) * Math.PI * 2;
   const sw = Math.sin(stridePhase);
-  const sw2 = Math.cos(stridePhase * 2); // double-frequency natural vertical bounce per step!
+  const absSw = Math.abs(sw);
 
-  function applyWalkToRig(rig) {
+  function applyWalkToRig(rig, callOpts = {}) {
     if (walkBlend <= 0.001) return rig;
     const out = { ...rig };
+    const useArmL = callOpts.armSwingL !== undefined ? callOpts.armSwingL : armSwingL;
+    const useArmR = callOpts.armSwingR !== undefined ? callOpts.armSwingR : armSwingR;
 
-    // Natural hip/knee/ankle cycle strictly proportional to walkBlend (zero sliding!)
-    const lHip = -sw * maxHipSwing * walkBlend;
-    const lKnee = Math.max(0, -sw) * maxKneeBend * walkBlend;
+    // Clean, floor-safe athletic stride (smooth Pixar/Stop-Motion arc without hyperactive vibration!)
+    const dynHip = lerp(maxHipSwing, maxHipSwing * 1.28, runFactor);
+    const dynKnee = lerp(maxKneeBend, maxKneeBend * 1.32, runFactor);
+
+    const lHip = -sw * dynHip * walkBlend;
+    const lKnee = Math.max(0, -sw) * dynKnee * walkBlend;
     const lAnk = -(lHip + lKnee) * 0.42;
 
-    const rHip =  sw * maxHipSwing * walkBlend;
-    const rKnee = Math.max(0,  sw) * maxKneeBend * walkBlend;
+    const rHip =  sw * dynHip * walkBlend;
+    const rKnee = Math.max(0,  sw) * dynKnee * walkBlend;
     const rAnk = -(rHip + rKnee) * 0.42;
 
     out.lHipX = lerp(out.lHipX, lHip, walkBlend);
@@ -292,22 +362,32 @@ export function evaluatePathWalk(waypoints, t, {
     out.rKneeX = lerp(out.rKneeX, rKnee, walkBlend);
     out.rAnkX = lerp(out.rAnkX, rAnk, walkBlend);
 
-    // Weight-bearing double-bounce pelvis drop + subtle hip shift + forward momentum lean!
-    out.pelY += (-0.045 + sw2 * 0.036) * walkBlend;
-    out.pelRoll += sw * 0.045 * walkBlend;
-    out.torsoYaw += sw * 0.13 * walkBlend;
-    out.torsoLeanX += 0.065 * walkBlend;
-    out.torsoLeanZ += -sw * 0.04 * walkBlend;
-    out.headRoll += sw * 0.025 * walkBlend;
+    // Strictly UPWARD springy step-lift (`+absSw * bounceAmp`) -> NEVER pushes boots underground so floor-clamp NEVER snaps!
+    const bounceAmp = lerp(0.032, 0.058, runFactor);
+    out.pelY += (absSw * bounceAmp) * walkBlend;
+    out.pelRoll += sw * lerp(0.036, 0.052, runFactor) * walkBlend;
+    out.torsoYaw += sw * lerp(0.12, 0.19, runFactor) * walkBlend;
+    out.torsoLeanX += lerp(0.065, 0.135, runFactor) * walkBlend;
+    out.torsoLeanZ += -sw * lerp(0.035, 0.050, runFactor) * walkBlend;
+    out.headRoll += sw * lerp(0.020, 0.032, runFactor) * walkBlend;
+    out.headPitch += -lerp(0.02, 0.05, runFactor) * walkBlend;
+    out.squashY = (out.squashY ?? 1.0) + (absSw - 0.5) * lerp(0.014, 0.028, runFactor) * walkBlend;
 
-    // Counter-swinging arms (unless an arm is busy carrying/reaching!)
-    if (armSwingL) {
-      out.lShX = lerp(out.lShX, sw * 0.50, walkBlend);
-      out.lElbX = lerp(out.lElbX, -0.30 - Math.max(0, -sw) * 0.28, walkBlend);
+    // Smooth energetic pumping arms with graceful wrist follow-through
+    const armSwingAmp = lerp(0.48, 0.76, runFactor);
+    const armElbowBase = lerp(-0.34, -0.78, runFactor);
+    const armOutZ = lerp(0.34, 0.42, runFactor);
+    if (useArmL) {
+      out.lShX = lerp(out.lShX, sw * armSwingAmp, walkBlend);
+      out.lShZ = lerp(out.lShZ, -armOutZ, walkBlend);
+      out.lElbX = lerp(out.lElbX, armElbowBase - Math.max(0, -sw) * 0.24, walkBlend);
+      out.lWristX = lerp(out.lWristX ?? 0, -Math.cos(stridePhase) * 0.16, walkBlend);
     }
-    if (armSwingR) {
-      out.rShX = lerp(out.rShX, -sw * 0.50, walkBlend);
-      out.rElbX = lerp(out.rElbX, -0.30 - Math.max(0, sw) * 0.28, walkBlend);
+    if (useArmR) {
+      out.rShX = lerp(out.rShX, -sw * armSwingAmp, walkBlend);
+      out.rShZ = lerp(out.rShZ,  armOutZ, walkBlend);
+      out.rElbX = lerp(out.rElbX, armElbowBase - Math.max(0, sw) * 0.24, walkBlend);
+      out.rWristX = lerp(out.rWristX ?? 0, Math.cos(stridePhase) * 0.16, walkBlend);
     }
     return out;
   }
@@ -316,10 +396,216 @@ export function evaluatePathWalk(waypoints, t, {
     pos: new THREE.Vector3(curX, curY, curZ),
     yaw: moveYaw,
     speed,
+    runFactor,
     walkBlend,
     distTraveled,
     stridePhase,
     applyWalkToRig,
+  };
+}
+
+/**
+ * ============================================================================
+ * V6.1 COMPOSABLE EXPRESSIVE HAND & BODY GESTURE ENGINE (`layerGesture`)
+ * ============================================================================
+ * 10 full Disney multi-phase expressive gestures (Anticipation -> Snap-In ->
+ * Living Micro-Accent -> Smooth Settle) with 3-DOF wrists & articulated plush
+ * finger poses (`point`, `open_welcome`, `wave`, `fist`, `pinch_explain`, `stop_palm`).
+ * Composes cleanly on top of standing, talking, sitting, OR walking rigs!
+ */
+export function layerGesture(baseRig, gestureName, t, {
+  start = 0,
+  duration = 1.6,
+  side = 'R',        // 'R' | 'L' | 'both' (for single-arm gestures)
+  intensity = 1.0,
+  fadeIn = 0.22,
+  fadeOut = 0.26,
+  speechPulse = 0.0, // optional computeSpeechEnvelope(t) value for explain_talk sync!
+} = {}) {
+  const localT = t - start;
+  if (localT < 0 || localT > duration) return baseRig;
+
+  const u = clamp01(localT / Math.max(0.05, duration));
+  const wIn = smoothstep(0, Math.min(fadeIn, duration * 0.35), localT);
+  const wOut = smoothstep(duration, Math.max(duration - fadeOut, duration * 0.65), localT);
+  const weight = wIn * wOut * intensity;
+  if (weight <= 0.002) return baseRig;
+
+  const snap = EASE.backOut(clamp01(localT / Math.min(0.38, duration * 0.45)));
+  const antic = Math.sin(clamp01(localT / 0.16) * Math.PI) * (localT < 0.16 ? 1 : 0);
+  const accent = Math.sin(localT * 5.8) * 0.5 + 0.5;
+  const s = side === 'L' ? -1 : 1;
+
+  const target = { ...baseRig };
+
+  const setArm = (armSide, { shX, shY = 0, shZ, elbX, wrX = 0, wrY = 0, wrZ = 0, handPose = 'relaxed' }) => {
+    if (armSide === 'L') {
+      target.lShX = shX; target.lShY = shY; target.lShZ = shZ; target.lElbX = elbX;
+      target.lWristX = wrX; target.lWristY = wrY; target.lWristZ = wrZ;
+      target.handPoseL = handPose;
+    } else {
+      target.rShX = shX; target.rShY = shY; target.rShZ = shZ; target.rElbX = elbX;
+      target.rWristX = wrX; target.rWristY = wrY; target.rWristZ = wrZ;
+      target.handPoseR = handPose;
+    }
+  };
+
+  if (gestureName === 'open_welcome') {
+    // Warm wide open arms with palms rotated UP & outward toward the viewer!
+    const lift = snap + Math.sin(localT * 4.2) * 0.06;
+    target.torsoLeanX = 0.08 * lift - 0.06 * antic;
+    target.squashY = 1.0 + 0.045 * Math.sin(clamp01(localT / 0.42) * Math.PI) - 0.05 * antic;
+    setArm('L', { shX: -0.95 * lift, shY: -0.25, shZ: -0.78, elbX: -0.42, wrX: 0.35, wrY: 1.25, wrZ: -0.18, handPose: 'open_welcome' });
+    setArm('R', { shX: -0.95 * lift, shY:  0.25, shZ:  0.78, elbX: -0.42, wrX: 0.35, wrY: -1.25, wrZ:  0.18, handPose: 'open_welcome' });
+  } else if (gestureName === 'explain_talk') {
+    // Lively conversational dual-hand storytelling rhythm (alternating pinch_explain & open_welcome palms!)
+    const beat1 = Math.sin(localT * 5.2);
+    const beat2 = Math.cos(localT * 3.8 + 0.6);
+    const talkBoost = 1.0 + speechPulse * 0.45;
+    target.torsoYaw += beat2 * 0.09 * talkBoost;
+    target.torsoLeanX += 0.06 + Math.abs(beat1) * 0.04;
+    target.headRoll += -beat2 * 0.07;
+    const poseL = beat1 > 0.15 ? 'open_welcome' : 'pinch_explain';
+    const poseR = beat1 <= 0.15 ? 'open_welcome' : 'pinch_explain';
+    setArm('L', {
+      shX: -0.76 - Math.max(0, beat1) * 0.28 * talkBoost, shY: 0.12, shZ: -0.52 - Math.abs(beat2) * 0.14,
+      elbX: -0.82 + beat1 * 0.22, wrX: 0.24 + beat1 * 0.28, wrY: 1.10 + beat2 * 0.35, wrZ: -0.18 * beat1,
+      handPose: poseL,
+    });
+    setArm('R', {
+      shX: -0.76 - Math.max(0, -beat1) * 0.28 * talkBoost, shY: -0.12, shZ: 0.52 + Math.abs(beat2) * 0.14,
+      elbX: -0.82 - beat1 * 0.22, wrX: 0.24 - beat1 * 0.28, wrY: -1.10 - beat2 * 0.35, wrZ: 0.18 * beat1,
+      handPose: poseR,
+    });
+  } else if (gestureName === 'point_reveal') {
+    // Crisp Disney anticipation dip -> soaring high arm raise clear of head/turban -> bold extended index finger pointing skyward!
+    // NOTE: Three.js Euler('XYZ') applies Rz FIRST while arm points -Y, so +s*shZ abducts OUTWARD cleanly clear of head!
+    const pulse = Math.sin(localT * 6.5) * 0.06 * clamp01((localT - 0.30) / 0.25);
+    target.squashY = 1.0 - 0.065 * antic + 0.055 * Math.sin(clamp01((localT - 0.14) / 0.35) * Math.PI);
+    target.torsoLeanX = -0.07 * snap + 0.05 * antic;
+    target.torsoYaw += -s * 0.12 * snap;
+    setArm(side, {
+      shX: lerp(0.10, -2.58, snap) + pulse,
+      shY: 0,
+      shZ: s * (0.44 + 0.56 * snap), // +s*1.00 abducts chibi arm cleanly OUTWARD past head/turban into dark sky silhouette!
+      elbX: lerp(-0.65, -0.05, snap), // Straight dramatic pointing arm!
+      wrX: -0.08 + pulse * 0.9,
+      wrY: -s * 0.35,
+      wrZ: 0,
+      handPose: 'point',
+    });
+  } else if (gestureName === 'excited_wave') {
+    // Fast joyful high side-to-side hand wave with splayed fingers & happy vertical bounce!
+    const wag = Math.sin(localT * 14.5);
+    const hop = Math.abs(Math.sin(localT * 6.5));
+    target.pelY += hop * 0.045;
+    target.squashY = 1.0 + hop * 0.045;
+    target.torsoLeanZ += -s * 0.08 * snap;
+    target.headRoll += s * 0.09 * Math.sin(localT * 7.2);
+    setArm(side, {
+      shX: -2.05 * snap,
+      shY: 0,
+      shZ: s * (0.72 + wag * 0.16),
+      elbX: -0.58 + wag * 0.22,
+      wrX: 0.14,
+      wrY: -s * 0.22, // Palm facing cleanly toward viewer!
+      wrZ: wag * 0.48,
+      handPose: 'wave',
+    });
+  } else if (gestureName === 'awe_cheeks') {
+    // Both hands fly joyfully outside cheeks with open palms facing inward + bouncy wonder!
+    const tremble = Math.sin(localT * 13.0) * 0.04;
+    target.squashY = 1.0 + 0.06 * Math.sin(clamp01(localT / 0.32) * Math.PI);
+    target.torsoLeanX = -0.06 * snap;
+    setArm('L', { shX: -1.48 * snap, shY: 0.28, shZ: -0.52, elbX: -1.25 * snap, wrX: 0.25 + tremble, wrY: 0.95, wrZ: 0.15, handPose: 'open_welcome' });
+    setArm('R', { shX: -1.48 * snap, shY: -0.28, shZ: 0.52, elbX: -1.25 * snap, wrX: 0.25 - tremble, wrY: -0.95, wrZ: -0.15, handPose: 'open_welcome' });
+  } else if (gestureName === 'gasp_mouth') {
+    // Quick startled hands rising near chin/mouth with safe head clearance!
+    target.squashY = 1.0 + 0.07 * Math.sin(clamp01(localT / 0.22) * Math.PI);
+    target.torsoLeanX = -0.10 * snap;
+    setArm('L', { shX: -1.32 * snap, shY: 0.42, shZ: -0.44, elbX: -1.32 * snap, wrX: 0.35, wrY: 1.35, wrZ: 0.10, handPose: 'open_welcome' });
+    setArm('R', { shX: -1.32 * snap, shY: -0.42, shZ: 0.44, elbX: -1.32 * snap, wrX: 0.35, wrY: -1.35, wrZ: -0.10, handPose: 'open_welcome' });
+  } else if (gestureName === 'shrug_palms_up') {
+    // Classic expressive shrug: elbows tucked, forearms open wide, palms flipped UP!
+    target.squashY = 1.0 - 0.05 * snap;
+    target.headRoll += 0.16 * snap;
+    setArm('L', { shX: -0.48, shY: -0.35, shZ: -0.68 * snap, elbX: -1.18, wrX: 0.55, wrY: 1.48, wrZ: -0.25, handPose: 'open_welcome' });
+    setArm('R', { shX: -0.48, shY:  0.35, shZ:  0.68 * snap, elbX: -1.18, wrX: 0.55, wrY: -1.48, wrZ:  0.25, handPose: 'open_welcome' });
+  } else if (gestureName === 'hand_on_heart') {
+    // Sincere open palm resting warmly on center chest/vest cleanly below chin & beard!
+    target.torsoLeanX = 0.08 * snap;
+    target.headRoll += -s * 0.08 * snap;
+    setArm(side, { shX: -0.58 * snap, shY: -s * 0.44, shZ: s * 0.26, elbX: -1.10 * snap, wrX: 0.18, wrY: -s * 1.38, wrZ: 0, handPose: 'open_welcome' });
+  } else if (gestureName === 'hero_fist_pump') {
+    // Explosive celebratory upward fist pump with athletic squash & launch stretch!
+    const punchU = clamp01((localT - 0.14) / 0.24);
+    const punch = EASE.backOut(punchU);
+    target.squashY = 1.0 - 0.09 * antic + 0.09 * Math.sin(punchU * Math.PI);
+    target.pelY += 0.06 * Math.sin(punchU * Math.PI);
+    target.torsoYaw += -s * 0.22 * punch;
+    setArm(side, {
+      shX: lerp(-0.35, -2.35, punch),
+      shY: -s * 0.15,
+      shZ: s * (0.48 + 0.18 * punch),
+      elbX: lerp(-1.35, -0.28, punch),
+      wrX: 0.12, wrY: -s * 0.35, wrZ: 0,
+      handPose: 'fist',
+    });
+  } else if (gestureName === 'thinking_chin') {
+    // Contemplative pose: index/pinch hand raised near chin, head slightly tilted!
+    target.headRoll += s * 0.12 * snap;
+    target.headPitch += 0.06 * snap;
+    setArm(side, {
+      shX: -1.35 * snap, shY: -s * 0.35, shZ: s * 0.38, elbX: -1.38 * snap,
+      wrX: 0.35 + accent * 0.12, wrY: -s * 1.10, wrZ: 0, handPose: 'pinch_explain',
+    });
+  }
+
+  const out = blendRigStates(baseRig, target, weight);
+  if (weight > 0.28) {
+    if (target.handPoseL && target.handPoseL !== baseRig.handPoseL) out.handPoseL = target.handPoseL;
+    if (target.handPoseR && target.handPoseR !== baseRig.handPoseR) out.handPoseR = target.handPoseR;
+  }
+  return out;
+}
+
+/**
+ * ============================================================================
+ * V6.1 TRUE DISNEY OVERLAPPING ACTION & FOLLOW-THROUGH (`evaluateWithOverlap`)
+ * ============================================================================
+ * Evaluates a deterministic `evalRigFn(time)` at staggered temporal offsets per body
+ * hierarchy tier — 100% scrub-safe, zero state, instant buttery Pixar fluidity!
+ *   Pelvis & Legs (t) -> Torso (t - 0.035s) -> Shoulders/Elbows (t - 0.055s)
+ *   -> Head/Neck (t - 0.068s) -> Wrists/Hands (t - 0.105s)
+ */
+export function evaluateWithOverlap(evalRigFn, t, {
+  torsoLag = 0.035,
+  armLag = 0.055,
+  headLag = 0.068,
+  wristLag = 0.105,
+} = {}) {
+  const base = evalRigFn(t);
+  const rTorso = evalRigFn(Math.max(0, t - torsoLag));
+  const rArm   = evalRigFn(Math.max(0, t - armLag));
+  const rHead  = evalRigFn(Math.max(0, t - headLag));
+  const rWrist = evalRigFn(Math.max(0, t - wristLag));
+
+  return {
+    ...base,
+    // Torso follows pelvis smoothly
+    torsoLeanX: rTorso.torsoLeanX,
+    torsoYaw:   rTorso.torsoYaw,
+    torsoLeanZ: rTorso.torsoLeanZ,
+    // Shoulders & elbows follow torso
+    lShX: rArm.lShX, lShY: rArm.lShY, lShZ: rArm.lShZ, lElbX: rArm.lElbX,
+    rShX: rArm.rShX, rShY: rArm.rShY, rShZ: rArm.rShZ, rElbX: rArm.rElbX,
+    // Head lags torso slightly for organic Pixar fluidity
+    headPitch: rHead.headPitch,
+    headYaw:   rHead.headYaw,
+    headRoll:  rHead.headRoll,
+    // Wrists trail forearm motion with whippy Disney follow-through!
+    lWristX: rWrist.lWristX, lWristY: rWrist.lWristY, lWristZ: rWrist.lWristZ,
+    rWristX: rWrist.rWristX, rWristY: rWrist.rWristY, rWristZ: rWrist.rWristZ,
   };
 }
 

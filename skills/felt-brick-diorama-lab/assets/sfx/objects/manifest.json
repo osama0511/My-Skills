@@ -1,0 +1,98 @@
+{
+  "car_engine_drive": {
+    "file": "car_engine_drive.mp3",
+    "durationSeconds": 4.5,
+    "prompt": "Classic vintage compact car engine running smoothly and accelerating down an asphalt city street with realistic tire hum, dry cinematic foley, no music",
+    "relPath": "assets/sfx/objects/car_engine_drive.mp3"
+  },
+  "car_horn_double": {
+    "file": "car_horn_double.mp3",
+    "durationSeconds": 0.9,
+    "prompt": "Urgent double honk of a compact European car horn warning before an intersection, crisp outdoor city street foley, no music",
+    "relPath": "assets/sfx/objects/car_horn_double.mp3"
+  },
+  "tire_screech_brake": {
+    "file": "tire_screech_brake.mp3",
+    "durationSeconds": 1.35,
+    "prompt": "Sharp loud rubber car tires screeching and skidding hard on dry asphalt pavement emergency braking, cinematic action foley, no music",
+    "relPath": "assets/sfx/objects/tire_screech_brake.mp3"
+  },
+  "car_crash_impact": {
+    "file": "car_crash_impact.mp3",
+    "durationSeconds": 2.2,
+    "prompt": "Heavy cinematic two car collision crash with loud crunching sheet metal, shattering headlight glass, and metallic hood pop impact, punchy foley, no music",
+    "relPath": "assets/sfx/objects/car_crash_impact.mp3"
+  },
+  "car_steam_hiss_debris": {
+    "file": "car_steam_hiss_debris.mp3",
+    "durationSeconds": 2.4,
+    "prompt": "Hot car radiator hissing white steam after a crash while a detached metal hubcap wobbles and spins down to a stop on asphalt, crisp foley, no music",
+    "relPath": "assets/sfx/objects/car_steam_hiss_debris.mp3"
+  },
+  "crane_cable_strain": {
+    "file": "crane_cable_strain.mp3",
+    "durationSeconds": 2.2,
+    "prompt": "Heavy industrial crane steel wire cable stretching under extreme weight, taut metallic creaking, groaning iron hook, and individual steel strands pinging and snapping, tense cinematic foley, no music",
+    "relPath": "assets/sfx/objects/crane_cable_strain.mp3"
+  },
+  "crane_cable_snap_whip": {
+    "file": "crane_cable_snap_whip.mp3",
+    "durationSeconds": 1.15,
+    "prompt": "Sudden violent steel wire cable snapping apart with sharp metallic whip crack and heavy crane pulley springing back with iron clank, crisp foley, no music",
+    "relPath": "assets/sfx/objects/crane_cable_snap_whip.mp3"
+  },
+  "falling_cargo_whoosh": {
+    "file": "falling_cargo_whoosh.mp3",
+    "durationSeconds": 1.85,
+    "prompt": "Heavy wooden crate whistling and plummeting rapidly downward through the air with accelerating rushing wind doppler whoosh, cinematic anime action foley, no music",
+    "relPath": "assets/sfx/objects/falling_cargo_whoosh.mp3"
+  },
+  "massive_cargo_blackout_crash": {
+    "file": "massive_cargo_blackout_crash.mp3",
+    "durationSeconds": 2.1,
+    "prompt": "Massive heavy cargo crates smashing violently onto a wooden harbor pier with shattering timber planks, deep booming impact thud, and comic heavy bonk smash, punchy cinematic foley, no music",
+    "relPath": "assets/sfx/objects/massive_cargo_blackout_crash.mp3"
+  },
+  "rolling_barrels_debris": {
+    "file": "rolling_barrels_debris.mp3",
+    "durationSeconds": 3.4,
+    "prompt": "Hollow wooden barrels and round crates rolling and bumping across wooden pier dock planks with clattering tin cans and settling wood splinters, crisp tactile foley, no music",
+    "relPath": "assets/sfx/objects/rolling_barrels_debris.mp3"
+  },
+  "comic_dizzy_stars": {
+    "file": "comic_dizzy_stars.mp3",
+    "durationSeconds": 2.2,
+    "prompt": "Playful cartoon dizzy ringing chimes and tiny chirping miniature spinning bells hovering softly after a funny bonk, light tactile stop-motion foley, no music",
+    "relPath": "assets/sfx/objects/comic_dizzy_stars.mp3"
+  },
+  "ocean_waves_shore": {
+    "file": "ocean_waves_shore.mp3",
+    "durationSeconds": 9,
+    "prompt": "Peaceful crisp ocean waves rolling rhythmically onto a sunny coastal harbor pier and sandy cove with sparkling foaming water lap and gentle sea breeze, clean stereo nature foley, no music",
+    "relPath": "assets/sfx/objects/ocean_waves_shore.mp3"
+  },
+  "sailboat_wood_creak": {
+    "file": "sailboat_wood_creak.mp3",
+    "durationSeconds": 3.2,
+    "prompt": "Small wooden sailboat bobbing gently on ocean waves with warm creaking timber hull, taut canvas sail fluttering in coastal wind, and water lapping against hull, clean foley, no music",
+    "relPath": "assets/sfx/objects/sailboat_wood_creak.mp3"
+  },
+  "coastal_seagulls": {
+    "file": "coastal_seagulls.mp3",
+    "durationSeconds": 2.6,
+    "prompt": "Two bright coastal seagulls calling cheerfully over a sunny harbor ocean breeze, clean outdoor maritime ambiance, no music",
+    "relPath": "assets/sfx/objects/coastal_seagulls.mp3"
+  },
+  "harbor_buoy_bell": {
+    "file": "harbor_buoy_bell.mp3",
+    "durationSeconds": 2,
+    "prompt": "Floating maritime harbor buoy metallic bell clanging softly twice as it rocks on rolling ocean waves, crisp coastal foley, no music",
+    "relPath": "assets/sfx/objects/harbor_buoy_bell.mp3"
+  },
+  "windmill_blades_whoosh": {
+    "file": "windmill_blades_whoosh.mp3",
+    "durationSeconds": 3.2,
+    "prompt": "Wooden coastal windmill sails rotating smoothly in fresh sea wind with gentle rhythmic wooden gear hum and soft airy blade whooshes, clean foley, no music",
+    "relPath": "assets/sfx/objects/windmill_blades_whoosh.mp3"
+  }
+}

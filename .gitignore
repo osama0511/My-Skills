@@ -38,6 +38,7 @@ _frames/
 *.webm
 *.wav
 *.mp3
+!skills/felt-brick-diorama-lab/assets/sfx/**/*.mp3
 *.onnx
 *.bin
 *.blend
