@@ -1,11 +1,15 @@
 /**
- * cameraCheckV63.js — V6.3 Comprehensive Pre-Render Camera Auditor (Cut Mode + Continuous One-Take Mode!)
+ * cameraCheckV63.js — V7.2 Biome-Parametric Pre-Render Camera Auditor (Cut Mode + Continuous One-Take Mode!)
  *
  * Audits ALL frames BEFORE GPU MP4 encoding:
- *   1. STILL %, PACE (median px/f per beat), MAX_ROLL, NaN-safety
- *   2. 360° Compass Coverage Proof (NORTH -> EAST -> SOUTH -> BALCONY -> CAR ZOOM -> BUMPER-CAM)
+ *   1. STILL %, PACE (`minBeatMedianPx`, `maxSpeedUps`, per-beat `medianPx`), MAX_ROLL, NaN-safety
+ *   2. 360° Compass Coverage Proof
  *   3. Anti-Jump-Cut Continuity Guard (or 0-Cut Unbroken Continuity proof in One-Take mode!)
- *   4. ERR-43 Near-Clip Guard: walls (|x| >= wallLimitX), streetlamps, AND moving 3D vintage cars!
+ *   4. Biome-Parametric Near-Clip Guards:
+ *      - Optional corridor wall limit (`wallLimitX`, disabled when `null` for open biomes!)
+ *      - Camera ground clearance (`getGroundY`: `cam.y >= groundY + minGroundClearance`, default `0.25u`)
+ *      - Streetlamps & moving 3D vehicles
+ *   5. Lens FOV Sanity Guard (`[minFov, maxFov]`, default `[20, 68]` deg)
  */
 
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
@@ -18,38 +22,96 @@ const dirOf = (p, t) => {
 const angDeg = (a, b) =>
   (Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180) / Math.PI;
 
-export function runCameraCheckV63(evaluateFrameFn, {
-  duration = 13.0,
-  fps = 30,
-  height = 1920,
-  lampPositions = [],
-  wallLimitX = 9.75,
-  oneTakeMode = false,
-} = {}) {
-  const totalFrames = Math.round(duration * fps);
+function inferFocalMm(state) {
+  if (typeof state.focalMm === 'number' && Number.isFinite(state.focalMm) && state.focalMm > 0) {
+    return state.focalMm;
+  }
+  const fov = Math.max(10, Math.min(140, Number(state.fov) || 40));
+  const halfRad = (fov * Math.PI) / 360;
+  return (35 / 1.5) / (2 * Math.tan(halfRad));
+}
+
+export function runCameraCheckV63(evaluateFrameFn, opts = {}) {
+  const {
+    duration = 13.0,
+    fps = 30,
+    height = 1920,
+    lampPositions = [],
+    getGroundY = null,
+    minGroundClearance = 0.25,
+    minFov = 20,
+    maxFov = 68,
+    maxStillPct = 6.0,
+    maxRollLimit = 14.0,
+    minBeatMedianPxLimit = null,
+    maxSpeedUpsLimit = null,
+    oneTakeMode = false,
+  } = opts || {};
+
+  // Configurable corridor wall bound: only enforced when caller explicitly provides a finite number
+  const wallLimitX = opts && opts.wallLimitX !== undefined ? opts.wallLimitX : null;
+  const checkWallLimit = typeof wallLimitX === 'number' && Number.isFinite(wallLimitX);
+  const checkGround = typeof getGroundY === 'function';
+
+  const totalFrames = Math.max(1, Math.round(duration * fps));
   const samples = [];
   const compassSet = new Set();
   const nearClipViolations = [];
   const carClipViolations = [];
+  const groundClipViolations = [];
+  const fovViolations = [];
+
   let maxRoll = 0;
   let maxFrameJumpDist = 0;
+  let minFovObserved = Infinity;
+  let maxFovObserved = -Infinity;
   let hasNaN = false;
 
   for (let f = 0; f < totalFrames; f++) {
     const t = f / fps;
     const res = evaluateFrameFn(t);
-    const s = res.camState || res;
-    const cars = res.carPositions || [];
+    const rawState = (res && res.camState) ? res.camState : res;
+    const s = {
+      ...rawState,
+      rollDeg: rawState && rawState.rollDeg !== undefined ? rawState.rollDeg : 0,
+      focalMm: rawState ? inferFocalMm(rawState) : 35,
+    };
+    const cars = (res && res.carPositions) || [];
 
-    if (![s.pos.x, s.pos.y, s.pos.z, s.target.x, s.target.y, s.target.z, s.fov, s.rollDeg].every(Number.isFinite)) {
+    if (
+      !s || !s.pos || !s.target ||
+      ![s.pos.x, s.pos.y, s.pos.z, s.target.x, s.target.y, s.target.z, s.fov, s.rollDeg].every(Number.isFinite)
+    ) {
       hasNaN = true;
+      samples.push(s);
+      continue;
     }
-    maxRoll = Math.max(maxRoll, Math.abs(s.rollDeg));
-    compassSet.add(s.compassDir);
 
-    // ERR-43 Wall & Streetlamp Near-Clip Guard
-    if (Math.abs(s.pos.x) >= wallLimitX) {
-      nearClipViolations.push(`f${f}(t=${t.toFixed(2)}s): wall clip x=${s.pos.x.toFixed(2)}`);
+    maxRoll = Math.max(maxRoll, Math.abs(s.rollDeg));
+    if (s.compassDir) compassSet.add(s.compassDir);
+
+    // FOV Sanity Guard ([20, 68] deg default)
+    if (s.fov < minFovObserved) minFovObserved = s.fov;
+    if (s.fov > maxFovObserved) maxFovObserved = s.fov;
+    if (s.fov < minFov || s.fov > maxFov) {
+      fovViolations.push(`f${f}(t=${t.toFixed(2)}s): fov=${s.fov.toFixed(1)}° outside [${minFov}, ${maxFov}]°`);
+    }
+
+    // Camera Floor / Terrain Clearance Guard (cam.y >= getGroundY(x, z) + 0.25)
+    if (checkGround) {
+      const groundY = getGroundY(s.pos.x, s.pos.z);
+      if (!Number.isFinite(groundY)) {
+        hasNaN = true;
+      } else if (s.pos.y < groundY + minGroundClearance) {
+        groundClipViolations.push(
+          `f${f}(t=${t.toFixed(2)}s): ground clip camY=${s.pos.y.toFixed(2)} < groundY(${groundY.toFixed(2)})+${minGroundClearance}`
+        );
+      }
+    }
+
+    // ERR-43 Optional Corridor Wall & Streetlamp Near-Clip Guard
+    if (checkWallLimit && Math.abs(s.pos.x) >= wallLimitX) {
+      nearClipViolations.push(`f${f}(t=${t.toFixed(2)}s): wall clip x=${s.pos.x.toFixed(2)} (limit ±${wallLimitX})`);
     }
     for (const lp of lampPositions) {
       const dXZ = Math.hypot(s.pos.x - lp.x, s.pos.z - lp.z);
@@ -81,6 +143,8 @@ export function runCameraCheckV63(evaluateFrameFn, {
   for (let f = 1; f < totalFrames; f++) {
     const a = samples[f - 1];
     const b = samples[f];
+    if (!a || !b || !a.pos || !b.pos || !a.target || !b.target) continue;
+
     const stepDist = len(sub(b.pos, a.pos));
     if (a.beatId !== b.beatId) {
       const da = angDeg(dirOf(a.pos, a.target), dirOf(b.pos, b.target));
@@ -112,8 +176,9 @@ export function runCameraCheckV63(evaluateFrameFn, {
 
     nonCut++;
     if (normPxMove < 0.75) still++;
-    if (!beatPaces[b.beatId]) beatPaces[b.beatId] = [];
-    beatPaces[b.beatId].push(normPxMove);
+    const beatKey = b.beatId ?? 'beat_0';
+    if (!beatPaces[beatKey]) beatPaces[beatKey] = [];
+    beatPaces[beatKey].push(normPxMove);
   }
 
   const stillPct = +((100 * still) / Math.max(1, nonCut)).toFixed(2);
@@ -127,12 +192,27 @@ export function runCameraCheckV63(evaluateFrameFn, {
     };
   });
 
+  const maxSpeedUps = +(maxFrameJumpDist * fps).toFixed(2);
+  const beatMedians = perBeat.map((b) => b.medianPx);
+  const minBeatMedianPx = beatMedians.length > 0 ? +Math.min(...beatMedians).toFixed(2) : 0;
+  const maxBeatMedianPx = beatMedians.length > 0 ? +Math.max(...beatMedians).toFixed(2) : 0;
+  const meanBeatMedianPx = beatMedians.length > 0
+    ? +(beatMedians.reduce((acc, v) => acc + v, 0) / beatMedians.length).toFixed(2)
+    : 0;
+
+  const pacingOk =
+    (typeof minBeatMedianPxLimit !== 'number' || !Number.isFinite(minBeatMedianPxLimit) || minBeatMedianPx >= minBeatMedianPxLimit) &&
+    (typeof maxSpeedUpsLimit !== 'number' || !Number.isFinite(maxSpeedUpsLimit) || maxSpeedUps <= maxSpeedUpsLimit);
+
   const passed =
     !hasNaN &&
-    stillPct <= 6.0 &&
-    maxRoll <= 14.0 &&
+    stillPct <= maxStillPct &&
+    maxRoll <= maxRollLimit &&
     nearClipViolations.length === 0 &&
     carClipViolations.length === 0 &&
+    groundClipViolations.length === 0 &&
+    fovViolations.length === 0 &&
+    pacingOk &&
     (oneTakeMode ? cuts.length === 0 : cuts.every((c) => c.cleanCut));
 
   return {
@@ -140,11 +220,27 @@ export function runCameraCheckV63(evaluateFrameFn, {
     mode: oneTakeMode ? 'ONETAKE_CONTINUOUS' : 'VIRAL_CUTS',
     fps,
     height,
+    wallLimitX: checkWallLimit ? wallLimitX : null,
     hasNaN,
     stillPct,
     maxRollDeg: +maxRoll.toFixed(2),
     maxFrameJumpDist: +maxFrameJumpDist.toFixed(3),
-    maxSpeedUps: +(maxFrameJumpDist * fps).toFixed(2),
+    maxSpeedUps,
+    minBeatMedianPx,
+    pacing: {
+      minBeatMedianPx,
+      maxBeatMedianPx,
+      meanBeatMedianPx,
+      maxSpeedUps,
+      stillPct,
+    },
+    fovRange: Number.isFinite(minFovObserved)
+      ? [+minFovObserved.toFixed(2), +maxFovObserved.toFixed(2)]
+      : null,
+    fovViolationCount: fovViolations.length,
+    fovViolations: fovViolations.slice(0, 5),
+    groundClipCount: groundClipViolations.length,
+    groundClipViolations: groundClipViolations.slice(0, 5),
     compassDirections: [...compassSet],
     nearClipCount: nearClipViolations.length,
     nearClipViolations: nearClipViolations.slice(0, 5),

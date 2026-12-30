@@ -271,10 +271,87 @@ function normalizeEntries(entries, prefix) {
 }
 
 /**
+ * Compute world-space Box3 of `root`, strictly skipping any hidden node (`obj.visible === false`)
+ * and its entire descendant subtree. Prevents hidden mouth/prop/costume alternates from inflating bounds.
+ *
+ * @param {THREE.Object3D} root
+ * @param {THREE.Box3} [target]
+ * @returns {THREE.Box3}
+ */
+export function computeVisibleBox3(root, target = new THREE.Box3()) {
+  target.makeEmpty();
+  if (!root || root.visible === false) return target;
+
+  root.updateMatrixWorld(true);
+  const tmpBox = new THREE.Box3();
+  const instBox = new THREE.Box3();
+  const instMatrix = new THREE.Matrix4();
+  const worldMatrix = new THREE.Matrix4();
+  const sPos = new THREE.Vector3();
+  const sQuat = new THREE.Quaternion();
+  const sScale = new THREE.Vector3();
+
+  const visit = (node) => {
+    if (!node || node.visible === false) return;
+
+    if (node.isInstancedMesh && node.geometry) {
+      const geom = node.geometry;
+      if (!geom.boundingBox) geom.computeBoundingBox();
+      if (geom.boundingBox && !geom.boundingBox.isEmpty()) {
+        const count = typeof node.count === 'number' ? node.count : 0;
+        for (let i = 0; i < count; i++) {
+          node.getMatrixAt(i, instMatrix);
+          worldMatrix.multiplyMatrices(node.matrixWorld, instMatrix);
+          instBox.copy(geom.boundingBox).applyMatrix4(worldMatrix);
+          target.union(instBox);
+        }
+      }
+    } else if (node.isSkinnedMesh && node.geometry) {
+      if (typeof node.computeBoundingBox === 'function') {
+        node.computeBoundingBox();
+      }
+      const b = node.boundingBox || node.geometry.boundingBox;
+      if (b && !b.isEmpty()) {
+        tmpBox.copy(b).applyMatrix4(node.matrixWorld);
+        target.union(tmpBox);
+      }
+    } else if ((node.isMesh || node.isPoints || node.isLine) && node.geometry) {
+      const geom = node.geometry;
+      if (!geom.boundingBox) geom.computeBoundingBox();
+      if (geom.boundingBox && !geom.boundingBox.isEmpty()) {
+        tmpBox.copy(geom.boundingBox).applyMatrix4(node.matrixWorld);
+        target.union(tmpBox);
+      }
+    } else if (node.isSprite) {
+      node.matrixWorld.decompose(sPos, sQuat, sScale);
+      const hx = Math.abs(sScale.x) * 0.5;
+      const hy = Math.abs(sScale.y) * 0.5;
+      const hz = Math.max(hx, hy) * 0.1;
+      tmpBox.min.set(sPos.x - hx, sPos.y - hy, sPos.z - hz);
+      tmpBox.max.set(sPos.x + hx, sPos.y + hy, sPos.z + hz);
+      target.union(tmpBox);
+    }
+
+    const children = node.children;
+    if (children && children.length > 0) {
+      for (let i = 0; i < children.length; i++) {
+        visit(children[i]);
+      }
+    }
+  };
+
+  visit(root);
+  return target;
+}
+
+/**
  * Inspect local scaled geometry bounds to auto-detect 2.5D flat cutout/plane objects
- * and identify the thin local plane normal axis.
+ * and identify the thin local plane normal axis. Skips invisible subtrees.
  */
 function inspectLocalFlatness(object, flatThicknessRatio) {
+  if (!object || object.visible === false) {
+    return { autoIs25D: false, isSprite: false, localThinAxis: new THREE.Vector3(0, 0, 1) };
+  }
   if (object.isSprite) {
     return { autoIs25D: true, isSprite: true, localThinAxis: new THREE.Vector3(0, 0, 1) };
   }
@@ -296,36 +373,43 @@ function inspectLocalFlatness(object, flatThicknessRatio) {
   let allSprites = true;
   let sawRenderable = false;
 
-  object.traverse((child) => {
+  const visitVisible = (child) => {
+    if (!child || child.visible === false) return;
     if (child.isSprite) {
       sawRenderable = true;
-      return;
-    }
-    if (child.isMesh && child.geometry) {
+    } else if (child.isMesh && child.geometry) {
       sawRenderable = true;
       allSprites = false;
       const geom = child.geometry;
       if (!geom.boundingBox) {
         geom.computeBoundingBox();
       }
-      if (!geom.boundingBox || geom.boundingBox.isEmpty()) return;
+      if (geom.boundingBox && !geom.boundingBox.isEmpty()) {
+        childMatrix.multiplyMatrices(unrotate, child.matrixWorld);
+        const bMin = geom.boundingBox.min;
+        const bMax = geom.boundingBox.max;
 
-      childMatrix.multiplyMatrices(unrotate, child.matrixWorld);
-      const bMin = geom.boundingBox.min;
-      const bMax = geom.boundingBox.max;
-
-      for (let mask = 0; mask < 8; mask++) {
-        corner.set(
-          (mask & 1) ? bMax.x : bMin.x,
-          (mask & 2) ? bMax.y : bMin.y,
-          (mask & 4) ? bMax.z : bMin.z
-        );
-        corner.applyMatrix4(childMatrix);
-        localBox.expandByPoint(corner);
+        for (let mask = 0; mask < 8; mask++) {
+          corner.set(
+            (mask & 1) ? bMax.x : bMin.x,
+            (mask & 2) ? bMax.y : bMin.y,
+            (mask & 4) ? bMax.z : bMin.z
+          );
+          corner.applyMatrix4(childMatrix);
+          localBox.expandByPoint(corner);
+        }
+        foundMesh = true;
       }
-      foundMesh = true;
     }
-  });
+    const children = child.children;
+    if (children && children.length > 0) {
+      for (let i = 0; i < children.length; i++) {
+        visitVisible(children[i]);
+      }
+    }
+  };
+
+  visitVisible(object);
 
   if (sawRenderable && allSprites) {
     return { autoIs25D: true, isSprite: true, localThinAxis: new THREE.Vector3(0, 0, 1) };
@@ -571,7 +655,7 @@ function makeRaySafeBox(box) {
 function measureActor(actor, camera, basis, opts, isCharacter) {
   actor.object.updateMatrixWorld(true);
 
-  const worldBox = new THREE.Box3().setFromObject(actor.object);
+  const worldBox = computeVisibleBox3(actor.object);
   const emptyBounds =
     worldBox.isEmpty() ||
     !Number.isFinite(worldBox.min.x) ||
