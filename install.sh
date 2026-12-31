@@ -29,7 +29,7 @@ done
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_SRC="$REPO_ROOT/skills"
-SKILL_NAMES=("roblox-aura-studio" "rea-video" "style-short" "toon-video-studio" "3d-scene-life" "camera-choreography" "felt-chibi-characters" "felt-brick-diorama-lab" "threejs-scene-director" "ytb-research" "youtube-agent" "gsap-skills" "hyperframes" "openmontage" "plan-critique" "My Past Experiments")
+SKILL_NAMES=("roblox-aura-studio" "rea-video" "style-short" "toon-video-studio" "3d-scene-life" "camera-choreography" "felt-chibi-characters" "felt-brick-diorama-lab" "threejs-scene-director" "ytb-research" "youtube-agent" "gsap-skills" "hyperframes" "openmontage" "plan-critique" "My Best Practice" "My Past Experiments")
 
 step() { printf "\n==> %s\n" "$1"; }
 ok()   { printf "  [OK] %s\n" "$1"; }
@@ -152,6 +152,7 @@ Installation complete! Start a new chat and use slash commands:
   /gsap-skills        - Official GreenSock GSAP 3 & free SplitText/MorphSVG/CustomEase
   /openmontage        - Studio director pipelines, Taste Direction, Ink Theater & Three.js craft
   /plan-critique      - Adversarial Plan -> Critique -> Cycle -> Execute -> Archive workflow
+  /my-best-practice   - Biome-agnostic 3D Environment, World-Building & Tactile Cinema Graphics Workflow
   /my-past-experiments - Field-tested 3D Shorts, WebGL, lighting & Kokoro audio playbook
 ================================================================
 EOF

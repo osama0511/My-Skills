@@ -56,6 +56,7 @@ $SkillNames = @(
     "hyperframes",
     "openmontage",
     "plan-critique",
+    "My Best Practice",
     "My Past Experiments"
 )
 
@@ -192,5 +193,6 @@ Write-Host "  /hyperframes        - HTML/CSS/JS/GSAP deterministic video engine 
 Write-Host "  /gsap-skills        - Official GreenSock GSAP 3 & free SplitText/MorphSVG/CustomEase" -ForegroundColor White
 Write-Host "  /openmontage        - Studio director pipelines, Taste Direction, Ink Theater & Three.js craft" -ForegroundColor White
 Write-Host "  /plan-critique      - Adversarial Plan -> Critique -> Cycle -> Execute -> Archive workflow" -ForegroundColor White
+Write-Host "  /my-best-practice    - Biome-agnostic 3D Environment, World-Building & Tactile Cinema Graphics Workflow" -ForegroundColor White
 Write-Host "  /my-past-experiments - Field-tested 3D Shorts, WebGL, lighting & Kokoro audio playbook" -ForegroundColor White
 Write-Host "================================================================" -ForegroundColor Green

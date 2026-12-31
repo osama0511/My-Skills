@@ -1,8 +1,8 @@
 {
   "name": "osama-video-skills",
   "displayName": "Osama's Viral Video Studio, Motion Engineering & Planning Skills",
-  "version": "3.2.0",
-  "description": "Sixteen integrated Antigravity skills for viral video research, engineering, and studio production: /roblox-aura-studio (V8.0 Windows-native Live 3D Cinema Roblox & Aura WebGL2 Studio uniting 16 Live 3D Cinema upgrades, 10WH fast binary-WebSocket renderer render_ws.mjs + finish_fast.mjs, 5-layer skeleton-anchored fractal Lightning Harness, Zero-GPU 2D & 3D Raycast Occlusion Gates audit_3d_raycast.mjs + check_v2.mjs, Zero-Dropout Quiet-SFX Cinema Audio V2 song_v2.mjs + sound_v2.mjs at -14 LUFS with zero wave-wind, 9:16 safe-zone Arabic RTL captions_v2.js, Aura-Sculpt NAAG 21 Creatures & 846 animations, 5,000 pure-3D intelfy-vfx flipbooks, and Error Registry ERR-01..ERR-25), /ytb-research, /youtube-agent, /rea-video, /style-short, /toon-video-studio (Studio v2 Hybrid), /felt-chibi-characters, /felt-brick-diorama-lab (v7.1 Universal Studio Engine), /threejs-scene-director, /3d-scene-life, /camera-choreography, /hyperframes, /gsap-skills, /openmontage, /plan-critique, and /my-past-experiments.",
+  "version": "3.3.0",
+  "description": "Seventeen integrated Antigravity skills for viral video research, 3D world-building, engineering, and studio production: /my-best-practice (Biome-agnostic 3D Environment, World-Building & Tactile Cinema Graphics Workflow — pure environments/lighting/materials/terrain/flora ONLY, zero characters/animation/camera), /roblox-aura-studio (V8.0 Windows-native Live 3D Cinema Roblox & Aura WebGL2 Studio uniting 16 Live 3D Cinema upgrades, 10WH fast binary-WebSocket renderer render_ws.mjs + finish_fast.mjs, 5-layer skeleton-anchored fractal Lightning Harness, Zero-GPU 2D & 3D Raycast Occlusion Gates audit_3d_raycast.mjs + check_v2.mjs, Zero-Dropout Quiet-SFX Cinema Audio V2 song_v2.mjs + sound_v2.mjs at -14 LUFS with zero wave-wind, 9:16 safe-zone Arabic RTL captions_v2.js, Aura-Sculpt NAAG 21 Creatures & 846 animations, 5,000 pure-3D intelfy-vfx flipbooks, and Error Registry ERR-01..ERR-25), /ytb-research, /youtube-agent, /rea-video, /style-short, /toon-video-studio (Studio v2 Hybrid), /felt-chibi-characters, /felt-brick-diorama-lab (v7.1 Universal Studio Engine), /threejs-scene-director, /3d-scene-life, /camera-choreography, /hyperframes, /gsap-skills, /openmontage, /plan-critique, and /my-past-experiments.",
   "author": {
     "name": "osama0511",
     "url": "https://github.com/osama0511"
@@ -12,6 +12,7 @@
     "url": "https://github.com/osama0511/My-Skills"
   },
   "suggestedPrompts": [
+    "/my-best-practice design a golden desert oasis environment following the 6-stage biome-agnostic workflow with wind-rippled sand, adobe arches, palm fronds gobo, and 3-tier set dressing",
     "/roblox-aura-studio create a 10-second 360-degree 3D Roblox Aura cinema short with our living village, colossal dragon blue lightning, and golden shockwave",
     "/ytb-research scan this YouTube channel for outlier winners and build a Hook Machine rubric",
     "/youtube-agent score 5 hooks with hookscore.py and lint my title + thumbnail pairing",
