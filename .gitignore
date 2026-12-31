@@ -42,6 +42,7 @@ _frames/
 !skills/roblox-aura-studio/engine/assets/sfx/**/*.mp3
 *.onnx
 *.bin
+!skills/felt-brick-diorama-lab/assets/animations/**/*.bin
 *.blend
 *.blend1
 

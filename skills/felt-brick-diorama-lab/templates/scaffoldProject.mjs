@@ -28,19 +28,21 @@ const TARGET = path.resolve(targetArg);
 const SRC_DIR = path.join(TARGET, 'src');
 const LIB_DIR = path.join(SRC_DIR, 'lib');
 const SCRIPTS_DIR = path.join(TARGET, 'scripts');
+const PUBLIC_ANIM_DIR = path.join(TARGET, 'public', 'anim');
 const OUT_DIR = path.join(TARGET, 'out');
 const QA_DIR = path.join(TARGET, 'qa');
 
-for (const d of [TARGET, SRC_DIR, LIB_DIR, SCRIPTS_DIR, OUT_DIR, QA_DIR]) {
+for (const d of [TARGET, SRC_DIR, LIB_DIR, SCRIPTS_DIR, PUBLIC_ANIM_DIR, OUT_DIR, QA_DIR]) {
   fs.mkdirSync(d, { recursive: true });
 }
 
 const LIB_FILES = [
-  // 4 V7.1 Universal Studio Engine Pillars (Biome-Agnostic!)
+  // 4 V7.1/V7.2 Universal Studio Engine Pillars (Biome-Agnostic!)
   'studioShell.js',
   'universalBiomeKit.js',
   'cameraDirectorUniversal.js',
   'actingDirectorUniversal.js',
+  'mocapRetargeter.js',
   // Core V6.0–V7.0 Engine Modules
   'tactileDioramaKit.js',
   'lightingAndSkyV6.js',
@@ -78,12 +80,19 @@ if (starterMode === 'avenue') {
   }
 }
 
-// Copy enforced compliance gates + SFX generators into `scripts/`
-const SCRIPT_FILES = ['preflightGate.mjs', 'verifyFinalVideo.mjs', 'generateElevenLabsSfx.mjs', 'generateV65ObjectSfx.mjs'];
+// Copy enforced compliance gates + on-demand mocap fetcher + SFX generators into `scripts/`
+const SCRIPT_FILES = ['preflightGate.mjs', 'verifyFinalVideo.mjs', 'fetchMocapClip.mjs', 'generateElevenLabsSfx.mjs', 'generateV65ObjectSfx.mjs'];
 if (starterMode === 'avenue') SCRIPT_FILES.push('renderV63AvenueDemo.mjs');
 for (const sf of SCRIPT_FILES) {
   const src = path.join(__dirname, sf);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(SCRIPTS_DIR, sf));
+}
+
+// Copy bundled CC0 Quaternius UAL1 46-clip mocap library into `public/anim/` (zero download needed!)
+const ANIM_SRC_DIR = path.resolve(__dirname, '..', 'assets', 'animations');
+for (const af of ['AnimationLibrary_Godot_Standard.gltf', 'AnimationLibrary_Godot_Standard.bin']) {
+  const src = path.join(ANIM_SRC_DIR, af);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(PUBLIC_ANIM_DIR, af));
 }
 
 // Copy PRODUCTION_CHECKPOINT.md (NEVER overwrite if already present!)
@@ -115,7 +124,8 @@ if (!fs.existsSync(htmlDst)) {
 </html>\n`, 'utf8');
 }
 
-console.log(`\n[V7.1 UNIVERSAL STUDIO SCAFFOLD READY | starter=${starterMode}] -> ${TARGET}`);
-console.log(`  - src/lib/: ${LIB_FILES.length} modules (4 Universal Pillars: studioShell, universalBiomeKit, cameraDirectorUniversal, actingDirectorUniversal + sculptedTrees3D)`);
-console.log(`  - scripts/: preflightGate.mjs, verifyFinalVideo.mjs, ElevenLabs SFX generators`);
+console.log(`\n[V7.2 UNIVERSAL STUDIO SCAFFOLD READY | starter=${starterMode}] -> ${TARGET}`);
+console.log(`  - src/lib/: ${LIB_FILES.length} modules (4 Universal Pillars + mocapRetargeter.js + sculptedTrees3D)`);
+console.log(`  - public/anim/: 46 bundled CC0 Quaternius UAL1 humanoid mocap clips ready!`);
+console.log(`  - scripts/: fetchMocapClip.mjs (2,500+ CMU-Mocap CLI), preflightGate.mjs, verifyFinalVideo.mjs, SFX generators`);
 console.log(`  - PRODUCTION_CHECKPOINT.md + BOM-free package.json + ${htmlName} initialized!\n`);
