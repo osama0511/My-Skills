@@ -24,14 +24,21 @@ Characters standing motionless or pumping their legs while stationary destroys c
 - **Dynamic Curves & Optics:** Use `CURVES.expo_out`, `CURVES.cut_the_curve`, `CURVES.back_out_punch` (Snap-Zoom!), `CURVES.whip_ramp`, legal dynamic Dutch roll (`±2–6°`, hard cap `<= 14°`), and Rack-Focus optical DoF.
 - **Auto Whip-Whoosh Sync:** Export `director.getTransitionAudioMarkers()` and wire real cinema Foley MP3s (`aura/assets/sfx/*.mp3`) onto every cut, landing, and impact!
 
-## 3. Grand Living Village (`cinema_world.js`), Pure 3D Blue/Gold VFX (`cinema_vfx.js`) & Physical Boss Recoil (`ERR-20`)
-- **Grand Living 360° Environments (`aura/cinema_world.js`):** Build towering 2–3 story townhouses (`2.2–2.5×` scale), grand archway gates with flaming braziers, glowing street lanterns, layered sculpted 3D trees, rising chimney smoke (`E.sm`), and live reacting villagers (`updateVillagers` culled beyond `58u` for fast GPU shadows). Keep grass neat & short (`scale.y = 0.40`), autumn leaves minimal & delicate (`n <= 10`, `Sz <= 0.45`), and add warm street-lantern face fill (`G.uPL`) whenever tall buildings shadow the Hero!
-- **Colossal Boss Scale & True Physical Recoil (`ERR-09`):** Boss creatures (`Dragon`, `Creature/Beast`) MUST tower over houses (`scale: 2.6–3.0×`), fire dynamic 3D volumetric attacks (`createBlueLightning()` in `aura/cinema_vfx.js` using `MAT==10` HDR core + `MAT==30` translucent plasma sheath + electric cyan `G.uPL`), and visibly **tumble, pitch skyward, roll, shudder & shed golden shock sparks (`E.sp2`)** right after `48ms` Hit-Stop (`applyHitStop`)!
-- **Pure 3D Volumetric VFX ONLY (ZERO 2D Pixel Stickers & ZERO Unwanted Dark-Smoke Fire!):** Match impact VFX to energy type (e.g., pure golden-yellow concentric rings + star flares + 900 golden streaks + sunlit gold dust for Aura impacts). NEVER overlay flat 2D `/pixelfx` stickers, and NEVER put giant generic text titles over pure silent action reels (`overlay: null`)!
-- **Crisp Action Shutter (`ERR-13`):** Use `shutter: 0.14` on high-speed camera whips & wingbeats at `--tier fast` so fast motion stays razor-sharp with zero stepped double-ghosts!
+## 3. Live 3D Cinema 16-Element Standard, Fractal Lightning Harness & Living Worlds
+- **16 Live 3D Cinema Elements (Baked into `aura/gl.js`, `town.js`, `chars.js`, `cast.js`, `naag_rig.js`):**
+  1. **Surface & Detail:** GPU Instancing (`instGeo`), chamfer/subdivision bevels (`chamferBox`), PBR surface imperfections (mortar/scratches/roughness/dust/wet stone), and GPU 3D Grooming strands (`strands`, `MAT==7`).
+  2. **Lighting:** Low-angle side key light (`Elev 15–20°`) for dramatic chiaroscuro shadows, procedural HDRI IBL + GGX specular, Emission + live per-act `activeMood.look` grading.
+  3. **Atmosphere & Color:** Height-stratified fog + drifting atmospheric motes, shadow-sampled Volumetric God-Rays (`G.uVol`/`G.uVolC`, restrained `0.18, 0.0010` in dark caverns), Rayleigh+Mie physical sky, and Stephen Hill ACES RRT+ODT tone mapping.
+  4. **Camera & Motion:** Continuous depth camera + `48ms` Hit-Stop, 2-bone Walk Leg-IK + Arm-IK, gimbal-free Quaternion rotations, and center-protected 30fps Motion Blur (`uVel <= 0.0085`).
+- **Grand Living 360° Environments (`aura/cinema_world.js`, `aura/arena_world.js`, `aura/vault_world.js`):** Build grand multi-tier worlds with GPU-instanced crowds, architectural bevels, lanterns/braziers, short grass (`scale.y = 0.40`), delicate foliage (`n <= 10`), and warm face fill (`G.uPL`). Strictly cap any subterranean world (`yTop <= -15`) and hide inactive worlds (`--hide-vault`)!
+- **5-Layer Realistic Fractal Lightning Harness & Dais-Cleared Ground VFX (`aura/cinema_vfx.js`, `aura/forbidden_vfx.js`):**
+  - Use recursive midpoint-subdivision fractal bolts (`createBlueLightning`, `createLightningHarness`) physically locked to live character skeleton points via `X.world` (BOTH raised open palms, elbows, shoulders, boots) — ZERO thick unattached cylinders, ZERO floating apex sphere blobs, ZERO straight vertical tether rods (`showBeam: false`)!
+  - Always clear raised floor slabs/dais steps (`y >= floorTop + 0.10`, e.g., `y = 0.54` rings & `y = 0.56–0.58` floor arcs) and protect `Drape` capes with torso/hip barrier capsules + backward `-Z` wind (`ERR-21`, `ERR-22`).
+- **Pure 3D Volumetric VFX ONLY (ZERO `/pixelfx` 2D stickers!):** Match impact VFX to energy type, keep `overlay: null` on pure silent cinema unless narration/captions are requested, and use `shutter: 0.14` on ultra-fast `--tier fast` whips (`ERR-13`).
 
-## 4. Mandatory Zero-GPU Pre-Render Math Audit (`node aura/audit_cinema.mjs`)
+## 4. Mandatory Zero-GPU Preflight Gates (`audit_cinema.mjs` + `audit_3d_raycast.mjs`) & Fast `render_ws.mjs`
 Before spending a single second on GPU video rendering:
-1. Keep your film's pure-math choreography & camera director in a clean module (like `aura/cinema_demo_plan.js`).
-2. Run `node aura/audit_cinema.mjs` (`< 50ms`, zero GPU) — MUST return **`EXIT 0` (`passed: true`)** verifying `STILL`, `PACE`, `Clean Cuts`, `360° Compass`, `Obstacle Sightline Guard`, and `Real Actor World Travel`!
-3. Render a **6-beat mid-frame proof sheet** (1 still per beat) and inspect EVERY single frame via `read_file` BEFORE launching the full 240+ frame video render!
+1. Keep pure-math choreography & camera direction in a clean module (`aura/cinema_demo_plan.js`, `aura/forbidden_plan.js`).
+2. Run **2D Pacing & Cut Audit** (`node aura/audit_<slug>.mjs` -> `EXIT 0`: `STILL <= 6%`, `PACE >= 10 px/f`, clean cuts, real actor travel).
+3. Run **3D BVH/OBB Raycast Occlusion Gate** (`node aura/audit_3d_raycast.mjs --emit-manifest out\<slug>\manifest.json` -> `EXIT 0` in `< 200ms`: `0` cross-world leaks, `0` camera-inside-solid, `0` sightline occlusions!).
+4. Render rapid WebSocket proof stills (`node aura/render_ws.mjs still ... --cull --hide-vault --tier turbo`, ~3–5s/still) and inspect EVERY beat (including close-up feet/hands/cape checks!) via `read_file` BEFORE launching the full video render!

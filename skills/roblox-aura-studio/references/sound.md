@@ -34,46 +34,42 @@ Many viral Aura Reels use **no voice lines at all** (see `aura/film_guard.js` + 
 
 ---
 
-## 2. Automatic Beat-Drop Song Alignment + 21 Synthesized SFX (`aura/song.mjs` & `aura/sound.mjs`)
+## 2. Zero-Dropout Cinema Audio V2 + Quiet-SFX Standard (`aura/song_v2.mjs`, `aura/sound_v2.mjs`, `aura/auto_sync_markers.mjs`)
 
-Our project includes `music/aura-eyes.mp3` (auto-found by `song.mjs`!), AND `song.mjs` works with **any** song placed in `music/` that has clear bass drops:
+> **LOCKED STUDIO AUDIO TASTE (`ERR-19` — USER MANDATE):**
+> 1. **ZERO repeating wave-like wind sounds or loud biome ambience beds** (`wind`, `arena_bed`, `storm_bed`, `cavern_bed` are **OFF by default**!).
+> 2. **ZERO harsh metallic/sparkle/heartbeat absorption sounds** (`ring`, `sparkle`, `heart`) during lightning/energy absorption windows.
+> 3. **Keep ALL SFX strictly soft & subtle (`خافتة`, `gain 0.06–0.16`, `fxDuckDb: -6.5`)** underneath crystal-clear narration!
+> 4. **NEVER apply fake `"slow"` low-pass filters** over normal-speed risers (`"slow": []` unless true slow-mo time-stretch!).
+
+Our project includes `music/aura-eyes.mp3` (auto-found by `song_v2.mjs`!), AND `song_v2.mjs` works with **any** song placed in `music/` with **0.00s music dropouts**, borrowed builds before climax drops, and unlimited hit points for 80s–150s+ scripts:
 ```powershell
 Set-Location aura
-node song.mjs                                 # Prints detected drops, run lengths, builds & calm sections
-node sound.mjs sound.<slug>.json out\<slug>\sound.wav
+node song_v2.mjs                                                     # Inspect BPM, drops & borrowed builds
+node auto_sync_markers.mjs out\<slug>\sound_v2.json                  # Auto-generate quiet frame-exact SFX JSON
+node sound_v2.mjs out\<slug>\sound_v2.json out\<slug>\sound.wav      # 4-5x faster stereo master (-14.0 LUFS / -1.01 dBTP)
 ```
-- **What `sound.mjs` builds automatically in ONE command:**
-  1. **Voices** with 4 real convolution-style room reverbs (`none`, `small`, `hall`, `giant`), pitch/speed/pan control, and automatic music/world ducking while anyone speaks!
-  2. **21 Procedural Synthesized SFX** (`boom`, `hit`, `crash`, `rumble`, `whoosh`, `riser`, `wind`, `fire`, `crack`, `glass`, `sparkle`, `ring`, `step`, `cloth`, `heart`, `tick`, `splat`, `birds`, `snore`, `inhale`, `sneeze`, `freeze`, `pop`) + custom WAV/MP3 files! Set `"dry": true` on heartbeats so they stay crisp during slow motion!
-  3. **Slow-Motion Audio Filter (`"slow": [[realStart, realEnd]]`):** Automatically muffles music & world SFX through a double 500 Hz low-pass during slow motion, then snaps back to full crisp bandwidth on the exact hit frame!
-  4. **Automatic Drop-On-Hit Song Cuts (`"music": { "hits": [6.7, 10.77], "open": 1.08 }`):** Lays a subtle opening beat under the hook, calm sections under dialogue, build-up right before every hit, and **lands the song's strongest bass drop on the exact contact frame**! *(Set `"music": false` for pure Foley / no-music reels!)*
-  5. **Dual `-14 LUFS` Master Output:** Writes **BOTH** `sound.wav` (with song) AND `sound_no-song.wav` (voices + SFX only, printing the exact drop timestamp so the user can attach licensed music inside Instagram/TikTok!).
+- **What `sound_v2.mjs` + `song_v2.mjs` build automatically in ONE command (~2.3s!):**
+  1. **True Stereo Voices & Dark FDN Reverb (`cinema_air`, `small`, `hall`, `giant`)** with dedicated **dry-voice sidechain ducking** (`-6.5..-7.2 dB` during speech, `0 dB` in pauses, 15ms lookahead!).
+  2. **Zero-Dropout Equal-Power Beat-Locked Music Cuts (`song_v2.mjs`):** Eliminates legacy `+0.6s` silent music holes completely and borrows verified musical builds before every hit! *(Set `"music": false` for pure Foley / no-music reels!)*
+  3. **Quiet Subtle SFX & Frame-Exact Auto-Sync (`auto_sync_markers.mjs`):** Automatically aligns soft camera transitions, visual footsteps (`evaluatePathWalk`), and story impacts at whisper-soft levels (`gain 0.06–0.16`) while omitting wave-like wind beds and harsh metallic absorption bells!
+  4. **Clean `-14.0 LUFS` / `-1.01 dBTP` Mastering:** Outputs `sound.wav` (with music) and `sound_no-song.wav` (voices + SFX only). Always **listen directly via `read_file` across start, middle, and climax** before final video mux!
 
-### `sound.<slug>.json` Schema (Times in Real Seconds After Slow Motion — check via `node slow.mjs`!)
-```json
-{
-  "length": 11.6,
-  "voices": [
-    { "file": "../voices/hero.mp3", "from": 0.1, "to": 1.2, "at": 0.0, "room": "small", "gain": 1.0, "pan": 0 }
-  ],
-  "fx": [
-    { "do": "riser", "at": 5.5, "len": 1.2, "gain": 0.6 },
-    { "do": "boom", "at": 6.7, "gain": 0.95, "echo": 0.35 },
-    { "do": "heart", "at": 9.1, "gain": 0.85, "dry": true }
-  ],
-  "slow": [[8.85, 10.5]],
-  "music": { "hits": [6.7, 10.77], "open": 1.08, "gain": 1.0 }
-}
-```
-
-### Merging Final Video + Audio (`finish.mjs` for Engine A / `mix.py` for Engine B)
-```powershell
-# Engine A (outputs BOTH full mix and _no-song platform-ready version; never overwrites!)
-Set-Location aura
-node finish.mjs out\<slug>\film.mp4 out\<slug>\sound.wav ..\out\<slug>\<slug>_v1.mp4
-node finish.mjs out\<slug>\film.mp4 out\<slug>\sound_no-song.wav ..\out\<slug>\<slug>_v1_no-song.mp4
-
-# Engine B (Remotion 4)
-& $PY -I scripts\mix.py --film <slug> "out\<slug>\v1.mp4" "out\<slug>\v1_mix.mp4"
-```
-*(Copyright Note: Remind the user once when using `music/aura-eyes.mp3` that public posting requires music rights or using the `_no-song.mp4` file with the platform's in-app music library aligned to the printed drop second.)*
+### Merging Final Video + Audio (`finish_fast.mjs` for Engine A / `mix.py` for Engine B)
+Honor the user's exact export preference:
+- **Single Music Video (e.g. "بموسيقى فيديو واحد فقط"):**
+  ```powershell
+  Set-Location aura
+  node finish_fast.mjs D:\remotion-tmp\<slug>_raw.mp4 out\<slug>\sound.wav ..\out\<slug>\<slug>_v1.mp4 --overwrite
+  ```
+- **Dual Export (Music + Platform-Ready `_no-song.mp4` via 0-encode `-c:v copy`):**
+  ```powershell
+  Set-Location aura
+  node finish_fast.mjs D:\remotion-tmp\<slug>_raw.mp4 out\<slug>\sound.wav ..\out\<slug>\<slug>_v1.mp4 --no-song out\<slug>\sound_no-song.wav ..\out\<slug>\<slug>_v1_no-song.mp4 --overwrite
+  ```
+- **Engine B (Remotion 4):**
+  ```powershell
+  & $PY -I scripts\arabic_words_v2.py --film <slug> "path\to\voice.wav"
+  & $PY -I scripts\mix.py --film <slug> "out\<slug>\v1.mp4" "out\<slug>\v1_mix.mp4"
+  ```
+*(Copyright Note: Remind the user once when using `music/aura-eyes.mp3` that public posting requires music rights or using a `_no-song.mp4` copy aligned inside the social platform's music library.)*

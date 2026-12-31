@@ -5,6 +5,7 @@
 | Visual Role | Tool to Use | Examples |
 |---|---|---|
 | **Built-In Procedural 3D Cinema VFX** (shockwaves, lens flares, sky swirls, snow/leaves/embers, comets, planet breaking, freezing ice waves, 3-frame B&W impact ink) | **`aura/` Native Engine (`X` helpers & shaders)** | `flare()`, `rg()`, `X.vor`, `X.comet`, `X.leaf`, `X.flakes`, `X.E.sp`, `X.E.du`, `X.land()`, `ICE` front, `space.js`, `uSil` B&W ink frames |
+| **Realistic Midpoint-Fractal Lightning, Skeleton-Anchored Harness & Arena VFX** | **`aura/cinema_vfx.js` & `aura/forbidden_vfx.js`** | `createLightningHarness()` (5-layer Dragon -> Y-fork -> BOTH open palms -> tight arm coils -> floor-crawling arcs, `y >= floorTop + 0.12`, ZERO apex sphere!), `createBlueLightning()`, `createGoldenShockwave()`, `createDragonMouthFlames()`, `createSummoningBonds({ showBeam: false, radiusA })`, `createDarkTendrils()`, `createHyperCounterBeam()` |
 | **Volumetric 3D World Impacts & Elements** (smooth fiery explosions, frost punches, fireballs, lightning, portals, sword slashes, smoke plumes, water splashes) | **`intelfy-vfx`** (NAAG Studio — 5,000 smooth `1024×1024` 8×8 flipbooks via `naag_import.py vfx`) | Works in BOTH Engine A (`AuraFlipbook3D`) & Engine B (`RobloxFlipbookVFX`) with HDR bloom! |
 
 *(Flat 2D pixel-art overlays and `/pixelfx` stickers are permanently retired from this studio — every effect MUST exist organically in 3D space with real depth, bloom, and physical reaction!)*

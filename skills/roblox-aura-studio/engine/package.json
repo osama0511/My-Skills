@@ -1,1 +1,1 @@
-{"name":"aura-reel-engine","version":"1.0.0","private":true,"type":"module","dependencies":{"puppeteer-core":"^26.3.0","three":"^0.188.0"}}
+{"name":"aura-reel-engine","version":"2.0.0","private":true,"type":"module","dependencies":{"puppeteer-core":"^26.3.0","three":"^0.188.0","ws":"^8.18.0"}}

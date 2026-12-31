@@ -162,17 +162,8 @@ function classifyPart(pt, parentName, parentBoneSize, speciesKey) {
   const isDetail = n.startsWith("detail");
 
   if (pt.material === "Neon" || n.includes("eye")) return "eye";
-  if (n.includes("ear")) return "ear";
-  if (n.includes("jaw")) return "jaw";
-  if (n.includes("head")) return "head";
-  if (n.includes("paw") || n.includes("hoof")) return "paw";
-  if (n.includes("wing") && !isDetail) return "wingbone";
-  if (n.includes("tail")) return "tail";
-  if (n.includes("neck")) return "neck";
-  if (n.includes("upper") || n.includes("lower") || n.includes("foot") || n.includes("leg") || n.includes("arm")) return "limb";
-  if (n.includes("chest") || n.includes("spine") || n.includes("hips") || n.includes("torso") || n.includes("body")) return "body";
-
   if (isDetail) {
+    // CRITICAL ORDERING: check `isDetail` BEFORE `n.includes("tail")` because `"detail".includes("tail") === true`!
     if (p.includes("wing")) {
       // Thin broad plate = leathery wing membrane; slender rib = wing finger bone
       return minS < maxS * 0.14 && sx * sz > 1.2 ? "membrane" : "wingbone";
@@ -197,7 +188,17 @@ function classifyPart(pt, parentName, parentBoneSize, speciesKey) {
       if (p.includes("tail") && sx > sy * 2.5) return "tailfin";
       return "crest";
     }
+    return "body";
   }
+  if (n.includes("ear")) return "ear";
+  if (n.includes("jaw")) return "jaw";
+  if (n.includes("head")) return "head";
+  if (n.includes("paw") || n.includes("hoof")) return "paw";
+  if (n.includes("wing")) return "wingbone";
+  if (n.includes("tail")) return "tail";
+  if (n.includes("neck")) return "neck";
+  if (n.includes("upper") || n.includes("lower") || n.includes("foot") || n.includes("leg") || n.includes("arm")) return "limb";
+  if (n.includes("chest") || n.includes("spine") || n.includes("hips") || n.includes("torso") || n.includes("body")) return "body";
   return "body";
 }
 
@@ -836,15 +837,19 @@ export class AuraNaagCreature {
       else this.root.position.copy(pos);
     }
     if (scale !== undefined) this.root.scale.setScalar(this.baseScale * scale);
+    let targetYaw = yaw;
     if (lookAt) {
       const lx = Array.isArray(lookAt) ? lookAt[0] : lookAt.x;
       const lz = Array.isArray(lookAt) ? lookAt[2] : lookAt.z;
-      this.root.rotation.y = Math.atan2(lx - this.root.position.x, lz - this.root.position.z);
-    } else if (yaw !== undefined) {
-      this.root.rotation.y = yaw;
+      targetYaw = Math.atan2(lx - this.root.position.x, lz - this.root.position.z);
     }
-    this.root.rotation.x = pitch;
-    this.root.rotation.z = roll;
+    // Pure gimbal-free Quaternion composition (`qYaw * qPitch * qRoll`) instead of raw Euler mutations!
+    if (targetYaw !== undefined || pitch !== 0 || roll !== 0) {
+      const qY = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), targetYaw ?? 0);
+      const qX = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), pitch);
+      const qZ = new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), roll);
+      this.root.quaternion.copy(qY).multiply(qX).multiply(qZ).normalize();
+    }
 
     if (!clip) {
       for (const [id, mesh] of this.partMeshes) mesh.matrix.copy(this.restMatrices.get(id));

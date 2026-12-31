@@ -2,18 +2,22 @@
 name: roblox-aura-studio
 description: >-
   THE MASTER SKILL ("العمدة") for this Roblox 3D Short & Aura VFX Video Studio on Windows. Unites
-  the Aura Monte-Carlo WebGL2 cinema engine (aura/: soft area shadows, dual sky GI, optical DOF,
-  cloth/hair/snow/ice/planet VFX, 2-bone IK hands, Rush-Float-Snap slow motion, automatic Phonk
-  beat-drop alignment + 21 synth SFX + studio Foley MP3s + dual -14 LUFS & _no-song export,
-  45-point checklist, jump checker) WITH felt-brick-diorama-lab V7.1 Cinema Direction (6-beat 360°
-  fast viral camera director `cinema_camera.js`, Zero-Treadmill path locomotion & curved 3D flight
-  splines `cinema_acting.js`, 48ms physical Hit-Stop, Enclosed 9:16 Canyon Framing, and Zero-GPU
-  Preflight Math Audit `audit_cinema.mjs`), our Remotion 4 Classic Roblox Studs engine (src/: 30fps
-  RobloxActor lip-sync & Brookhaven/Obby worlds), /rea-video, /style-short, and Virality Skills
-  (846 R6/R15 animations, 21 Aura-Sculpt rigged 3D animals & creatures, 6,100 pure-3D Roblox VFX
-  flipbooks, 40,000 viral thumbnails) — 100% pure 3D cinema (ZERO flat 2D pixel stickers!) on
-  Windows PowerShell with Arabic RTL (ReadexPro/Marhey) & English support. Activate automatically
-  for EVERY video analysis, script, character build, or 3D Roblox/Aura reel in this workspace.
+  the Live 3D Cinema WebGL2 engine (aura/: 16 cinema upgrades — GPU Instancing, chamfer smoothing,
+  PBR surface imperfections, GPU 3D Grooming strands, low side key chiaroscuro, procedural HDRI IBL
+  + GGX, live mood grading, height fog & atmospheric motes, shadow-sampled Volumetric God-Rays,
+  Rayleigh+Mie sky, Stephen Hill ACES RRT+ODT, optical DOF, cloth/hair physics, 2-bone IK hands &
+  Walk Leg-IK, Quaternion rotations, center-protected 30fps Motion Blur, 5-layer skeleton-anchored
+  fractal Lightning Harness `cinema_vfx.js`, Rush-Float-Snap slow motion), 10WH Fast Production
+  Engine (`render_ws.mjs` binary WebSocket + 10-chunk Chromium recycling + windowed cloth sim +
+  `finish_fast.mjs` QSV mux = 3x–17.9x faster), Zero-GPU 3D Raycast Occlusion Gate
+  (`audit_3d_raycast.mjs` + `check_v2.mjs`), Zero-Dropout Quiet-SFX Cinema Audio V2 (`song_v2.mjs`
+  + `sound_v2.mjs` + `auto_sync_markers.mjs`, ZERO wave-wind, strictly subtle SFX, -14 LUFS / -1 dBTP),
+  V7.2 Cinema Direction (`cinema_camera.js`, `cinema_acting.js`, 48ms Hit-Stop, `audit_cinema.mjs`),
+  Bulletproof Arabic RTL Captions V2 (`captions_v2.js`, `Captions_v2.tsx`), Remotion 4 Classic
+  Roblox Studs engine (`src/`), /rea-video, /style-short, and Virality Skills (846 R6/R15 animations,
+  21 Aura-Sculpt rigged 3D animals & creatures, 6,100 pure-3D Roblox VFX flipbooks, 40,000 viral
+  thumbnails) — 100% pure 3D cinema (ZERO flat 2D pixel stickers!) on Windows PowerShell. Activate
+  automatically for EVERY video analysis, script, character build, or 3D Roblox/Aura reel in this workspace.
 ---
 
 # Roblox Aura Studio — Master Unified Director Skill (`roblox-aura-studio`)
@@ -32,23 +36,29 @@ $REA_S   = "$REA_DIR\scripts"
 $PY      = "$REA_DIR\.venv\Scripts\python.exe"      # Always run with -I (isolated mode)
 ```
 
-1. **Windows Native PowerShell Flags (NO Unix `S=.4 node ...` syntax!):**
-   - `aura/render.mjs` accepts standard CLI flags (`--scale`, `--quality`, `--tier`, `--film`, `--len`, `--workers`, `--from`, `--to`, `--resume`, `--gpu`) cleanly in PowerShell 5.1, CMD, and Bash.
-   - `aura/tools.mjs`, `scripts/render.mjs`, and `scripts/stills.mjs` **automatically reuse the workspace's cached `chrome-headless-shell.exe`** (zero duplicate downloads!) and **redirect `TEMP`/`TMP`/`REMOTION_TMP` to `D:\remotion-tmp`** (protecting `C:` disk space!).
+1. **Windows Native PowerShell Flags & 10WH Fast WebSocket Renderer (NO Unix `S=.4 node ...` syntax!):**
+   - **Default Production Renderer (`aura/render_ws.mjs` + `aura/film_ws.js`):** Replaces slow CDP base64 frame transport with direct Node HTTP streaming + persistent binary WebSocket pipe, windowed cloth simulation (`simMin..simMax`), 10-chunk Chromium recycling (`--recycle-chunks 10`, flat `<480 MB` RAM), automatic WebGL context-loss recovery, `--cull --hide-vault --resume`, and single-encode Intel QSV / copy export (`aura/finish_fast.mjs`) — delivering **3×–17.9× faster Windows rendering**! *(Legacy `aura/render.mjs` remains available as fallback.)*
+   - Both `aura/render_ws.mjs` and `aura/render.mjs` accept standard CLI flags (`--scale`, `--quality`, `--tier`, `--film`, `--len`, `--fps`, `--workers`, `--from`, `--to`, `--resume`, `--gpu`) cleanly in PowerShell 5.1.
+   - `aura/tools.mjs`, `scripts/render.mjs`, and `scripts/stills.mjs` **automatically reuse the workspace's cached `chrome-headless-shell.exe`** (zero duplicate downloads!) and **redirect `TEMP`/`TMP`/`REMOTION_TMP` to `D:\remotion-tmp`** (always render raw video chunks to `D:\remotion-tmp\` to keep `C:` free!).
 2. **Hardware GPU Tiers (`AMD Radeon R7 M440` Laptop Guardrail):**
-   - `aura/` is a true Monte-Carlo accumulation engine (`--tier fast | balanced | cinema`):
-     - **`--tier fast`**: `1024` sun / `512` sky / `~32%` samples — **rapid layout & animation drafts (~3–6 s/frame)**.
-     - **`--tier balanced`** *(default on Windows laptops)*: `2048` sun / `768` sky / `~55%` samples — **crisp soft shadows, GI, DOF & bloom at ~4× faster speed**.
-     - **`--tier cinema`**: `4096` sun / `1536` sky / `100%` samples — **max close-up hero quality (slow on laptop GPU — quote estimated render time from a 2-second test before starting full video!)**.
+   - `aura/` is a Live 3D Cinema Monte-Carlo WebGL2 engine (`--tier turbo | fast | balanced | cinema`):
+     - **`--tier turbo` + `--scale 0.6667 --quality 0.75 --cull --hide-vault`** *(Proven V3 Production Default on `render_ws.mjs`)*: Full `N=2` Monte-Carlo soft shadows, dual sky GI, optical DOF, God-Rays, ACES & Grooming (`SSIM 0.9976`), rendering `~550–900 ms/frame` (~30–36 min for an 82.8s 30fps film, Lanczos upscaled to crisp `1080×1920`)!
+     - **`--tier fast`**: Rapid layout & animation drafts (~3–6 s/still on `render_ws.mjs`).
+     - **`--tier balanced` / `--tier cinema`**: Heavy multi-sample hero stills or close-ups (always measure 2 seconds first and quote ETA before full video!).
    - Always use `--workers 1` on Windows laptop GPUs to prevent VRAM exhaustion.
-3. **Zero-Surprise Cost Gate:** Local pipelines (`/rea-video`, `aura/` + `src/` renders, 21 procedural SFX + bundled studio Foley MP3s in `aura/assets/sfx/`, `music/aura-eyes.mp3`, `words.py`, `voice.mjs`, NAAG Studio API) are **100% free**. NEVER call ElevenLabs or paid image APIs without quoting estimated credits first and receiving explicit user approval.
-4. **Originality, Style Cohesion, True Cinema Motion & Pure-3D VFX Rules:**
+3. **Zero-Surprise Cost Gate:** Local pipelines (`/rea-video`, `aura/` + `src/` renders, `song_v2.mjs` + `sound_v2.mjs` + bundled studio Foley MP3s in `aura/assets/sfx/`, `music/aura-eyes.mp3`, `arabic_words_v2.py`, `voice.mjs`, NAAG Studio API) are **100% free**. NEVER call ElevenLabs or paid image APIs without quoting estimated credits first and receiving explicit user approval.
+4. **Originality, Live 3D Cinema 16 Elements, Style Cohesion, Quiet Audio & Pure-3D VFX Rules:**
    - Always build an **original hero, original names, original story, and original world** (`YOURS` pile). Never copy Nox's cheek plaster (`kB = 0`, NEVER `-1`!), example scenes, or third-party footage/characters/lines.
-   - **MANDATORY Style-Unification Gate (Zero Mixed-Style Assets!):** Every character, creature, prop, and environment in a reel MUST share ONE unified geometry, shader, and color language! NEVER drop raw sharp 90° `.rbxm` blocks next to Aura's softly sculpted SDF characters. Both `aura/naag_rig.js` (`style: "aura"` default) and `src/engine/robloxCreature.ts` (`style: "unified"` / `"aura"`) automatically resculpt all 21 NAAG creatures into superellipsoid pillows, tapered limb/neck/tail capsules with joint overlap, curved horns/claws/fangs, leaf ears, arched backlit wing membranes, expressive iris+pupil eyes, custom GLSL3 fur/scale/feather shaders (+ GPU 3D fur strands on furry species), and harmonized Aura cinema pigments!
-   - **MANDATORY V7.1 Cinema Direction & Zero-Treadmill Gate ([references/cinema-direction.md](./references/cinema-direction.md)):** NEVER produce static/frozen characters or running-in-place treadmills (`ERR-14`)! Drive ALL ground locomotion via `evaluatePathWalk` / `poseAuraWalker`, ALL flying creatures via `evaluateFlightPath`, ALL cameras via `createViralCameraDirector` (`1.2–2.0s` snappy 360° beats, `STILL <= 6%`, `PACE >= 10 px/f`, clean axis cuts `|Δθ| >= 22°`, `>= 4` compass angles, enclosed 9:16 canyon framing, `48ms` Hit-Stop physical impacts), and **PASS `node aura/audit_cinema.mjs` (`EXIT 0`) BEFORE rendering video frames!**
-   - **PURE 3D VOLUMETRIC VFX ONLY (NO `/pixelfx`!):** NEVER overlay flat 2D pixel-art stickers on 3D cinema scenes (`/pixelfx` is permanently retired!). Use ONLY native 3D Aura VFX (`cinema_vfx.js` Blue Lightning & Pure Golden Shockwave, `flare`, `rg`, `E.sp`, `X.land`) and 3D `intelfy-vfx` HDR volumetric flipbooks (`aura/vfx_sheets.js`).
-   - **MANDATORY Error Registry Gate ([errors/error-registry-and-anti-regression.md](./errors/error-registry-and-anti-regression.md)):** Review & verify **`ERR-01` → `ERR-18`** before building & before final delivery (covers Windows CLI, disk guard, GPU tiers, `Aura-Sculpt` style unification, ZERO `/pixelfx`, pure golden vs black-smoke VFX, `MAT==30` translucent plasma, Zero-Treadmill locomotion, colossal boss recoil, clean original hero without Nox bowl/plaster, preflight `audit_cinema.mjs`, `shutter: 0.14`, grand living village `cinema_world.js`, short grass & subtle leaves, warm lantern face fill, and clean no-title action framing!).
-   - When using `music/aura-eyes.mp3` (or any commercial song), remind the user once about platform licensing AND **always export BOTH `final.mp4` AND `final_no-song.mp4`** (printing the exact drop second so they can attach the official track inside TikTok/Instagram if desired).
+   - **MANDATORY Live 3D Cinema 16-Element Standard (Live in `aura/`):** Every 3D scene MUST embody: (1) GPU Instancing, chamfer/subdivision bevels, PBR surface imperfections (mortar/scratches/roughness/dust/wetness), and GPU 3D Grooming (`strands`); (2) low-angle side key light (`Elev 15–20°`), procedural HDRI IBL + GGX specular, and live per-act `activeMood.look` + Emission; (3) height-stratified fog + drifting motes, shadow-sampled Volumetric God-Rays (`uVol`/`uVolC`), Rayleigh+Mie sky, and Stephen Hill ACES RRT+ODT; (4) continuous depth camera + 48ms Hit-Stop, 2-bone Walk Leg-IK + Arm-IK, Quaternion rotations, and calibrated center-protected Motion Blur (`uVel <= 0.0085`).
+   - **MANDATORY Style-Unification Gate (Zero Mixed-Style Assets!):** Every character, creature, prop, and environment MUST share ONE unified geometry, shader, and color language! Keep `style: "aura"` default in `aura/naag_rig.js` and `style: "unified"` in `RobloxRigActor`.
+   - **MANDATORY V7.2 Cinema Direction, Zero-Treadmill & 3D Raycast Preflight Gate ([references/cinema-direction.md](./references/cinema-direction.md)):** Drive ALL ground locomotion via `evaluatePathWalk` / `poseAuraWalker`, ALL flying creatures via `evaluateFlightPath`, ALL cameras via `createViralCameraDirector` (`STILL <= 6%`, `PACE >= 10 px/f`, clean axis cuts `|Δθ| >= 22°`, `>= 4` compass angles, `48ms` Hit-Stop), and **PASS BOTH `audit_cinema.mjs` / `audit_<slug>.mjs` AND `audit_3d_raycast.mjs` (`EXIT 0`, 0 cross-world leaks / 0 camera-inside-solid / 0 sightline occlusions) BEFORE rendering video frames!**
+   - **PURE 3D VOLUMETRIC & FRACTAL VFX ONLY (NO `/pixelfx`, NO Stiff Cylinders, NO Floor Clipping!):** NEVER overlay flat 2D pixel-art stickers. Use native 3D Aura VFX (`cinema_vfx.js` recursive midpoint-fractal `createBlueLightning` & 5-layer skeleton-anchored `createLightningHarness`, `forbidden_vfx.js` dais-cleared summoning rings `y >= floorTop + 0.10`, `flare`, `rg`, `E.sp`, `X.land`) and pure-3D `intelfy-vfx` HDR flipbooks (`aura/vfx_sheets.js`). Always anchor capes with torso/hip barrier capsules and backward `-Z` wind (`ERR-22`).
+   - **MANDATORY Quiet-SFX Audio Standard (`ERR-19`, `sound_v2.mjs` + `song_v2.mjs`):**
+     - **ZERO repeating ocean-wave wind sounds or loud biome beds** (`wind`, `arena_bed`, `storm_bed`, `cavern_bed` OFF by default!).
+     - **ZERO harsh metallic/sparkle/heartbeat absorption sounds** (`ring`/`sparkle`/`heart` during lightning/energy absorption).
+     - **Keep ALL SFX strictly soft & subtle (`خافتة`, `gain 0.06–0.16`, `fxDuckDb: -6.5`)** cleanly underneath crystal-clear narration, paired with `song_v2.mjs` equal-power zero-dropout beat-locked crossfades and `-14.0 LUFS` / `-1.01 dBTP` mastering!
+     - **Export Count Honors User Choice:** Export **ONE video with music** if the user asks for a single music video ("بموسيقى فيديو واحد فقط"), or dual (`final.mp4` + `final_no-song.mp4`) when requested or unspecified for social platforms!
+   - **MANDATORY Error Registry Gate ([errors/error-registry-and-anti-regression.md](./errors/error-registry-and-anti-regression.md)):** Review & verify **`ERR-01` → `ERR-25`** before building & before final delivery!
 
 ---
 
@@ -105,36 +115,36 @@ Read [./references/build.md](./references/build.md), [./references/effects.md](.
   - Engine B: `& $PY -I scripts\words.py --film <slug> "path\to\voice.wav"` (auto-detects Arabic/English -> `words.json`).
 - **WAIT** for user voice files (or explicit approval before paid ElevenLabs calls!).
 
-#### Step 3C — Build Shots (Stills First -> Draft With Full Sound -> Final!)
-- **Engine A (`aura/`):** Copy `aura/starter.js` -> `aura/film_<slug>.js`. Build shot by shot (`X.base()` reset every shot, `X.camAt()`, moving camera, floating air bits, Rush-Float-Snap `slow`, Arabic RTL / English captions + optional `/pixelfx` overlay via `composeOverlay`).
+#### Step 3C — Build Shots (Stills First -> Draft With Full Sound -> Final via `10WH` Fast Pipeline!)
+- **Engine A (`aura/`):** Copy `aura/starter.js` -> `aura/film_<slug>.js`. Build shot by shot (`X.base()` reset every shot, moving camera, floating air bits, calibrated `uVol`/`uVel`, safe-zone Arabic RTL `captions_v2.js` if captions are requested or `overlay: null` for pure cinema).
   ```powershell
   Set-Location aura
-  # 1. Inspect every shot as stills first (fast/balanced)
-  node render.mjs still out\<slug>\stills 0.5 2.4 6.7 9.4 --film .\film_<slug>.js --scale 0.5 --quality 0.8 --tier balanced
-  # 2. Full-res close check on key hero/face/hit frames (Rule #42!)
-  node render.mjs still out\<slug>\big 1.2 6.7 --film .\film_<slug>.js --scale 1 --quality 1.0 --tier balanced
-  # 3. Small draft video + jump check + full sound (NEVER show silent draft!)
-  node render.mjs video out\<slug>\draft.mp4 --film .\film_<slug>.js --len 12 --scale 0.3 --quality 0.4 --tier fast --workers 1
-  node check.mjs out\<slug>\draft.mp4 2,4.2,6,8
-  node sound.mjs sound.<slug>.json out\<slug>\sound.wav
-  node finish.mjs out\<slug>\draft.mp4 out\<slug>\sound.wav ..\out\<slug>\draft_v1.mp4
+  # 0. Mandatory Zero-GPU Preflight Gates (2D pacing/cuts + 3D OBB/raycast occlusion!)
+  node audit_<slug>.mjs
+  node audit_3d_raycast.mjs --emit-manifest out\<slug>\manifest.json
+  # 1. Rapid WebSocket Proof Stills (~3-5s/still with windowed cloth sim!) -> inspect EVERY beat via read_file!
+  node render_ws.mjs still out\<slug>\stills 1.0 5.0 12.1 24.5 --film .\film_<slug>.js --scale 0.6667 --quality 0.75 --tier turbo --cull --hide-vault --gpu
+  # 2. Build Zero-Dropout Quiet-SFX Master Audio (`song_v2.mjs` + `sound_v2.mjs`) -> LISTEN via read_file!
+  node sound_v2.mjs sound_<slug>_v2.json out\<slug>\sound.wav
+  # 3. Small draft video + True-FPS QA (`check_v2.mjs`) + full quiet sound!
+  node render_ws.mjs video D:\remotion-tmp\<slug>_draft.mp4 --film .\film_<slug>.js --from 0 --to 12 --fps 30 --scale 0.5 --quality 0.6 --tier turbo --workers 1 --cull --hide-vault --gpu
+  node finish_fast.mjs D:\remotion-tmp\<slug>_draft.mp4 out\<slug>\sound.wav ..\out\<slug>\draft_v1.mp4 --overwrite
   ```
-- **WAIT** after showing the draft with full sound for user feedback!
-- **Final Render (Engine A):** Measure 2 seconds at target tier/scale first and tell the user total ETA, then render:
+- **WAIT** after showing stills / draft with full sound for user feedback!
+- **Final Render (Engine A — Proven V3 Fast Pipeline):** Measure a 2–3s proof chunk first and tell the user ETA, then render raw frames to `D:\remotion-tmp\` with 10-chunk Chromium recycling and Lanczos-upscale to crisp `1080×1920`:
   ```powershell
-  node render.mjs video out\<slug>\film.mp4 --film .\film_<slug>.js --len 12 --scale 1 --quality 1 --tier balanced --workers 1
-  # (Use --resume if interrupted; for partial edits: --from 41 --to 43.5)
-  node sound.mjs sound.<slug>.json out\<slug>\sound.wav
-  node finish.mjs out\<slug>\film.mp4 out\<slug>\sound.wav ..\out\<slug>\<slug>_v1.mp4
-  node finish.mjs out\<slug>\film.mp4 out\<slug>\sound_no-song.wav ..\out\<slug>\<slug>_v1_no-song.mp4
+  Set-Location aura
+  node render_ws.mjs video D:\remotion-tmp\<slug>_raw.mp4 --film .\film_<slug>.js --len 82.80 --fps 30 --scale 0.6667 --quality 0.75 --tier turbo --workers 1 --cull --hide-vault --recycle-chunks 10 --resume --gpu --stats-json ..\out\<slug>\render_stats.json
+  # Single music video (or add `--no-song out\<slug>\sound_no-song.wav ..\out\<slug>\<slug>_v1_no-song.mp4` when dual export is desired!)
+  node finish_fast.mjs D:\remotion-tmp\<slug>_raw.mp4 out\<slug>\sound.wav ..\out\<slug>\<slug>_v1.mp4 --overwrite
   ```
-- **Engine B (`src/`):** Run `npm run typecheck`, `stills.mjs` + `sheet.py` + `read_file`, then `render.mjs --scale 1 --quality 1` + `mix.py` -> `out/<slug>/v1_mix.mp4`.
+- **Engine B (`src/`):** Run `npm run typecheck`, `stills.mjs` + `sheet.py` + `read_file`, use `src/Captions_v2.tsx` + `scripts/arabic_words_v2.py` for Arabic RTL, then `render.mjs --scale 1 --quality 1` + `mix.py` -> `out/<slug>/v1_mix.mp4`.
 
-### Phase 4 — Closed-Loop QA (`check.mjs` + `/rea-video` + 45-Point Checklist -> `REVISIONS.md`)
-1. Run through **all 45 points** in [./references/checklist-45.md](./references/checklist-45.md).
-2. Run temporal jump check (`node check.mjs`) on Engine A drafts/finals (`pops` must be `none`; `jumps` ONLY on planned cuts/hits; zero unintended `frozen frames`).
-3. Measure our finished mixed MP4 into a **brand-new** `/rea-video` work folder (`teardowns/<slug>/work/ours_r1/`) with `fetch.py` + `measure.py --stems on` + `listen.py`.
-4. **Watch & listen directly to the final MP4 with `read_file`**! Fix ONE biggest `KEEP` or visual gap per round while strictly protecting the `YOURS` identity, logging every round in `REVISIONS.md`.
+### Phase 4 — Closed-Loop QA (`check_v2.mjs` + `/rea-video` + 45-Point Checklist -> `REVISIONS.md`)
+1. Run through **all 45 points** in [./references/checklist-45.md](./references/checklist-45.md) AND **all 25 errors (`ERR-01` → `ERR-25`)** in [./errors/error-registry-and-anti-regression.md](./errors/error-registry-and-anti-regression.md).
+2. Run **True-FPS QA (`node check_v2.mjs <video.mp4> --manifest out\<slug>\manifest.json`)** (probes real FPS with zero dropped frames, detects sudden blackouts, pops, jumps, and frozen frames!).
+3. **Watch & listen directly to the final MP4 with `read_file`** (if `> 100 MB`, extract fast lossless `-c copy` verification slices into `D:\remotion-tmp\` and inspect both visual frames and audio track!). Clean up `D:\remotion-tmp\` scratch chunks after verification.
+4. For deep reference-matching projects, measure the finished MP4 into a fresh `/rea-video` folder (`teardowns/<slug>/work/ours_r1/`) and log every fix round in `REVISIONS.md`.
 5. *(Optional Cover/Thumbnail)* Use `.agents/skills/roblox-thumbnails/SKILL.md` (`find_references.py`) + a clean full-res hero still to craft a viral cover!
 
 ---
@@ -143,10 +153,10 @@ Read [./references/build.md](./references/build.md), [./references/effects.md](.
 
 | File | Contents |
 |---|---|
-| [./errors/error-registry-and-anti-regression.md](./errors/error-registry-and-anti-regression.md) | **MANDATORY Error Registry (`ERR-01` → `ERR-18`):** Every real bug caught & solved across Windows, GPU, Style Unification, Zero-Treadmill, Camera, Lighting, Living Village & Pure-3D VFX — review BEFORE building & BEFORE delivery! |
-| [./references/cinema-direction.md](./references/cinema-direction.md) | **MANDATORY V7.1/V7.2 Cinema Direction (`felt-brick-diorama-lab` merge):** 6-Beat 360° Camera Director, Zero-Treadmill Locomotion, Curved Flight Splines, 48ms Hit-Stop, Grand Living Village (`cinema_world.js`), 3D Blue Lightning & Pure Golden Shockwave (`cinema_vfx.js`) & Zero-GPU Preflight Audit (`audit_cinema.mjs`) |
+| [./errors/error-registry-and-anti-regression.md](./errors/error-registry-and-anti-regression.md) | **MANDATORY Error Registry (`ERR-01` → `ERR-25`):** Every real bug caught & solved across Windows, GPU, Style Unification, Zero-Treadmill, Camera, Lighting, Fractal Lightning Harness, Ground-Dais Clearance, Cape Barrier Colliders, Cross-World Vault Raycast, Quiet-SFX Audio, and Arabic RTL Safe-Zone — review BEFORE building & BEFORE delivery! |
+| [./references/cinema-direction.md](./references/cinema-direction.md) | **MANDATORY V7.2 Cinema Direction + Live 3D Cinema 16 Elements:** 360° Camera Director, Zero-Treadmill Locomotion, Flight Splines, 48ms Hit-Stop, Grand Living Worlds, 5-Layer Fractal Lightning Harness (`cinema_vfx.js`), Zero-GPU `audit_cinema.mjs` & 3D Raycast Gate (`audit_3d_raycast.mjs`) |
 | [./references/story.md](./references/story.md) | Aura Story Form & 8-Beat Recipe + Arabic/English writing rules + `/style-short` Beat Map fusion |
-| [./references/build.md](./references/build.md) | Aura GLSL3 Materials, SDF Characters, Rooms, Aura-Sculpt NAAG 21 Creatures (`naag_rig.js`), Pure-3D VFX Flipbooks (`vfx_sheets.js`), & Classic Remotion Roblox API (`robloxCast.ts`/`robloxWorld.ts`) |
-| [./references/effects.md](./references/effects.md) | Complete 40-shot Aura VFX Encyclopedia + `X` helpers + Pure-3D Volumetric VFX Rule (NO 2D pixel stickers!) |
-| [./references/sound.md](./references/sound.md) | Voice prep (`voice.mjs`/`words.py`), 21 synth SFX, 4 rooms, automatic beat-drop `song.mjs`/`sound.mjs`, `-14 LUFS` + `_no-song` export |
-| [./references/checklist-45.md](./references/checklist-45.md) | Full 45-Point Quality Checklist + Typical Faults + Windows GPU Tiers + Closed-Loop `/rea-video` QA Gate |
+| [./references/build.md](./references/build.md) | Aura Live 3D Cinema GLSL3 Materials, SDF Characters, `render_ws.mjs` Fast Pipeline, Aura-Sculpt NAAG 21 Creatures (`naag_rig.js`), Pure-3D VFX Flipbooks (`vfx_sheets.js`), Arabic RTL `captions_v2.js`, & Classic Remotion Roblox API |
+| [./references/effects.md](./references/effects.md) | Complete 40-shot Aura VFX Encyclopedia + 5-Layer Fractal Lightning Harness + `X` helpers + Pure-3D Volumetric VFX Rule |
+| [./references/sound.md](./references/sound.md) | Voice prep (`voice.mjs`/`arabic_words_v2.py`/`tighten_voice_v2.py`), Zero-Dropout `song_v2.mjs` + Quiet-SFX `sound_v2.mjs` + `auto_sync_markers.mjs`, `-14 LUFS` / `-1.01 dBTP` & `finish_fast.mjs` |
+| [./references/checklist-45.md](./references/checklist-45.md) | Full 45-Point Quality Checklist + Typical Faults + Windows GPU Tiers + `check_v2.mjs` & `/rea-video` QA Gate |

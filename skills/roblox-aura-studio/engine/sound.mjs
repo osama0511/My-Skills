@@ -19,7 +19,7 @@ const S={
  rumble:o=>low(noise(o.len??2.5,(t,u)=>swell(t,pow(u,.5))),130,1.0),
  whoosh:o=>band(noise(o.len??.6,(t,u)=>swell(t,u)),u=>300+2600*sin(PI*u)**2,.8),
  riser:o=>sum([band(noise(o.len??1.2,(t,u)=>u*u*(u<.985?1:0)),u=>400+5200*u*u,1.4)],[tone(o.len??1.2,(t,u)=>120+520*u*u,(t,u)=>.35*u*u*(u<.985?1:0))]),
- wind:o=>band(noise(o.len??4,(t,u)=>min(1,u*5,(1-u)*4)*(.7+.3*sin(t*2.1)*sin(t*.9+1))),u=>520+240*sin(u*9),.7),
+ wind:o=>low(noise(o.len??4,(t,u)=>min(1,u*4,(1-u)*4)*.65),280,.6),
  fire:o=>sum([low(noise(o.len??3,(t,u)=>min(1,u*8,(1-u)*5)*(.6+.4*abs(sin(t*7.3)*sin(t*3.1)))),420)],[crackle(o.len??3,28),.5]),
  crack:()=>sum([high(noise(.22,t=>exp(-t/.018)+.5*exp(-abs(t-.06)/.006)+.35*exp(-abs(t-.11)/.005)),1500)],[tone(.15,t=>180*exp(-t*12),dec(.04)),.5]),
  glass:()=>sum(...Array.from({length:22},(_,i)=>[tone(.5,2200+5200*abs(rn()),dec(.05+.1*abs(rn()))),.25+.3*abs(rn()),i*.022*abs(rn())+i*.012]),[high(noise(.2,dec(.03)),5000),.6]),
