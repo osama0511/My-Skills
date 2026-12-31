@@ -24,142 +24,142 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 export const V6_LIGHTING_MOODS = {
   golden_village: {
     interiorMode: false,
-    zenith: 0x3b6ea5,
-    midSky: 0x99b8d4,
-    horizon: 0xffc684,
-    lowerHaze: 0xe6ad7c,
-    deepBelow: 0x3d333c,
-    sunColor: 0xffcf88,       // 3300K Rich Golden Dawn Key (never #FFFFFF!)
-    sunPos: [20, 15, 13],     // ~32° 3/4 raking key carving stone & plaster relief
-    sunIntensity: 1.95,       // Sculptural warm key (Key/(Fill+Hemi) = 16.25:1!)
-    hemiSky: 0x7a9fd0,        // #7A9FD0 Cool sky shadow bounce
-    hemiGround: 0x5c422c,     // Warm terracotta & sandstone bounce
-    hemiIntensity: 0.06,      // Tightly restrained ambient lift (Fill+Hemi = 0.12)
-    fillColor: 0x7a9fd0,      // #7A9FD0 Cool opposite shadow fill
-    fillPos: [-22, 11, 14],
-    fillIntensity: 0.06,
-    rimColor: 0xffe4ae,       // Warm golden back-rim separating plush silhouette
+    zenith: 0x3b86d6,
+    midSky: 0x8cc9f5,
+    horizon: 0xfff0d4,
+    lowerHaze: 0xf2dec2,
+    deepBelow: 0x5c5358,
+    sunColor: 0xfff0cc,       // Bright warm sunny daylight (NOT sunset/evening amber!)
+    sunPos: [20, 16, 15],     // Crisp 34° sunlit 3/4 key
+    sunIntensity: 2.75,       // Bright Pixar daylight key (Key/(Fill+Hemi) = 3.53:1 — sunlit & sculptural!)
+    hemiSky: 0x9ecaff,        // Luminous cerulean sky bounce keeping shadow sides fresh & airy
+    hemiGround: 0xd4b28a,     // Warm sunlit sandstone bounce
+    hemiIntensity: 0.48,
+    fillColor: 0x96c2f5,      // Clean cool-blue opposite sky fill
+    fillPos: [-22, 12, 15],
+    fillIntensity: 0.30,
+    rimColor: 0xfff1cc,       // Crisp warm sunlight rim separating plush silhouette
     rimPos: [-16, 15, -20],
-    rimIntensity: 1.45,
-    goboIntensity: 2.35,      // Lush dappled olive canopy without ACES beige blowout
-    goboColor: 0xffd28a,
-    fogColor: 0xe8c4a0,
-    fogNear: 22,              // 0% hero haze (d <= 20), 35-55% warm aerial lift on BG!
-    fogFar: 74,
-    exposure: 0.94,
-    envIntensity: 0.48,
-    puppetEmissiveScale: 0.28,
-    bloomStrength: 0.13,
-    bloomThreshold: 0.90,
-    gradeWarmth: 0.045,
-    gradeShadowCool: 0.055,
-    vignetteStrength: 0.22,
+    rimIntensity: 1.25,
+    goboIntensity: 1.35,      // Subtle dappled sunlit canopy (never darkens scene into dusk!)
+    goboColor: 0xfff2d2,
+    fogColor: 0xf2e3cc,
+    fogNear: 26,              // 0% hero haze (d <= 24), airy sunlit aerial depth on BG
+    fogFar: 84,
+    exposure: 1.12,
+    envIntensity: 0.62,
+    puppetEmissiveScale: 0.42,
+    bloomStrength: 0.10,
+    bloomThreshold: 0.92,
+    gradeWarmth: 0.025,
+    gradeShadowCool: 0.032,
+    vignetteStrength: 0.10,
     grainStrength: 0.004,
     grade: {
-      shadowTint: [0.88, 0.94, 1.06],
-      highlightTint: [1.06, 1.01, 0.93],
-      contrast: 1.08,
+      shadowTint: [0.94, 0.97, 1.04],
+      highlightTint: [1.04, 1.01, 0.96],
+      contrast: 1.05,
       saturation: 1.06,
-      exposure: 0.94,
-      vignette: 0.22,
+      exposure: 1.12,
+      vignette: 0.10,
       grain: 0.004,
     },
-    envWarm: [2.4, 1.88, 1.28],
-    envCool: [0.85, 1.15, 1.68],
+    envWarm: [2.6, 2.25, 1.75],
+    envCool: [1.15, 1.48, 1.95],
   },
   morning_sunlit: {
     interiorMode: false,
-    zenith: 0x4c8cc8,
-    midSky: 0x96c8ed,
-    horizon: 0xf7ecd7,
-    lowerHaze: 0xd9e3ea,
-    deepBelow: 0x4c6882,
-    sunColor: 0xffe8be,       // #FFE8BE Warm morning sun split
-    sunPos: [24, 14.6, 18],   // ~26.0° raking elevation (zero harsh hat/bangs forehead shadows!)
-    sunIntensity: 2.05,       // Crisp sculptural key (Key/(Fill+Hemi) = 10.25:1!)
-    hemiSky: 0x7ca4d8,        // #7CA4D8 Cool sky shadow fill
-    hemiGround: 0x6b5844,
-    hemiIntensity: 0.11,      // Ambient lift cut >70% vs flat daylight wash
-    fillColor: 0x7ca4d8,      // #7CA4D8 Cool opposite shadow bounce
+    zenith: 0x4594e0,
+    midSky: 0x9ed4f7,
+    horizon: 0xfcf4e3,
+    lowerHaze: 0xe6eef4,
+    deepBelow: 0x5c7892,
+    sunColor: 0xfff6e0,       // Crisp clear morning sunshine
+    sunPos: [24, 15.5, 18],   // ~27° raking morning sun (clean modeling, zero harsh overhead face shadow)
+    sunIntensity: 2.85,       // Bright joyful daylight (Key/(Fill+Hemi) = 3.31:1)
+    hemiSky: 0xb2daff,        // Airy sky bounce
+    hemiGround: 0xc9b8a3,
+    hemiIntensity: 0.54,
+    fillColor: 0x9ec8f5,      // Luminous cool opposite sky fill
     fillPos: [-24, 13, 18],
-    fillIntensity: 0.09,
-    rimColor: 0xfff3de,
+    fillIntensity: 0.32,
+    rimColor: 0xfff8ea,
     rimPos: [-18, 16, -22],
-    rimIntensity: 1.30,
-    goboIntensity: 2.10,
-    goboColor: 0xffefd0,
-    fogColor: 0xe6edf2,
-    fogNear: 25,
-    fogFar: 82,
-    exposure: 0.90,
-    envIntensity: 0.45,
-    puppetEmissiveScale: 0.25,
-    bloomStrength: 0.09,
-    bloomThreshold: 0.92,
-    gradeWarmth: 0.028,
-    gradeShadowCool: 0.048,
-    vignetteStrength: 0.19,
+    rimIntensity: 1.20,
+    goboIntensity: 1.25,
+    goboColor: 0xfff6e2,
+    fogColor: 0xedf3f7,
+    fogNear: 28,
+    fogFar: 88,
+    exposure: 1.15,
+    envIntensity: 0.65,
+    puppetEmissiveScale: 0.44,
+    bloomStrength: 0.08,
+    bloomThreshold: 0.93,
+    gradeWarmth: 0.018,
+    gradeShadowCool: 0.030,
+    vignetteStrength: 0.09,
     grainStrength: 0.004,
     grade: {
-      shadowTint: [0.89, 0.95, 1.07],
-      highlightTint: [1.04, 1.01, 0.95],
-      contrast: 1.07,
+      shadowTint: [0.95, 0.98, 1.04],
+      highlightTint: [1.03, 1.01, 0.97],
+      contrast: 1.04,
       saturation: 1.05,
-      exposure: 0.90,
-      vignette: 0.19,
+      exposure: 1.15,
+      vignette: 0.09,
       grain: 0.004,
     },
-    envWarm: [2.1, 1.92, 1.62],
-    envCool: [0.92, 1.24, 1.68],
+    envWarm: [2.5, 2.35, 2.05],
+    envCool: [1.20, 1.52, 1.98],
   },
   cozy_hearth_interior: {
-    interiorMode: true,       // True shadow-sealed interior mode: zero outdoor sky/gobo/PMREM ceiling leak!
-    zenith: 0x16121a,
-    midSky: 0x241c20,
-    horizon: 0x452b1d,
-    lowerHaze: 0x2b1b14,
-    deepBelow: 0x120d0c,
-    sunColor: 0xffaa52,       // Outdoor sun disabled in interiorMode (interiorKeyLight drives hero shadows!)
+    interiorMode: true,       // True shadow-sealed interior mode: zero outdoor sky/gobo ceiling leak!
+    zenith: 0x241d28,
+    midSky: 0x382a2d,
+    horizon: 0x63402c,
+    lowerHaze: 0x452e22,
+    deepBelow: 0x1e1614,
+    sunColor: 0xffd59c,       // Outdoor sun disabled in interiorMode (interiorKeyLight drives hero shadows!)
     sunPos: [9, 7.5, 6],
     sunIntensity: 0.0,
-    interiorKeyColor: 0xffaa52,     // 2600K Warm amber hearth/lamp shadow-casting key
-    interiorKeyPos: [2.4, 3.4, 2.2], // Inside enclosed room ceiling bounds (avoid roof self-occlusion!)
+    interiorKeyColor: 0xffd59c,     // Warm bright sunlit/lamp interior key (cozy, NOT dark cellar!)
+    interiorKeyPos: [2.2, 3.6, 2.6], // Inside enclosed room ceiling bounds (avoid roof self-occlusion!)
     interiorKeyTarget: [0, 1.0, 0],
-    interiorKeyIntensity: 2.55,     // Key/(Fill+Hemi) = 7.97:1 — rich contrast while keeping opposite-facing dialogue readable!
-    hemiSky: 0x425285,        // Subtle cool-indigo ceiling bounce (prevents pitch-black opposite faces)
-    hemiGround: 0x6b3d20,     // Warm timber floor bounce
-    hemiIntensity: 0.14,
-    fillColor: 0x5c73ad,      // Soft interior opposite shadow fill
-    fillPos: [-8, 5.5, 8],
-    fillIntensity: 0.18,
-    rimColor: 0xffc070,
+    interiorKeyIntensity: 3.10,     // Key/(Fill+Hemi) = 3.78:1 — cozy warm pools with 100% readable faces!
+    hemiSky: 0x8ea8d4,        // Inviting bounced interior ceiling fill (zero pitch-black faces!)
+    hemiGround: 0xb0794a,     // Warm sunlit wood floor bounce
+    hemiIntensity: 0.46,
+    fillColor: 0x9ab4e0,      // Soft opposite interior wall bounce
+    fillPos: [-7, 4.5, 7],
+    fillIntensity: 0.36,
+    rimColor: 0xffd89e,
     rimPos: [-10, 10, -12],
     rimIntensity: 1.15,
     goboIntensity: 0.0,       // Suppressed outdoor canopy gobo in sealed interior
-    goboColor: 0xffbf74,
-    fogColor: 0x2a1e18,
-    fogNear: 20,
-    fogFar: 58,
-    exposure: 1.02,
-    envIntensity: 0.28,       // Controlled interior reflection without ceiling leak!
-    puppetEmissiveScale: 0.52,
-    bloomStrength: 0.20,
-    bloomThreshold: 0.82,
-    gradeWarmth: 0.065,
-    gradeShadowCool: 0.065,
-    vignetteStrength: 0.30,
+    goboColor: 0xffcf88,
+    fogColor: 0x3d2c22,
+    fogNear: 24,
+    fogFar: 66,
+    exposure: 1.12,
+    envIntensity: 0.45,       // Warm interior reflection without outdoor ceiling leak
+    puppetEmissiveScale: 0.56,
+    bloomStrength: 0.16,
+    bloomThreshold: 0.86,
+    gradeWarmth: 0.042,
+    gradeShadowCool: 0.036,
+    vignetteStrength: 0.14,
     grainStrength: 0.004,
     grade: {
-      shadowTint: [0.82, 0.88, 1.08],
-      highlightTint: [1.09, 0.99, 0.86],
-      contrast: 1.12,
-      saturation: 1.08,
-      exposure: 0.98,
-      vignette: 0.30,
+      shadowTint: [0.91, 0.94, 1.05],
+      highlightTint: [1.06, 1.00, 0.91],
+      contrast: 1.06,
+      saturation: 1.07,
+      exposure: 1.12,
+      vignette: 0.14,
       grain: 0.004,
     },
-    envWarm: [1.45, 0.95, 0.52],
-    envCool: [0.32, 0.42, 0.72],
+    envWarm: [2.05, 1.52, 0.98],
+    envCool: [0.68, 0.84, 1.18],
   },
   twilight_lanterns: {
     interiorMode: false,
@@ -699,10 +699,10 @@ export function setupTactileLightingV6({
     const keyTgt = interiorKeyTarget || m.interiorKeyTarget || [0, 1.0, 0];
     interiorKeyLight = new THREE.SpotLight(
       m.interiorKeyColor ?? m.sunColor,
-      m.interiorKeyIntensity ?? 2.25,
-      28,
-      Math.PI / 2.2,
-      0.55,
+      m.interiorKeyIntensity ?? 3.10,
+      32,
+      Math.PI / 1.75,
+      0.65,
       0.0
     );
     interiorKeyLight.position.set(...keyPos);

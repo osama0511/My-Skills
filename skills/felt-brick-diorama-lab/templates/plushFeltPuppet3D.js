@@ -2439,161 +2439,284 @@ export function createPlushFeltPuppet(options = {}) {
     }
   }
 
-  // --- 360° PARAMETRIC PLUSH HAIR STYLES (Decoupled from Headgear! Visible bare OR peeking under hats!) ---
+  // --- 360° SCULPTED PIXAR / CLAYMATION PLUSH HAIR STYLES ---
+  // Continuous contoured scalp shell (ZERO bald temple gaps, ZERO grape clusters, ZERO Mickey-Mouse side balls!)
+  // + smooth tapered swept ribbon strands + `castShadow = false` on ALL hair meshes (ZERO dark shadows on face!).
   const hasHat = cfg.headgear !== 'none';
   if (cfg.hairStyle && cfg.hairStyle !== 'none') {
     const hairGroup = new THREE.Group();
     hairGroup.name = `HairStyle_${cfg.hairStyle}`;
     headGroup.add(hairGroup);
 
-    const addPuff = (x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), hairMat);
-      m.position.set(x, y, z);
-      m.scale.set(sx, sy, sz);
-      if (rx || ry || rz) m.rotation.set(rx, ry, rz);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      hairGroup.add(m);
-      return m;
+    // Slightly warmer sculpted sheen for rich readable hair curvature even on dark brown/black hair
+    const sculptedHairMat = hairMat.clone();
+    sculptedHairMat.roughness = 0.82;
+    if (sculptedHairMat.sheen !== undefined) {
+      sculptedHairMat.sheen = 0.65;
+      sculptedHairMat.sheenRoughness = 0.55;
+      sculptedHairMat.sheenColor = new THREE.Color(cfg.hairColor || 0x2b1e17).lerp(new THREE.Color(0x8a6b52), 0.32);
+    }
+
+    /**
+     * Builds ONE seamless, thick-edged, 360° contoured scalp cap wrapping temples & nape smoothly
+     * with a clean curved forehead hairline well above eyebrows (ZERO bald gaps, ZERO eye occlusion!).
+     */
+    const createSculptedScalpCap = ({
+      radius = 0.606,
+      scaleX = 1.035,
+      scaleY = 0.995,
+      scaleZ = 1.025,
+      frontArch = 0.27,
+      sideDrop = -0.05,
+      backDrop = -0.24,
+      partX = 0.0,
+      waveAmp = 0.012,
+      waveFreq = 10,
+      flareBottom = 0.0,
+      crownLift = 0.048,
+    } = {}) => {
+      const geo = new THREE.SphereGeometry(radius, 40, 28);
+      const pos = geo.attributes.position;
+      const v = new THREE.Vector3();
+
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        const dir = v.clone().normalize();
+        // Azimuth: 0 = straight ahead (+Z face), +/-PI = straight behind (-Z nape)
+        const az = Math.atan2(dir.x, dir.z);
+        const absAz = Math.abs(az);
+
+        // Smooth piecewise hairline curve yCut(az):
+        //   front (|az| <= 0.68): stays high above eyebrows (frontArch)
+        //   temples (0.68 -> 1.38): sweeps smoothly down in front of ears (sideDrop)
+        //   back (1.38 -> PI): wraps seamlessly down to nape (backDrop)
+        const sTemple = THREE.MathUtils.smoothstep(absAz, 0.58, 1.28);
+        const sBack = THREE.MathUtils.smoothstep(absAz, 1.25, 2.05);
+        let yCut = THREE.MathUtils.lerp(frontArch, sideDrop, sTemple);
+        yCut = THREE.MathUtils.lerp(yCut, backDrop, sBack);
+
+        // Optional subtle side-part forehead lift
+        if (Math.abs(partX) > 0.01 && dir.z > 0.25) {
+          const partDist = Math.abs(dir.x - partX);
+          yCut += Math.exp(-partDist * partDist * 18.0) * 0.045;
+        }
+
+        // Scale to snug chibi head proportion + gentle crown volume
+        let vx = v.x * scaleX;
+        let vy = v.y * scaleY + Math.max(0, dir.y) * crownLift;
+        let vz = v.z * scaleZ;
+
+        // Subtle sculpted plush hair strand grooves across crown & back
+        const topMask = THREE.MathUtils.smoothstep(vy, yCut - 0.04, yCut + 0.18);
+        const strandWave = Math.sin(az * waveFreq + dir.y * 2.2) * waveAmp * topMask;
+        const rXZ = Math.hypot(vx, vz) || 1e-4;
+        vx += (vx / rXZ) * strandWave;
+        vz += (vz / rXZ) * strandWave;
+
+        // Optional soft outward flare near lower rim (for wavy bob)
+        if (flareBottom > 0.001 && absAz > 0.85) {
+          const rimFactor = Math.exp(-Math.pow((vy - yCut) / 0.16, 2));
+          vx += (vx / rXZ) * flareBottom * rimFactor * sTemple;
+          vz += (vz / rXZ) * flareBottom * rimFactor * sTemple;
+        }
+
+        // Tuck lower vertices smoothly INSIDE the head just above yCut -> creates a thick, rounded clay hairline!
+        if (vy < yCut) {
+          const below = yCut - vy;
+          const tuck = Math.min(1.0, below / 0.16);
+          const pullIn = 1.0 - 0.18 * tuck;
+          vx *= pullIn;
+          vz *= pullIn;
+          vy = yCut - Math.min(0.018, below * 0.12);
+        }
+
+        pos.setXYZ(i, vx, vy, vz);
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, sculptedHairMat);
+      mesh.castShadow = false;     // NEVER cast dark hair shadow onto face!
+      mesh.receiveShadow = true;
+      hairGroup.add(mesh);
+      return mesh;
+    };
+
+    /**
+     * Builds a smooth, tapered, ribbon-profile 3D sculpted hair lock along a CatmullRomCurve3!
+     * Looks like Pixar/Laika sculpted clay/plush hair strands (NOT disconnected sphere balls).
+     */
+    const addTaperedStrand = (pts, rBase = 0.085, rTip = 0.018, flatRatio = 0.58, segs = 16, radSegs = 10) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+      const frames = curve.computeFrenetFrames(segs, false);
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const center = curve.getPointAt(u);
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+
+        // Smooth tapered envelope: full rounded root, sleek tapered tip
+        const rootRamp = THREE.MathUtils.smoothstep(u, 0.0, 0.14);
+        const tipFalloff = Math.pow(Math.max(0.001, 1.0 - u), 0.65);
+        const rad = Math.max(0.004, (rTip + (rBase - rTip) * tipFalloff) * (0.35 + 0.65 * rootRamp));
+        const radA = rad * 1.18;
+        const radB = rad * flatRatio;
+
+        for (let j = 0; j <= radSegs; j++) {
+          const theta = (j / radSegs) * Math.PI * 2;
+          const ca = Math.cos(theta) * radA;
+          const sa = Math.sin(theta) * radB;
+          const px = center.x + N.x * ca + B.x * sa;
+          const py = center.y + N.y * ca + B.y * sa;
+          const pz = center.z + N.z * ca + B.z * sa;
+          positions.push(px, py, pz);
+          uvs.push(j / radSegs, u);
+        }
+      }
+      const stride = radSegs + 1;
+      for (let i = 0; i < segs; i++) {
+        for (let j = 0; j < radSegs; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, sculptedHairMat);
+      mesh.castShadow = false;     // NEVER cast dark shadows onto face!
+      mesh.receiveShadow = true;
+      hairGroup.add(mesh);
+      return mesh;
     };
 
     if (cfg.hairStyle === 'curly_tuft') {
-      // Bouncy front bangs clear above brows + temple curls + full back curls (+ crown volume when hatless)
-      const puffs = [
-        [-0.30, 0.39, 0.41, 0.17, 0.11, 0.13],
-        [-0.10, 0.42, 0.43, 0.18, 0.11, 0.13],
-        [ 0.12, 0.41, 0.42, 0.17, 0.11, 0.13],
-        [ 0.32, 0.37, 0.38, 0.16, 0.11, 0.13],
-        [-0.49, 0.18, 0.02, 0.15, 0.21, 0.17],
-        [ 0.49, 0.18, 0.02, 0.15, 0.21, 0.17],
-        [-0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
-        [-0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
-        [ 0.14, -0.06, -0.50, 0.24, 0.28, 0.22],
-        [ 0.38, -0.02, -0.44, 0.22, 0.26, 0.20],
-        [ 0.00, 0.14, -0.52, 0.36, 0.24, 0.22],
-      ];
+      // Stylish soft-wave Pixar quiff (ZERO bald temple gap, ZERO stitch poke-through, ZERO sharp fin!)
       if (!hasHat) {
-        puffs.push(
-          [ 0.00, 0.48,  0.02, 0.48, 0.26, 0.46],
-          [-0.22, 0.56,  0.14, 0.22, 0.18, 0.22],
-          [ 0.14, 0.58,  0.10, 0.24, 0.20, 0.22],
-          [-0.04, 0.62, -0.10, 0.26, 0.19, 0.25],
-          [ 0.26, 0.50, -0.18, 0.24, 0.20, 0.24],
-          [-0.28, 0.49, -0.18, 0.24, 0.20, 0.24]
-        );
+        createSculptedScalpCap({
+          radius: 0.608,
+          frontArch: 0.28,
+          sideDrop: -0.06,
+          backDrop: -0.25,
+          partX: -0.18,
+          waveAmp: 0.012,
+          waveFreq: 12,
+          crownLift: 0.042,
+        });
+        // Soft natural sweeping wavy front/crown locks hugging the head contour smoothly
+        addTaperedStrand([[-0.26, 0.50, 0.12], [-0.12, 0.57, 0.26], [0.08, 0.53, 0.39], [0.26, 0.41, 0.43]], 0.108, 0.024, 0.52);
+        addTaperedStrand([[-0.08, 0.54, 0.02], [0.08, 0.59, 0.18], [0.26, 0.51, 0.33], [0.38, 0.38, 0.36]], 0.104, 0.024, 0.52);
+        addTaperedStrand([[-0.34, 0.43, 0.18], [-0.26, 0.47, 0.34], [-0.10, 0.42, 0.45], [0.06, 0.35, 0.48]], 0.092, 0.022, 0.50);
+        addTaperedStrand([[-0.39, 0.37, 0.20], [-0.39, 0.35, 0.36], [-0.28, 0.30, 0.45]], 0.078, 0.020, 0.50);
+        addTaperedStrand([[ 0.18, 0.52, -0.08], [0.35, 0.47, 0.10], [0.43, 0.36, 0.27], [0.41, 0.27, 0.37]], 0.086, 0.022, 0.52);
+      } else {
+        // Neat peeking fringe & nape when wearing a hat
+        addTaperedStrand([[-0.30, 0.36, 0.34], [-0.14, 0.40, 0.44], [0.04, 0.36, 0.47]], 0.075, 0.02, 0.55);
+        addTaperedStrand([[ 0.06, 0.38, 0.40], [ 0.22, 0.37, 0.41], [0.34, 0.31, 0.36]], 0.075, 0.02, 0.55);
       }
-      for (const p of puffs) addPuff(...p);
+      // Subtle neat temple tapers hugging cheeks cleanly
+      addTaperedStrand([[-0.52, 0.20, 0.06], [-0.54, 0.08, 0.12], [-0.50, -0.04, 0.14]], 0.062, 0.016, 0.52);
+      addTaperedStrand([[ 0.52, 0.20, 0.06], [ 0.54, 0.08, 0.12], [ 0.50, -0.04, 0.14]], 0.062, 0.016, 0.52);
     } else if (cfg.hairStyle === 'parted_neat') {
-      // Smooth contoured wool cap tilted cleanly back above forehead/brows (ZERO eye occlusion!)
+      // Classic Pixar side-parted swept boy hair (100% seamless back & sides, ZERO ear-muff lumps!)
       if (!hasHat) {
-        const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.575, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
-        capDome.scale.set(1.03, 0.96, 0.98);
-        capDome.position.set(0, 0.08, -0.05);
-        capDome.rotation.x = -0.34;
-        capDome.castShadow = true;
-        capDome.receiveShadow = true;
-        hairGroup.add(capDome);
+        createSculptedScalpCap({
+          radius: 0.606,
+          frontArch: 0.27,
+          sideDrop: -0.07,
+          backDrop: -0.25,
+          partX: -0.22,
+          waveAmp: 0.009,
+          waveFreq: 14,
+          crownLift: 0.036,
+        });
       }
-      // Left-swept & right-swept sculpted front locks leaving a clean side part at x = -0.18
-      addPuff(-0.33, 0.36, 0.38, 0.19, 0.11, 0.15, 0, 0,  0.22);
-      addPuff( 0.04, 0.39, 0.42, 0.24, 0.11, 0.14, 0, 0, -0.14);
-      addPuff( 0.28, 0.36, 0.39, 0.20, 0.11, 0.14, 0, 0, -0.26);
-      // Tidy temple sideburns & contoured nape
-      addPuff(-0.50, 0.14,  0.04, 0.13, 0.22, 0.17);
-      addPuff( 0.50, 0.14,  0.04, 0.13, 0.22, 0.17);
-      addPuff( 0.00, 0.02, -0.49, 0.44, 0.34, 0.20);
-      addPuff(-0.34, 0.02, -0.40, 0.22, 0.28, 0.20);
-      addPuff( 0.34, 0.02, -0.40, 0.22, 0.28, 0.20);
+      // Swept right-going front bangs originating cleanly from left side-part (x = -0.22)
+      addTaperedStrand([[-0.22, 0.52, 0.22], [-0.04, 0.49, 0.38], [0.16, 0.42, 0.44], [0.34, 0.33, 0.39]], 0.095, 0.022, 0.50);
+      addTaperedStrand([[-0.18, 0.46, 0.30], [ 0.00, 0.42, 0.44], [0.18, 0.36, 0.46], [0.32, 0.29, 0.40]], 0.082, 0.018, 0.48);
+      // Shorter left-swept lock balancing the side part
+      addTaperedStrand([[-0.24, 0.49, 0.24], [-0.36, 0.43, 0.32], [-0.46, 0.32, 0.28]], 0.082, 0.018, 0.50);
+      // Sleek tapered sideburns hugging head contour (never sticking out!)
+      addTaperedStrand([[-0.53, 0.22, 0.04], [-0.54, 0.09, 0.09], [-0.50, -0.05, 0.11]], 0.058, 0.015, 0.48);
+      addTaperedStrand([[ 0.53, 0.22, 0.04], [ 0.54, 0.09, 0.09], [ 0.50, -0.05, 0.11]], 0.058, 0.015, 0.48);
     } else if (cfg.hairStyle === 'spiky_short') {
-      // Energetic tapered plush wool spikes fanning forward/upward + angled temple & nape spikes
+      // Energetic Pixar/anime sculpted curved crescent tufts (NO rigid straight traffic cones!)
       if (!hasHat) {
-        const baseCap = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.43), hairMat);
-        baseCap.scale.set(1.02, 0.95, 0.97);
-        baseCap.position.set(0, 0.09, -0.05);
-        baseCap.rotation.x = -0.34;
-        baseCap.castShadow = true;
-        hairGroup.add(baseCap);
+        createSculptedScalpCap({
+          radius: 0.605,
+          frontArch: 0.28,
+          sideDrop: -0.05,
+          backDrop: -0.22,
+          waveAmp: 0.011,
+          waveFreq: 12,
+          crownLift: 0.042,
+        });
+        addTaperedStrand([[-0.12, 0.54, 0.12], [-0.04, 0.68, 0.24], [0.06, 0.72, 0.36]], 0.095, 0.014, 0.62);
+        addTaperedStrand([[ 0.08, 0.54, 0.08], [ 0.20, 0.66, 0.18], [0.34, 0.66, 0.28]], 0.090, 0.014, 0.62);
+        addTaperedStrand([[-0.24, 0.50, 0.14], [-0.36, 0.60, 0.24], [-0.42, 0.56, 0.34]], 0.085, 0.014, 0.62);
+        addTaperedStrand([[ 0.00, 0.56, -0.10], [ 0.02, 0.68, -0.24], [0.06, 0.64, -0.40]], 0.092, 0.016, 0.62);
       }
-      const spikeGeo = new THREE.ConeGeometry(0.11, 0.34, 8);
-      const spikes = [
-        // Front lifted spikes clear above brows
-        [-0.24, 0.44, 0.40,  0.55, 0,  0.34, 0.95],
-        [-0.06, 0.49, 0.43,  0.48, 0,  0.08, 1.08],
-        [ 0.14, 0.47, 0.42,  0.52, 0, -0.22, 1.02],
-        [ 0.30, 0.40, 0.35,  0.45, 0, -0.48, 0.88],
-        // Sideburns & rear nape spikes
-        [-0.49, 0.16,  0.02, 0.05, 0,  1.25, 0.80],
-        [ 0.49, 0.16,  0.02, 0.05, 0, -1.25, 0.80],
-        [-0.28, 0.08, -0.48, -1.05, 0,  0.40, 1.05],
-        [ 0.00, 0.06, -0.52, -1.15, 0,  0.00, 1.12],
-        [ 0.28, 0.08, -0.48, -1.05, 0, -0.40, 1.05],
-      ];
-      if (!hasHat) {
-        spikes.push(
-          [ 0.00, 0.62,  0.14,  0.22, 0,  0.05, 1.18],
-          [-0.22, 0.58,  0.00,  0.08, 0,  0.42, 1.08],
-          [ 0.22, 0.58,  0.00,  0.08, 0, -0.42, 1.08],
-          [ 0.00, 0.56, -0.22, -0.45, 0,  0.00, 1.15]
-        );
-      }
-      for (const [sx, sy, sz, rx, ry, rz, sc] of spikes) {
-        const sp = new THREE.Mesh(spikeGeo, hairMat);
-        sp.position.set(sx, sy, sz);
-        sp.rotation.set(rx, ry, rz);
-        sp.scale.setScalar(sc);
-        sp.castShadow = true;
-        hairGroup.add(sp);
-      }
+      addTaperedStrand([[-0.18, 0.42, 0.36], [-0.06, 0.42, 0.47], [0.08, 0.36, 0.49]], 0.078, 0.015, 0.55);
+      addTaperedStrand([[ 0.12, 0.42, 0.36], [ 0.26, 0.40, 0.42], [0.38, 0.32, 0.37]], 0.075, 0.015, 0.55);
     } else if (cfg.hairStyle === 'bob_wavy') {
-      // Soft rounded plush wavy bob framing cheeks cleanly + feathered bangs clear above brows!
+      // Smooth continuous sculpted wavy pageboy bob (ONE sleek bell-curved form, ZERO lumpy side blobs!)
       if (!hasHat) {
-        const bobCrown = new THREE.Mesh(new THREE.SphereGeometry(0.58, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
-        bobCrown.scale.set(1.04, 0.97, 0.99);
-        bobCrown.position.set(0, 0.08, -0.05);
-        bobCrown.rotation.x = -0.34;
-        bobCrown.castShadow = true;
-        hairGroup.add(bobCrown);
+        createSculptedScalpCap({
+          radius: 0.612,
+          scaleX: 1.05,
+          scaleY: 1.01,
+          scaleZ: 1.04,
+          frontArch: 0.27,
+          sideDrop: -0.34,
+          backDrop: -0.38,
+          partX: -0.12,
+          waveAmp: 0.016,
+          waveFreq: 10,
+          flareBottom: 0.055,
+          crownLift: 0.045,
+        });
       }
-      // Gentle bangs clear above brows
-      addPuff(-0.24, 0.39, 0.42, 0.19, 0.11, 0.13, 0, 0,  0.12);
-      addPuff( 0.00, 0.41, 0.44, 0.20, 0.11, 0.13);
-      addPuff( 0.24, 0.39, 0.42, 0.19, 0.11, 0.13, 0, 0, -0.12);
-      // Curved cheek-framing side curtains + full wavy lower bob
-      for (const s of [-1, 1]) {
-        addPuff(s * 0.54,  0.14,  0.08, 0.15, 0.24, 0.18, 0, 0, -s * 0.10);
-        addPuff(s * 0.55, -0.14,  0.02, 0.17, 0.26, 0.21, 0, 0,  s * 0.14);
-        addPuff(s * 0.46, -0.34, -0.14, 0.20, 0.22, 0.22, 0, 0,  s * 0.24);
-      }
-      addPuff(-0.28, -0.12, -0.48, 0.26, 0.38, 0.22);
-      addPuff( 0.00, -0.14, -0.52, 0.30, 0.40, 0.22);
-      addPuff( 0.28, -0.12, -0.48, 0.26, 0.38, 0.22);
+      // Soft arched bangs framing forehead cleanly above eyebrows
+      addTaperedStrand([[-0.14, 0.48, 0.30], [ 0.04, 0.43, 0.45], [0.22, 0.37, 0.46], [0.36, 0.29, 0.39]], 0.088, 0.020, 0.48);
+      addTaperedStrand([[-0.16, 0.47, 0.30], [-0.30, 0.40, 0.41], [-0.42, 0.30, 0.35]], 0.084, 0.020, 0.48);
+      // Graceful cheek-framing tapered front curls blending seamlessly into the bob shell
+      addTaperedStrand([[-0.48, 0.24, 0.22], [-0.54, 0.02, 0.20], [-0.52, -0.22, 0.14], [-0.44, -0.34, 0.16]], 0.075, 0.022, 0.54);
+      addTaperedStrand([[ 0.48, 0.24, 0.22], [ 0.54, 0.02, 0.20], [ 0.52, -0.22, 0.14], [ 0.44, -0.34, 0.16]], 0.075, 0.022, 0.54);
     } else if (cfg.hairStyle === 'braided_bun') {
-      // Smooth pulled-back wool hairline + delicate face-framing side wisps + rear braided wool bun + brass tie!
+      // Sleek pulled-back sculpted wool cap + graceful face-framing swoops + neat rear braided bun!
       if (!hasHat) {
-        const smoothCap = new THREE.Mesh(new THREE.SphereGeometry(0.57, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
-        smoothCap.scale.set(1.03, 0.96, 0.98);
-        smoothCap.position.set(0, 0.08, -0.05);
-        smoothCap.rotation.x = -0.34;
-        smoothCap.castShadow = true;
-        hairGroup.add(smoothCap);
+        createSculptedScalpCap({
+          radius: 0.605,
+          frontArch: 0.27,
+          sideDrop: -0.06,
+          backDrop: -0.24,
+          waveAmp: 0.008,
+          waveFreq: 16,
+          crownLift: 0.032,
+        });
       }
-      addPuff(-0.22, 0.38, 0.40, 0.18, 0.10, 0.12, 0, 0,  0.22);
-      addPuff( 0.22, 0.38, 0.40, 0.18, 0.10, 0.12, 0, 0, -0.22);
-      addPuff(-0.48, 0.14, 0.04, 0.12, 0.20, 0.15);
-      addPuff( 0.48, 0.14, 0.04, 0.12, 0.20, 0.15);
-      addPuff( 0.00, 0.04, -0.48, 0.42, 0.34, 0.18);
-      // Sculpted plush rear braided bun (visible cleanly even beneath a tilted cap!)
-      const bunY = hasHat ? 0.04 : 0.22;
+      addTaperedStrand([[ 0.00, 0.48, 0.30], [-0.20, 0.42, 0.41], [-0.40, 0.30, 0.30]], 0.078, 0.018, 0.48);
+      addTaperedStrand([[ 0.00, 0.48, 0.30], [ 0.20, 0.42, 0.41], [ 0.40, 0.30, 0.30]], 0.078, 0.018, 0.48);
+      const bunY = hasHat ? 0.04 : 0.20;
       const bunZ = hasHat ? -0.60 : -0.58;
-      const bunCore = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14), hairMat);
+      const bunCore = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 16), sculptedHairMat);
       bunCore.position.set(0, bunY, bunZ);
       bunCore.scale.set(1.06, 0.96, 0.92);
-      bunCore.castShadow = true;
-      const braidRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.068, 10, 20), hairMat);
-      braidRing.position.set(0, bunY, bunZ + 0.07);
-      braidRing.castShadow = true;
-      const tieRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.024, 8, 18), brassMat);
-      tieRing.position.set(0, bunY, bunZ + 0.12);
+      bunCore.castShadow = false;
+      bunCore.receiveShadow = true;
+      const braidRing = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.062, 12, 24), sculptedHairMat);
+      braidRing.position.set(0, bunY, bunZ + 0.065);
+      braidRing.castShadow = false;
+      const tieRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.022, 8, 20), brassMat);
+      tieRing.position.set(0, bunY, bunZ + 0.115);
+      tieRing.castShadow = false;
       hairGroup.add(bunCore, braidRing, tieRing);
     }
   }
