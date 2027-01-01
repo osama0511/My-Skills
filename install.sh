@@ -29,7 +29,7 @@ done
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_SRC="$REPO_ROOT/skills"
-SKILL_NAMES=("roblox-aura-studio" "roblox-animations" "roblox-thumbnails" "rea-video" "style-short" "toon-video-studio" "3d-scene-life" "camera-choreography" "felt-chibi-characters" "felt-brick-diorama-lab" "threejs-scene-director" "ytb-research" "youtube-agent" "gsap-skills" "hyperframes" "openmontage" "plan-critique" "My Best Practice" "My Past Experiments")
+SKILL_NAMES=("roblox-aura-studio" "roblox-animations" "roblox-thumbnails" "intelfy-vfx" "rea-video" "style-short" "toon-video-studio" "3d-scene-life" "camera-choreography" "felt-chibi-characters" "felt-brick-diorama-lab" "threejs-scene-director" "ytb-research" "youtube-agent" "gsap-skills" "hyperframes" "openmontage" "plan-critique" "My Best Practice" "My Past Experiments")
 
 step() { printf "\n==> %s\n" "$1"; }
 ok()   { printf "  [OK] %s\n" "$1"; }
@@ -146,6 +146,7 @@ Installation complete! Start a new chat and use slash commands:
   /roblox-aura-studio  - V8.0 Windows Live 3D Cinema Roblox & Aura VFX Studio
   /roblox-animations   - 846 NAAG Studio R6/R15 & 21 rigged creature animations
   /roblox-thumbnails   - Top Roblox thumbnails niche research & cover design
+  /intelfy-vfx         - 6,100 NAAG Studio Roblox VFX & 5,000 pure-3D flipbooks
   /ytb-research       - Discover YouTube/Reels outliers, build Hook rubrics & write scripts
   /youtube-agent      - 11 zero-API-key YouTube ops (hookscore, title lint, retention, EDL)
   /rea-video          - Reverse-engineer any video or channel
