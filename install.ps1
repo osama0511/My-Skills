@@ -42,6 +42,8 @@ $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SkillsSrc = Join-Path $RepoRoot "skills"
 $SkillNames = @(
     "roblox-aura-studio",
+    "roblox-animations",
+    "roblox-thumbnails",
     "rea-video",
     "style-short",
     "toon-video-studio",
@@ -182,6 +184,9 @@ if (-not $SkipPython) {
 
 Write-Host "`n================================================================" -ForegroundColor Green
 Write-Host "Installation complete! Restart or start a new chat and use:" -ForegroundColor Green
+Write-Host "  /roblox-aura-studio  - V8.0 Windows Live 3D Cinema Roblox & Aura VFX Studio" -ForegroundColor White
+Write-Host "  /roblox-animations   - 846 NAAG Studio R6/R15 & 21 rigged creature animations" -ForegroundColor White
+Write-Host "  /roblox-thumbnails   - Top Roblox thumbnails niche research & cover design" -ForegroundColor White
 Write-Host "  /ytb-research       - Discover YouTube/Reels outliers, build Hook rubrics & write scripts" -ForegroundColor White
 Write-Host "  /youtube-agent      - 11 zero-API-key YouTube ops (hookscore, title lint, retention, EDL)" -ForegroundColor White
 Write-Host "  /rea-video          - Reverse-engineer any video or channel" -ForegroundColor White
