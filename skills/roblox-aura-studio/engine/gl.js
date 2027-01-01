@@ -157,7 +157,7 @@ void main(){
 #endif
   oC=vec4(1);return;}
  vec3 V=normalize(cameraPosition-vP);S s;s.a=cA;s.e=vec3(0);s.r=.6;s.m=0.;s.w=0.;s.sh=0.;s.f0=.04;s.sss=vec3(1);s.n=normalize(vN);vec3 o=vO,on=normalize(vON);float fk=1.;
- if(uSil>.5){float dCam=length(vP-cameraPosition);float rim=pow(1.-sat(abs(dot(normalize(vN),V))),2.2);float inv=step(1.5,uSil);float isHero=smoothstep(24.,15.,dCam)*step(.45,vP.y);vec3 bgC=mix(vec3(.02),vec3(.96),inv);vec3 fgC=mix(vec3(.98),vec3(.03),inv);vec3 base=mix(bgC,fgC,isHero);vec3 edge=vec3(.28,1.35,3.6)*rim*isHero*1.8;oC=vec4(base+edge,1);return;}
+ if(uSil>.5){float dCam=length(vP-cameraPosition);float rim=pow(1.-sat(abs(dot(normalize(vN),V))),2.2);float inv=step(1.5,uSil);float dis=sat(uSil-2.0);float isHero=smoothstep(26.,15.,dCam)*step(.35,vP.y);float burn=0.;if(dis>.005&&isHero>.2){float dn=vn(vP*1.6-vec3(uTime*2.0,0.,0.))*.65+vn(vP*4.5)*.35;float cut=dis*1.16-.05;if(dn<cut)discard;burn=smoothstep(cut+.12,cut,dn);}vec3 bgC=mix(vec3(.02),vec3(.96),inv);vec3 fgC=mix(vec3(.98),vec3(.012),inv);vec3 base=mix(bgC,fgC,isHero);vec3 edge=vec3(.08,.78,3.6)*(rim*1.65+burn*1.85)*isHero;oC=vec4(base+edge,1);return;}
 #if MAT==1 // knit
  {float k=knitH(o);vec3 g=GRAD(knitH,o,.014);on=bumpO(on,g,.032);s.n=normalize(mat3(modelMatrix)*on);
   vec3 b=cA;if(uE.w>0.){vec2 q=abs(o.xy-uE.xy-vec2(0,.04*sin(o.x*4.)))-uE.zw;if(max(q.x,q.y)<0.&&o.z>0.)b=cB*(max(q.x,q.y)>-.05?.75:1.);}
