@@ -23,7 +23,7 @@ import { ffmpeg, browser, gpuArgs, WORKSPACE_ROOT } from "./tools.mjs";
 const PR_DIR = path.dirname(fileURLToPath(import.meta.url));
 const AURA_ROOT = PR_DIR;
 const FILM_WS_JS = path.join(PR_DIR, "film_ws.js");
-const FILM_WS_HTML = `<!doctype html><meta charset=utf8><body style="margin:0;background:#000"><script type="module" src="/_ws/film_ws.js"></script>`;
+const FILM_WS_HTML = `<!doctype html><meta charset=utf8><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><body style="margin:0;background:#000"><script type="module" src="/_ws/film_ws.js"></script>`;
 
 // ---- Parse CLI flags cleanly (PowerShell 5.1, CMD & Bash compatible) ----
 const BOOL_FLAGS = new Set([
@@ -93,6 +93,9 @@ const MT = {
   ".otf": "font/otf",
   ".woff2": "font/woff2",
   ".bin": "application/octet-stream",
+  ".gltf": "model/gltf+json",
+  ".glb": "model/gltf-binary",
+  ".bvh": "text/plain; charset=utf-8",
 };
 
 const FPS = Number(flags.fps ?? process.env.FPS ?? 24);

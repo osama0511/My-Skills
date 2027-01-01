@@ -1,10 +1,60 @@
-// cinema_camera.js — V7.1 Biome-Agnostic Fast Viral 360° Cinema Camera Director + Zero-GPU Math Auditor
-// Adapted directly from felt-brick-diorama-lab (cameraDirectorUniversal.js + cameraDirectorV63.js + cameraCheckV63.js + universalBiomeKit.js)
+// cinema_camera.js — V9 3-Engine Cinema Camera Suite (Engine A: VIRAL_CUTS, Engine B: ONER_SMOOTH, Engine C: ONER_WHIP_RAMP)
+// + Zero-GPU Math, Speed-Ceiling & 3D NDC Frustum Framing Auditor!
 // Works seamlessly inside BOTH Browser WebGL2 (aura/film.js) AND Pure Node.js Zero-GPU Preflight Audit!
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (x) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
 const smoother = (x) => { const u = clamp01(x); return u * u * u * (u * (u * 6 - 15) + 10); };
+
+/** Bounded Speed-Ramp: snappy acceleration without expo_in_out's 1500 px/f dizzy spikes or edge freeze (ERR-26). */
+export const boundedRamp = (t0, t1, x, sharpness = 0.68) => {
+  const u = clamp01((x - t0) / Math.max(1e-4, t1 - t0));
+  const cubic = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  return (1 - sharpness) * u + sharpness * cubic;
+};
+
+/** Deterministic decaying camera shake strictly localized to impact hits (ERR-26: keep <= 6% of film!). */
+export function impactShake(t, hitT, dur = 0.20, amp = 0.45) {
+  const dt = t - hitT;
+  if (dt < 0 || dt >= dur) return [0, 0, 0, 0];
+  const decay = (1 - dt / dur) * (1 - dt / dur);
+  return [
+    Math.sin(t * 56) * amp * decay,
+    Math.cos(t * 68) * amp * 0.65 * decay,
+    Math.sin(t * 44) * amp * 0.25 * decay,
+    Math.sin(t * 50) * 1.4 * decay,
+  ];
+}
+
+/** Exact geometric midpoint keeping TWO subjects (e.g. Hero + Boss Dragon) framed together inside 9:16 portrait! */
+export function duelAnchor(posA, posB, weightB = 0.45, yOffsetA = 8.5, yOffsetB = 0) {
+  const a = toArr(posA);
+  const b = toArr(posB);
+  return [
+    lerp(a[0], b[0], weightB),
+    lerp(a[1] + yOffsetA, b[1] + yOffsetB, weightB),
+    lerp(a[2], b[2], weightB),
+  ];
+}
+
+/** Pure-JS 3D perspective projection to Normalized Device Coordinates [-1, +1] for Zero-GPU framing verification! */
+export function projectNDC(worldPt, cam, aspect = 9 / 16) {
+  const p = [cam.pos.x, cam.pos.y, cam.pos.z];
+  const t = [cam.target.x, cam.target.y, cam.target.z];
+  const w = toArr(worldPt);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const fwd = norm(sub3(t, p));
+  const right = norm(cross(fwd, [0, 1, 0]));
+  const up = cross(right, fwd);
+  const rel = sub3(w, p);
+  const zCam = dot(rel, fwd);
+  if (zCam <= 0.1) return { x: 99, y: 99, z: zCam, inFront: false };
+  const tanHalfY = Math.tan((cam.fov * Math.PI) / 360);
+  const tanHalfX = tanHalfY * aspect;
+  return { x: dot(rel, right) / (zCam * tanHalfX), y: dot(rel, up) / (zCam * tanHalfY), z: zCam, inFront: true };
+}
 
 export const CURVES = {
   linear: (t) => clamp01(t),
@@ -141,6 +191,147 @@ export function createViralCameraDirector(beats) {
   }
 
   return { beats, evaluate, getTransitionAudioMarkers };
+}
+
+/**
+ * ENGINE A (`VIRAL_CUTS`): Fast multi-angle cuts (`1.0–2.0s` beats) with Vector Law, 0.5x Ultra-Wide,
+ * 180° Hero Reverse Reveals, Telephoto Snap-Zoom, Top-Down 90° / Worm's-Eye, & 48ms Hit-Stop.
+ * Pick Engine A for: combat clashes, 0-5s hooks, dialogue/reaction ping-pong, twists & staccato climaxes.
+ */
+export function createCameraEngineA(beats) {
+  return createViralCameraDirector(beats);
+}
+
+/**
+ * ENGINE B (`ONER_SMOOTH` — User's Favorite Smooth 360° One-Take!):
+ * ZERO hard cuts. One silky C2 smootherstep continuous 360° Polar Orbit + Crane Boom + gentle focal breathe,
+ * keeping target(s) locked cleanly inside 9:16 frame (`roll <= 3.5°`).
+ * Pick Engine B for: epic hero entrances, grand world showcases, uninterrupted duel/chase orbits, aura awakenings.
+ */
+export function createCameraEngineB({
+  duration = 4.0,
+  anchorFn,
+  focusFn = null,
+  fromAzimDeg = -18,
+  toAzimDeg = -165,
+  radX = 32,
+  radZ = 44,
+  baseY = 16,
+  peakY = 23,
+  endY = 12,
+  peakFrac = 0.62,
+  focalRange = [22, 30, 21],
+  rollAmp = 3.0,
+  xClamp = 36,
+  hitT = -1,
+  beatId = "B_onetake_smooth",
+} = {}) {
+  return {
+    engine: "B_ONER_SMOOTH",
+    beats: [{ id: beatId, start: 0, end: duration, compass: "ONER_360_SMOOTH" }],
+    evaluate(t, ctx) {
+      const u = clamp01(t / Math.max(0.05, duration));
+      const orbU = 0.35 * u + 0.65 * smoother(u);
+      const azRad = (lerp(fromAzimDeg, toAzimDeg, orbU) * Math.PI) / 180;
+      const anchor = toArr(anchorFn(t, ctx));
+      const focusPt = focusFn ? toArr(focusFn(t, ctx)) : anchor;
+
+      const riseU = smoother(clamp01(u / Math.max(0.1, peakFrac)));
+      const fallU = smoother(clamp01((u - peakFrac) / Math.max(0.1, 1 - peakFrac)));
+      const yBase = lerp(baseY, peakY, riseU) - lerp(0, peakY - endY, fallU);
+      const [sx, sy, sz, sr] = hitT >= 0 ? impactShake(t, hitT, 0.18, 0.32) : [0, 0, 0, 0];
+
+      const camX = Math.max(-xClamp, Math.min(xClamp, anchor[0] + Math.sin(azRad) * radX)) + sx;
+      const camY = Math.max(4.5, yBase) + sy;
+      const camZ = anchor[2] + Math.cos(azRad) * (radZ + fallU * 4.0) + sz;
+      const focalMm = lerp(focalRange[0], focalRange[1], riseU) - lerp(0, focalRange[1] - focalRange[2], fallU);
+      const rollDeg = Math.sin(u * Math.PI * 2) * rollAmp + sr * 0.5;
+
+      const compassDir = u > 0.66 ? "ONER_FINISH" : u > 0.33 ? "ONER_ORBIT" : "ONER_ENTRY";
+      return makeCamState({
+        pos: [camX, camY, camZ],
+        target: anchor,
+        focalMm,
+        rollDeg,
+        ap: 0.03,
+        focusPoint: focusPt,
+        beatId,
+        compassDir,
+      });
+    },
+    getTransitionAudioMarkers() { return []; },
+  };
+}
+
+/**
+ * ENGINE C (`ONER_WHIP_RAMP` — High-Adrenaline Bounded Speed-Ramp One-Take!):
+ * ZERO hard cuts, but visually distinct from Engine B: alternates slow-tension lock-on -> explosive bounded
+ * Whip-Sweep (`Dutch Roll ±6°`) -> `back_out_punch` Snap-Zoom (`0.5x -> telephoto`) -> rapid `0.5x` Recoil Pull-Back,
+ * strictly Speed-Ceiling safe (NEVER spikes into dizzy blur!).
+ * Pick Engine C for: high-adrenaline chases, power-up speed-ramps, battlefield sweeps & phonk beat-drop rushes.
+ */
+export function createCameraEngineC({
+  duration = 3.5,
+  anchorFn,
+  focusFn = null,
+  fromAzimDeg = -14,
+  whipDeltaDeg = -85,
+  craneDeltaDeg = -25,
+  recoilDeltaDeg = -45,
+  radX = 32,
+  radZ = 44,
+  startY = 19,
+  lowY = 11.5,
+  peakY = 23.5,
+  endY = 12,
+  wideFocalMm = 19,
+  snapFocalMm = 44,
+  rollAmp = 5.8,
+  xClamp = 36,
+  hitT = -1,
+  beatId = "C_onetake_whip_ramp",
+} = {}) {
+  return {
+    engine: "C_ONER_WHIP_RAMP",
+    beats: [{ id: beatId, start: 0, end: duration, compass: "ONER_WHIP_RAMP" }],
+    evaluate(t, ctx) {
+      const u = clamp01(t / Math.max(0.05, duration));
+      const anchor = toArr(anchorFn(t, ctx));
+      const focusPt = focusFn ? toArr(focusFn(t, ctx)) : anchor;
+
+      const initPush = 0.50 * clamp01(u / 0.20) + 0.50 * CURVES.out_cubic(clamp01(u / 0.20));
+      const wWhip = boundedRamp(0.18, 0.48, u, 0.78);
+      const wCrane = boundedRamp(0.45, 0.68, u, 0.72);
+      const zPunch = CURVES.back_out_punch(clamp01((u - 0.44) / 0.24));
+      const wRecoil = boundedRamp(0.68, 0.98, u, 0.75);
+
+      const azDeg = fromAzimDeg - 6 * initPush + whipDeltaDeg * wWhip + craneDeltaDeg * wCrane + recoilDeltaDeg * wRecoil;
+      const azRad = (azDeg * Math.PI) / 180;
+      const rX = radX - 2.0 * initPush + Math.sin(wWhip * Math.PI) * 3.0 + wRecoil * 3.5;
+      const rZ = radZ - 4.0 * initPush + Math.sin(wWhip * Math.PI) * 3.0 + wRecoil * 7.5;
+      const yBase = lerp(startY, lowY, initPush) + (peakY - lowY) * wCrane - (peakY - endY) * wRecoil;
+      const [sx, sy, sz, sr] = hitT >= 0 ? impactShake(t, hitT, 0.20, 0.45) : [0, 0, 0, 0];
+
+      const camX = Math.max(-xClamp, Math.min(xClamp, anchor[0] + Math.sin(azRad) * rX)) + sx;
+      const camY = Math.max(4.5, yBase) + sy;
+      const camZ = anchor[2] + Math.cos(azRad) * rZ + sz;
+      const focalMm = wideFocalMm + 2.0 * initPush + (snapFocalMm - wideFocalMm - 2.0) * zPunch - (snapFocalMm - wideFocalMm) * wRecoil;
+      const rollDeg = Math.sin(wWhip * Math.PI) * rollAmp - Math.sin(wCrane * Math.PI) * (rollAmp * 0.75) + Math.sin(wRecoil * Math.PI) * (rollAmp * 0.85) + sr;
+
+      const compassDir = u > 0.70 ? "WHIP_RECOIL_05X" : u > 0.44 ? "WHIP_SNAP_ZOOM" : u > 0.22 ? "WHIP_SWEEP" : "WHIP_05X_ENTRY";
+      return makeCamState({
+        pos: [camX, camY, camZ],
+        target: anchor,
+        focalMm,
+        rollDeg,
+        ap: 0.03,
+        focusPoint: focusPt,
+        beatId,
+        compassDir,
+      });
+    },
+    getTransitionAudioMarkers() { return []; },
+  };
 }
 
 /**

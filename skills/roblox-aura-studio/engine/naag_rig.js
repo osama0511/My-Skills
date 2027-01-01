@@ -891,4 +891,20 @@ export class AuraNaagCreature {
     const rm = this.partMeshes.get(this.rootPartId);
     if (rm) rm.matrix.copy(rootM);
   }
+
+  /** Return exact live 3D world-space [x, y, z] of any named rig part (e.g. "Jaw", "Head", "LeftWing3") after pose(). */
+  getPartWorldPos(partName, localOffset = [0, 0, 0]) {
+    this.root.updateMatrixWorld(true);
+    for (const [id, name] of this.partNames.entries()) {
+      if (name === partName) {
+        const mesh = this.partMeshes.get(id);
+        if (mesh) {
+          const v = V3(localOffset[0], localOffset[1], localOffset[2]);
+          v.applyMatrix4(mesh.matrixWorld);
+          return [v.x, v.y, v.z];
+        }
+      }
+    }
+    return [this.root.position.x, this.root.position.y, this.root.position.z];
+  }
 }
